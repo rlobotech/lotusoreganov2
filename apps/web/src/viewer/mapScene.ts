@@ -57,8 +57,32 @@ function hexPoints(cx: number, cy: number, size: number): number[] {
   return pts;
 }
 
+/** The hex under a point in world pixels (null outside the map). */
+export function hexAtPoint(
+  p: Vec,
+  width: number,
+  height: number,
+): { col: number; row: number } | null {
+  const row0 = Math.round((p.y - S) / ROW_STEP);
+  let best: { col: number; row: number } | null = null;
+  let bestD = Infinity;
+  for (let row = row0 - 1; row <= row0 + 1; row++) {
+    const col0 = Math.floor(p.x / HEX_W - 0.5 * (row & 1));
+    for (let col = col0 - 1; col <= col0 + 1; col++) {
+      if (col < 0 || row < 0 || col >= width || row >= height) continue;
+      const c = hexCenter(col, row);
+      const d = Math.hypot(p.x - c.x, p.y - c.y);
+      if (d < bestD) {
+        best = { col, row };
+        bestD = d;
+      }
+    }
+  }
+  return best && bestD <= S + 1 ? best : null;
+}
+
 export interface MapOptions {
-  onSelect?: (siteId: string | null) => void;
+  onTap?: (hex: { col: number; row: number }) => void;
   onZoom?: (zoom: number) => void;
 }
 
@@ -76,7 +100,9 @@ export class MapScene {
   private info: WorldInfo | null = null;
   private party: PartySummary | null = null;
   private bounds: Bounds = { minX: 0, minY: 0, maxX: 1, maxY: 1 };
-  private selected: string | null = null;
+  private selected: { col: number; row: number } | null = null;
+  /** The route the party would walk to the selected hex (from the party, excluded). */
+  private route: Array<{ col: number; row: number }> = [];
   /** Show the whole continent instead of the part around the party. */
   private whole = false;
   /** Where each region's name is written (the middle of its land), in world pixels. */
@@ -150,9 +176,12 @@ export class MapScene {
     this.camera.zoomStep(dir);
   }
 
-  select(siteId: string | null) {
-    this.selected = siteId;
-    this.opts.onSelect?.(siteId);
+  setSelected(hex: { col: number; row: number } | null) {
+    this.selected = hex;
+  }
+
+  setRoute(path: Array<{ col: number; row: number }>) {
+    this.route = path;
   }
 
   // ---------- data ----------
@@ -303,18 +332,8 @@ export class MapScene {
   private tap(p: Vec) {
     const info = this.info;
     if (!info) return;
-    const w = this.camera.toWorld(p);
-    let best: string | null = null;
-    let bestD = 14;
-    for (const s of info.sites) {
-      const c = hexCenter(s.col, s.row);
-      const d = Math.hypot(w.x - c.x, w.y - c.y);
-      if (d < bestD) {
-        best = s.id;
-        bestD = d;
-      }
-    }
-    this.select(best);
+    const hex = hexAtPoint(this.camera.toWorld(p), info.width, info.height);
+    if (hex) this.opts.onTap?.(hex);
   }
 
   // ---------- drawing ----------
@@ -355,6 +374,36 @@ export class MapScene {
     (this.party?.orders ?? []).forEach((o, i) => {
       if (o.targetSiteId && !ordered.has(o.targetSiteId)) ordered.set(o.targetSiteId, i + 1);
     });
+
+    // The way the party would walk to the selected hex.
+    const from = this.party ? hexCenter(this.party.pos.col, this.party.pos.row) : null;
+    if (from && this.route.length > 0) {
+      m.moveTo(from.x, from.y);
+      for (const h of this.route) {
+        const c = hexCenter(h.col, h.row);
+        m.lineTo(c.x, c.y);
+      }
+      m.stroke({ width: 2.5, color: 0xf2d04a, alpha: 0.95, cap: 'round', join: 'round' });
+      const end = hexCenter(
+        this.route[this.route.length - 1]!.col,
+        this.route[this.route.length - 1]!.row,
+      );
+      m.circle(end.x, end.y, 3.5).fill(0xf2d04a);
+    }
+    // Hexes the party was ordered to hunt on.
+    for (const o of this.party?.orders ?? []) {
+      if (o.kind !== 'hunt' || !o.hex) continue;
+      const c = hexCenter(o.hex.col, o.hex.row);
+      m.poly(hexPoints(c.x, c.y, S - 2)).stroke({
+        width: 1.5,
+        color: 0xf2d04a,
+        alpha: 0.5 + 0.5 * Math.sin(this.time / 250),
+      });
+    }
+    if (this.selected) {
+      const c = hexCenter(this.selected.col, this.selected.row);
+      m.poly(hexPoints(c.x, c.y, S - 1)).stroke({ width: 2, color: 0xffffff });
+    }
 
     for (const s of info.sites) {
       const c = hexCenter(s.col, s.row);
@@ -398,7 +447,6 @@ export class MapScene {
           alpha: 0.5 + 0.5 * Math.sin(this.time / 250),
         });
       }
-      if (this.selected === s.id) m.circle(c.x, c.y, 16).stroke({ width: 2, color: 0xffffff });
 
       const below = this.camera.toScreen({ x: c.x, y: c.y + 10 });
       const n = ordered.get(s.id);

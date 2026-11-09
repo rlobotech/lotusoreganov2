@@ -1,6 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { LOG_FORMAT_VERSION, type CombatEvent } from '@game/engine';
-import { advance, createParty, defaultConfig, STARTER_WORLD, type PartyState } from '@game/world';
+import {
+  advance,
+  createParty,
+  defaultConfig,
+  hexDistance,
+  isPassable,
+  siteAt,
+  STARTER_WORLD,
+  type PartyState,
+} from '@game/world';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
@@ -463,5 +472,45 @@ describe('creation uses the engine rules', () => {
       members: members as never,
     });
     expect(direct.members).toHaveLength(4);
+  });
+});
+
+describe('hunting on any hex', () => {
+  it('previews the path, queues a hunt order and refuses hexes that cannot be crossed', async () => {
+    const cookie = await signUp();
+    const { party } = (await createPartyFor(cookie)).json();
+    const here = party.pos as { col: number; row: number };
+    let target: { col: number; row: number } | null = null;
+    let water: { col: number; row: number } | null = null;
+    for (let row = 0; row < world.height; row++) {
+      for (let col = 0; col < world.width; col++) {
+        const h = { col, row };
+        const d = hexDistance(here, h);
+        if (!target && d >= 2 && d <= 4 && isPassable(world, h, []) && !siteAt(world, h))
+          target = h;
+        if (!water && world.terrain[row * world.width + col] === 'water') water = h;
+      }
+    }
+    const get = (h: { col: number; row: number }) =>
+      app.inject({
+        method: 'GET',
+        url: `/parties/${party.id}/path?col=${h.col}&row=${h.row}`,
+        headers: { cookie },
+      });
+
+    const route = (await get(target!)).json();
+    expect(route.accessible).toBe(true);
+    expect(route.path.at(-1)).toEqual(target);
+    expect(route.travelMs).toBeGreaterThan(0);
+    expect((await get(water!)).json()).toEqual({ accessible: false, path: [], travelMs: 0 });
+
+    const url = `/parties/${party.id}/orders`;
+    const post = (payload: object) =>
+      app.inject({ method: 'POST', url, headers: { cookie }, payload });
+    const ok = await post(target!);
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json().orders[0]).toMatchObject({ kind: 'hunt', hex: target });
+    expect((await post(target!)).statusCode).toBe(409);
+    expect((await post(water!)).statusCode).toBe(409);
   });
 });

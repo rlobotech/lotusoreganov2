@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { partyGold } from '../src/gold.ts';
-import { acceptQuest } from '../src/actions.ts';
+import { acceptQuest, addHuntOrder } from '../src/actions.ts';
+import { hexDistance, isPassable, siteAt } from '../src/hex.ts';
 import { advance, createParty, defaultConfig } from '../src/sim.ts';
 import { STARTER_WORLD as W } from '../src/starter-world.ts';
 import { memberDerived } from '../src/progression.ts';
@@ -334,3 +335,52 @@ function goldEarnedBefore(
   }
   return sum - lost;
 }
+
+describe('hunt orders (go to a hex and hunt there)', () => {
+  const hexNear = (p: PartyState) => {
+    for (let row = 0; row < W.height; row++) {
+      for (let col = 0; col < W.width; col++) {
+        const h = { col, row };
+        const d = hexDistance(p.pos, h);
+        if (d >= 3 && d <= 5 && isPassable(W, h, p.cleared) && !siteAt(W, h)) return h;
+      }
+    }
+    throw new Error('no hex');
+  };
+
+  it('refuses hexes the party cannot walk to, and places', () => {
+    const p = party();
+    const now = 0;
+    const water = {
+      col: W.terrain.findIndex((t) => t === 'water') % W.width,
+      row: Math.floor(W.terrain.findIndex((t) => t === 'water') / W.width),
+    };
+    expect(addHuntOrder(p, W, water, 'a', now, cfg)).toMatchObject({ code: 'not_accessible' });
+    const site = Object.values(W.sites)[0]!;
+    expect(addHuntOrder(p, W, site, 'b', now, cfg)).toMatchObject({ code: 'is_site' });
+    expect(addHuntOrder(p, W, { col: -1, row: 0 }, 'c', now, cfg)).toMatchObject({
+      code: 'not_accessible',
+    });
+    expect(p.orders).toEqual([]);
+  });
+
+  it('walks there and keeps hunting there when nothing else is ordered', () => {
+    const p = strong();
+    const hex = hexNear(p);
+    expect(addHuntOrder(p, W, hex, 'h', 0, cfg)).toMatchObject({ ok: true });
+    expect(addHuntOrder(p, W, hex, 'h2', 0, cfg)).toMatchObject({ code: 'duplicate_order' });
+    const r = advance(p, DAY / 4, W, cfg);
+    expect(r.party.pos).toEqual(hex);
+    expect(r.party.orders.map((o) => o.id)).toEqual(['h']);
+    expect(r.events.filter((e) => e.kind === 'fight').length).toBeGreaterThan(1);
+  });
+
+  it('gives way to the next order after one hunt', () => {
+    const p = strong();
+    const hex = hexNear(p);
+    addHuntOrder(p, W, hex, 'h', 0, cfg);
+    p.orders.push({ id: 'g', kind: 'goto', siteId: 'oakhaven' });
+    const r = advance(p, DAY / 2, W, cfg);
+    expect(r.party.orders.some((o) => o.id === 'h')).toBe(false);
+  });
+});

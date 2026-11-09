@@ -17,6 +17,7 @@ import {
   findPath,
   hexDistance,
   inWorld,
+  isPassable,
   sameHex,
   shortestPaths,
   siteAt,
@@ -60,6 +61,7 @@ import type {
   Item,
   Member,
   MemberTemplate,
+  Order,
   PartyState,
   ReplayOut,
   SimConfig,
@@ -869,6 +871,26 @@ function goToSite(ctx: Ctx, siteId: string, drop: Drop, finishGoto: boolean): Or
   return 'started';
 }
 
+/**
+ * Walks to a hex and hunts there. After one hunt the order is done if another order waits (a quest,
+ * say); with nothing else to do the party keeps hunting on that hex.
+ */
+function huntAtHex(ctx: Ctx, order: Order, drop: Drop): OrderResult {
+  const p = ctx.party;
+  const hex = order.hex;
+  if (!hex || !isPassable(ctx.world, hex, p.cleared)) return drop('unreachable');
+  if (!sameHex(p.pos, hex)) {
+    const path = findPath(ctx.world, p.pos, hex, p.cleared, ctx.cfg.travelTicksPerHex);
+    if (!path || path.length === 0) return drop('unreachable');
+    startTravel(ctx, path, null);
+    return 'started';
+  }
+  if (order.hunted && p.orders.length > 1) return drop('done');
+  order.hunted = true;
+  startWildFight(ctx);
+  return 'started';
+}
+
 /** 'started' = an activity is running, 'retry' = the order is gone, decide again. */
 function handleOrder(ctx: Ctx): OrderResult {
   const p = ctx.party;
@@ -883,6 +905,7 @@ function handleOrder(ctx: Ctx): OrderResult {
   };
 
   if (order.kind === 'goto') return goToSite(ctx, order.siteId ?? '', drop, true);
+  if (order.kind === 'hunt') return huntAtHex(ctx, order, drop);
 
   // A quest order works on the first unfinished objective.
   const def = order.questId ? ctx.world.quests[order.questId] : undefined;

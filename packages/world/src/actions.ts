@@ -6,7 +6,7 @@ import {
   type AIRule,
   type Attributes,
 } from '@game/engine';
-import { hexDistance, siteAt } from './hex.ts';
+import { findPath, hexDistance, inWorld, isPassable, sameHex, siteAt } from './hex.ts';
 import { canControl, payWithShares, spendableGold, spendGold, splitGold } from './gold.ts';
 import { bookProblem, carryProblem, learnSkill, putDownProblem } from './learning.ts';
 import { evenShares } from './caravan-data.ts';
@@ -516,6 +516,35 @@ export function addGotoOrder(
     return fail('quest_required', `Take the quest "${q?.name ?? site.requiresQuest}" first`);
   }
   p.orders.push({ id: orderId, kind: 'goto', siteId });
+  wakeFromTown(p, now);
+  return OK;
+}
+
+/**
+ * Adds a "go to this hex and hunt there" order. Places (cities, dungeons) are sent to with
+ * `addGotoOrder`; this is for any other hex the party can walk to.
+ */
+export function addHuntOrder(
+  p: PartyState,
+  world: WorldDef,
+  hex: { col: number; row: number },
+  orderId: string,
+  now: number,
+  cfg: SimConfig,
+): ActionResult {
+  if (!inWorld(world, hex) || !isPassable(world, hex, p.cleared)) {
+    return fail('not_accessible', 'The party cannot go there');
+  }
+  if (siteAt(world, hex)) return fail('is_site', 'That is a place: send the party there');
+  if (p.status !== 'active') return fail('party_dead', 'The party has fallen');
+  if (p.orders.length >= MAX_ORDERS) return fail('too_many_orders', 'Order queue is full');
+  if (p.orders.some((o) => o.kind === 'hunt' && o.hex && sameHex(o.hex, hex))) {
+    return fail('duplicate_order', 'Already ordered');
+  }
+  if (!findPath(world, p.pos, hex, p.cleared, cfg.travelTicksPerHex)) {
+    return fail('not_accessible', 'The party cannot get there');
+  }
+  p.orders.push({ id: orderId, kind: 'hunt', hex: { col: hex.col, row: hex.row } });
   wakeFromTown(p, now);
   return OK;
 }

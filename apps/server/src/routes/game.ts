@@ -16,16 +16,21 @@ import {
   favoriteSchema,
   moveItemSchema,
   moveOrderSchema,
+  pathQuerySchema,
   seenSchema,
   sellSchema,
   sendGoldSchema,
   teleportSchema,
   unequipSchema,
+  type PathInfo,
 } from '@game/shared';
 import {
   abandonQuest,
   acceptQuest,
   addGotoOrder,
+  addHuntOrder,
+  findPath,
+  inWorld,
   allocatePoints,
   buyItem,
   createParty,
@@ -317,11 +322,29 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
   // ---- orders ----
 
   app.post('/parties/:id/orders', { preHandler: auth }, async (req, reply) => {
-    const { siteId } = addOrderSchema.parse(req.body);
+    const body = addOrderSchema.parse(req.body);
     const state = await mutateParty(req, (s) =>
-      addGotoOrder(s, world, siteId, randomUUID(), Date.now()),
+      body.siteId !== undefined
+        ? addGotoOrder(s, world, body.siteId, randomUUID(), Date.now())
+        : addHuntOrder(s, world, { col: body.col!, row: body.row! }, randomUUID(), Date.now(), cfg),
     );
     return reply.code(201).send({ orders: orderInfo(state, world) });
+  });
+
+  /** The route the party would take to a hex (for the line on the map), or that it cannot go. */
+  app.get('/parties/:id/path', { preHandler: auth }, async (req): Promise<PathInfo> => {
+    const { state } = await ownedParty(req);
+    const to = pathQuerySchema.parse(req.query);
+    const path = inWorld(world, to)
+      ? findPath(world, state.pos, to, state.cleared, cfg.travelTicksPerHex)
+      : null;
+    if (!path) return { accessible: false, path: [], travelMs: 0 };
+    const ticks = path.reduce((sum, s) => sum + s.ticks, 0);
+    return {
+      accessible: true,
+      path: path.map(({ col, row }) => ({ col, row })),
+      travelMs: ticks * cfg.tickMs,
+    };
   });
 
   app.delete('/parties/:id/orders/:orderId', { preHandler: auth }, async (req) => {

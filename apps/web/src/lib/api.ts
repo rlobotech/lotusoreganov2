@@ -6,6 +6,7 @@ import type {
   FeedPage,
   LoginInput,
   OrderInfo,
+  PathInfo,
   PetShopInfo,
   PartySummary,
   PublicUser,
@@ -178,6 +179,10 @@ export const api = {
 
   addOrder: (partyId: string, siteId: string) =>
     request<{ orders: OrderInfo[] }>('POST', `/parties/${partyId}/orders`, { siteId }),
+  addHuntOrder: (partyId: string, hex: { col: number; row: number }) =>
+    request<{ orders: OrderInfo[] }>('POST', `/parties/${partyId}/orders`, hex),
+  path: (partyId: string, hex: { col: number; row: number }) =>
+    request<PathInfo>('GET', `/parties/${partyId}/path?col=${hex.col}&row=${hex.row}`),
   removeOrder: (partyId: string, orderId: string) =>
     request<{ orders: OrderInfo[] }>('DELETE', `/parties/${partyId}/orders/${orderId}`),
 };

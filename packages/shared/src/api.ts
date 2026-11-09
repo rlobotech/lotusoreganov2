@@ -225,13 +225,25 @@ export interface CityInfo {
 
 export interface OrderInfo {
   id: string;
-  kind: 'goto' | 'quest';
+  kind: 'goto' | 'quest' | 'hunt';
   siteId?: string;
+  /** The hex of a hunt order. */
+  hex?: { col: number; row: number };
   questId?: string;
   /** "Go to Oakhaven" or "Quest: Pest control". */
   label: string;
   /** The place the order currently leads to (for the map), if it is a place. */
   targetSiteId: string | null;
+}
+
+/** The way the party would walk to a hex, for the map. */
+export interface PathInfo {
+  /** False for hexes the party cannot walk to (water, mountains, a closed region). */
+  accessible: boolean;
+  /** The hexes from the party's position (excluded) to the target (included). */
+  path: Array<{ col: number; row: number }>;
+  /** Travel time in milliseconds at the game's current speed. */
+  travelMs: number;
 }
 
 export interface QuestObjectiveInfo {

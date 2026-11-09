@@ -275,8 +275,14 @@ export interface ShopItem extends GearStats {
 
 export interface Order {
   id: string;
-  /** 'goto' sends the party to a place; 'quest' works on a quest's current objective. */
-  kind: 'goto' | 'quest';
+  /**
+   * 'goto' sends the party to a place; 'quest' works on a quest's current objective; 'hunt' walks to
+   * a hex and hunts there (after one hunt it gives way to the next order, if there is one).
+   */
+  kind: 'goto' | 'quest' | 'hunt';
+  /** The hex of a 'hunt' order, and whether the party has already hunted there. */
+  hex?: { col: number; row: number };
+  hunted?: boolean;
   siteId?: string;
   questId?: string;
 }

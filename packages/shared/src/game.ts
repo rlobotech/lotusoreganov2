@@ -31,7 +31,21 @@ export const createPartySchema = z.object({
 });
 export type CreatePartyInput = z.infer<typeof createPartySchema>;
 
-export const addOrderSchema = z.object({ siteId: z.string().min(1).max(64) });
+/** An order is to a place (`siteId`) or to any other hex (`col` and `row`), where the party hunts. */
+export const addOrderSchema = z
+  .object({
+    siteId: z.string().min(1).max(64).optional(),
+    col: z.number().int().min(0).max(1000).optional(),
+    row: z.number().int().min(0).max(1000).optional(),
+  })
+  .refine((o) => o.siteId !== undefined || (o.col !== undefined && o.row !== undefined), {
+    message: 'Give a place or a hex',
+  });
+
+export const pathQuerySchema = z.object({
+  col: z.coerce.number().int().min(0).max(1000),
+  row: z.coerce.number().int().min(0).max(1000),
+});
 
 export const seenSchema = z.object({ upTo: z.number().int().min(0) });
 

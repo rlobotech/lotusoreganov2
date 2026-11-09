@@ -1,6 +1,6 @@
 # Return screen, battle HUD, menus and map popups
 
-Status: in progress (phases 1-3 done, phase 4 next)
+Status: in progress (phases 1-4 done, phase 5 next)
 
 Source: the user's list of updates of 2026-11-09 (two screenshots: the current "While you were away" replay, and a turn-order bar from another game).
 
@@ -38,6 +38,8 @@ Source: the user's list of updates of 2026-11-09 (two screenshots: the current "
 - **Phase 3 (done):** battle HUD in `ReplayView.svelte`: a turn-order bar of portraits along the top (from the round event's `order`; a summon joins at the end; the active unit is lit, the dead are greyed, party frames green, enemy frames red) and a team panel on the right with each hero's health and mana. The engine now logs mana (`mana` on `skill` events and on `round` events) so the panel can follow it; older replays show start mana. Portraits come from `Portrait.svelte` / `portrait.ts`: `public/portraits/<sprite>.png`, then a crop of the hero front sprite, then an initial badge. Mini bars in the arena are always green for the party and red for enemies. An attack on something behind the attacker now plays a 260 ms turn-around first (`DURATION.flip`, `Playback.flips/turning`); the attack animation and the damage wait for it. Looked at in the browser on the sample fight; the turn-around itself is covered by tests, not watched.
 
 - **Phase 3 follow-up (user request):** the turn order is now a wheel (`viewer/wheel.ts`, tested): centred at the top, the current unit in the middle with a gold frame, upcoming units to the right and units that just acted to the left, fading to transparent at the edges, a round-change icon between rounds, the next round's first units visible, defeated units removed, and it fits the width available (more portraits on wide screens). The Round chip is on the same line at the top left, the team panel is on the left edge, vertically centred, and the scene's "Round N" banner moved lower.
+
+- **Phase 4 (done):** tapping any hex on the world map opens a popup on the map (bottom left of the map, `WorldMap.svelte`; the card in the side panel is gone). It shows what the hex is (city, dungeon, boss dungeon or the terrain), the region and its levels, the dungeon details, about how long the walk takes, and a "Go there" button; tapping the same hex again (or the x) hides it. A hex the party cannot walk to (water, mountains, a region still closed) says "Not accessible" and has no button. The route the party would take is drawn as a gold line from the party while a hex is selected (`GET /parties/:id/path?col=&row=`, which also says if the hex is accessible and the walking time). New order kind `hunt` (`addHuntOrder` in the world, `POST /parties/:id/orders` now takes `{col,row}` as well as `{siteId}`): the party walks to the hex and hunts there; after one hunt the order is done if another order waits (a quest, say), otherwise it keeps hunting on that hex. Hunt hexes pulse on the map. Tests: world (`sim.test.ts`), server (`game.test.ts`), web (`mapHex.test.ts`). Checked in the browser: popup, line, Go there, and the party walked there and kept hunting. Not watched: the "not accessible" popup on a water hex (only the closed-region one) and the hunt order giving way to a quest.
 
 ## Open items for later
 

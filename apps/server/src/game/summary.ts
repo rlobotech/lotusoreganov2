@@ -42,6 +42,7 @@ import {
   spendableGold,
   tradeCity,
   xpToNext,
+  zoneAt,
   type PartyState,
   type QuestDef,
   type WorldDef,
@@ -96,6 +97,16 @@ export function orderInfo(state: PartyState, world: WorldDef): OrderInfo[] {
         questId: o.questId,
         label: `Quest: ${q?.name ?? o.questId}`,
         targetSiteId: o.questId ? questTargetSite(world, state, o.questId) : null,
+      };
+    }
+    if (o.kind === 'hunt') {
+      const zone = o.hex ? world.zones[zoneAt(world, o.hex)] : undefined;
+      return {
+        id: o.id,
+        kind: 'hunt' as const,
+        ...(o.hex ? { hex: o.hex } : {}),
+        label: `Hunt in ${zone?.name ?? 'the wild'}${o.hex ? ` (${o.hex.col}, ${o.hex.row})` : ''}`,
+        targetSiteId: null,
       };
     }
     return {

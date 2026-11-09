@@ -12,7 +12,6 @@
   const party = $derived(session.party!);
   const world = $derived(session.world!);
 
-  let selected = $state<string | null>(null);
   let menu = $state<'inventory' | 'city' | 'quests' | null>(null);
   const unspent = $derived(party.members.reduce((s, m) => s + m.points, 0));
   let now = $state(Date.now());
@@ -20,16 +19,6 @@
   let replays = $state<ReplayListEntry[] | null>(null);
   let viewing = $state<ReplayListEntry | null>(null);
   let error = $state('');
-
-  const site = $derived(selected ? (world.sites.find((s) => s.id === selected) ?? null) : null);
-  const siteLocked = $derived.by(() => {
-    if (!site) return false;
-    const zone = world.zones.find((z) => z.id === world.zoneOf[site.row * world.width + site.col]);
-    return !!zone?.unlockedBy && !party.cleared.includes(zone.unlockedBy);
-  });
-  const ordered = $derived(site ? party.orders.some((o) => o.targetSiteId === site.id) : false);
-  const gate = $derived(site?.requiresQuest ?? null);
-  const questActive = $derived(gate ? party.quests.active.some((q) => q.id === gate.id) : false);
 
   async function poll() {
     try {
@@ -100,7 +89,7 @@
   </section>
 {:else}
   <div class="home">
-    <div class="map"><WorldMap {world} {party} bind:selected /></div>
+    <div class="map"><WorldMap {world} {party} onquests={() => (menu = 'quests')} /></div>
 
     <aside class="panel">
       <div class="card">
@@ -150,44 +139,6 @@
         {#if party.status === 'dead'}<div class="bad">The party has fallen.</div>{/if}
       </div>
 
-      {#if site}
-        <div class="card site">
-          <div class="label">
-            {site.kind === 'city'
-              ? 'City'
-              : site.kind === 'boss_dungeon'
-                ? 'Boss dungeon'
-                : 'Dungeon'}
-          </div>
-          <h3>{site.name}</h3>
-          {#if site.dungeon}
-            <div class="muted small">
-              {site.dungeon.stages} stages · recommended level {site.dungeon.recommendedLevel}
-              {#if site.dungeon.recommendedLevel > party.level + 1}· <span class="bad"
-                  >dangerous</span
-                >{/if}
-            </div>
-            <div class="muted small">
-              {party.cleared.includes(site.id) ? 'Cleared' : `Rest: ${site.dungeon.restPolicy}`}
-            </div>
-          {/if}
-          {#if siteLocked}
-            <div class="muted small">This region is closed until its guardian falls.</div>
-          {:else if gate && !questActive && !party.cleared.includes(site.id)}
-            <div class="small">Entry requires the quest <strong>{gate.name}</strong>.</div>
-            <button class="primary" onclick={() => (menu = 'quests')}>Open quests</button>
-          {:else if gate && questActive && !party.cleared.includes(site.id)}
-            <div class="muted small">The quest "{gate.name}" is active. The party is on it.</div>
-          {:else if ordered}
-            <div class="muted small">Already in the order list.</div>
-          {:else if party.status === 'active'}
-            <button class="primary" onclick={() => act(() => api.addOrder(party.id, site.id))}>
-              Send the party here
-            </button>
-          {/if}
-        </div>
-      {/if}
-
       {#if error}<p class="bad">{error}</p>{/if}
 
       <div class="card">
@@ -205,7 +156,7 @@
           </div>
         {:else}
           <div class="muted small">
-            None. The party hunts on its own. Tap a place on the map to send it somewhere.
+            None. The party hunts on its own. Tap a hex on the map to send it somewhere.
           </div>
         {/each}
       </div>
@@ -316,9 +267,6 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-  }
-  .card h3 {
-    font-size: 16px;
   }
   .title {
     display: flex;
