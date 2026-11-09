@@ -28,7 +28,7 @@ export function formatLog(events: CombatEvent[]): string[] {
       case 'move': {
         const end = e.path[e.path.length - 1]!;
         lines.push(
-          `${name(e.unit)} ${e.teleport ? 'steps unseen' : e.retreat ? 'steps back' : 'moves'} ${e.path.length} to ${end.x},${end.y}`,
+          `${name(e.unit)} ${e.forced ? 'is pushed' : e.teleport ? 'steps unseen' : e.retreat ? 'steps back' : 'moves'} ${e.path.length} to ${end.x},${end.y}${e.forced && e.by ? ` by ${name(e.by)}` : ''}`,
         );
         break;
       }

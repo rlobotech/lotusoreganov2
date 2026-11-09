@@ -6,12 +6,14 @@ import {
   hasLineOfSight,
   pathTo,
   reach,
+  reachThrough,
+  squareFits,
   type Box,
   type Grid,
   type Reach,
 } from './grid.ts';
 import { manaCostMult } from './scaling.ts';
-import { hasStatus, isHidden, isStunned } from './stats.ts';
+import { canBeMoved, canTrample, hasStatus, isHidden, isStunned } from './stats.ts';
 import {
   WEAPON_ATTACK,
   type AIRule,
@@ -266,7 +268,14 @@ export function planTurn(
 ): Plan {
   const occupied = occupiedTiles(grid, units, unit);
   let cached: Reach | undefined;
-  const getReach = (): Reach => (cached ??= reach(grid, unit, occupied, unit.size));
+  const getReach = (): Reach => {
+    if (cached) return cached;
+    if (canTrample(unit)) {
+      const { wall, soft } = trampleSets(grid, units, unit);
+      return (cached = reachThrough(grid, unit, wall, soft, unit.size));
+    }
+    return (cached = reach(grid, unit, occupied, unit.size));
+  };
   const move = unit.movesLeft;
 
   const usable = (s: SkillDef) =>
@@ -373,6 +382,40 @@ export function planTurn(
     if (plan) return plan;
   }
   return { kind: 'wait' };
+}
+
+/** Whether a trampling unit may push `other` aside: it can be moved, and is not a big unit of the trampler's own side. */
+export const pushable = (trampler: UnitState, other: UnitState): boolean =>
+  canBeMoved(other) && !(other.team === trampler.team && other.size >= 2);
+
+/**
+ * For a unit that tramples: the tiles it cannot enter (units it cannot push, and units that would have
+ * nowhere to go) and the tiles of the units in its way that it can push aside.
+ */
+export function trampleSets(
+  grid: Grid,
+  units: readonly UnitState[],
+  unit: UnitState,
+): { wall: Set<number>; soft: Set<number> } {
+  const wall = new Set<number>();
+  const soft = new Set<number>();
+  for (const u of units) {
+    if (!u.alive || u === unit) continue;
+    const into = pushable(unit, u) && hasRoomToMove(grid, units, u) ? soft : wall;
+    for (const t of footprint(u)) into.add(t.y * grid.width + t.x);
+  }
+  return { wall, soft };
+}
+
+/** Whether a unit has any free square of its size within two tiles (otherwise it cannot be pushed). */
+function hasRoomToMove(grid: Grid, units: readonly UnitState[], u: UnitState): boolean {
+  const taken = occupiedTiles(grid, units, u);
+  for (let y = u.y - 2; y <= u.y + 2; y++) {
+    for (let x = u.x - 2; x <= u.x + 2; x++) {
+      if ((x !== u.x || y !== u.y) && squareFits(grid, x, y, u.size, taken)) return true;
+    }
+  }
+  return false;
 }
 
 /** Every tile covered by a living unit (all the tiles of its square), except the unit `except`. */

@@ -157,7 +157,7 @@ export function squareFits(
 }
 
 /** Whether the square at (x, y) has no blocked tile (units are not looked at). */
-function squareOpen(g: Grid, x: number, y: number, size: number): boolean {
+export function squareOpen(g: Grid, x: number, y: number, size: number): boolean {
   if (x < 0 || y < 0 || x + size > g.width || y + size > g.height) return false;
   for (let dy = 0; dy < size; dy++) {
     for (let dx = 0; dx < size; dx++) if (g.blocked[(y + dy) * g.width + x + dx]) return false;
@@ -196,6 +196,62 @@ export function reach(g: Grid, from: Point, occupied: ReadonlySet<number>, size 
       dist[ni] = dist[cur]! + 1;
       prev[ni] = cur;
       queue[tail++] = ni;
+    }
+  }
+  return { dist, prev };
+}
+
+/**
+ * Like `reach`, for a unit that walks through units: `wall` tiles cannot be entered, `soft` tiles
+ * can (the unit in them is moved aside). Every step costs 1; among equally short ways to a square,
+ * the one that covers the fewest soft tiles wins. The result is indexed by the top-left tile.
+ */
+export function reachThrough(
+  g: Grid,
+  from: Point,
+  wall: ReadonlySet<number>,
+  soft: ReadonlySet<number>,
+  size = 1,
+): Reach {
+  const n = g.width * g.height;
+  const dist = new Int32Array(n).fill(-1);
+  const prev = new Int32Array(n).fill(-1);
+  const cost = new Int32Array(n).fill(0);
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+  const start = tileIndex(g, from.x, from.y);
+  dist[start] = 0;
+  queue[tail++] = start;
+  const softIn = (x: number, y: number): number => {
+    let c = 0;
+    for (let dy = 0; dy < size; dy++) {
+      for (let dx = 0; dx < size; dx++) if (soft.has((y + dy) * g.width + x + dx)) c++;
+    }
+    return c;
+  };
+  while (head < tail) {
+    const cur = queue[head++]!;
+    const cx = cur % g.width;
+    const cy = Math.floor(cur / g.width);
+    for (const [dx, dy] of DIRS) {
+      const nx = cx + dx;
+      const ny = cy + dy;
+      if (nx < 0 || ny < 0 || nx + size > g.width || ny + size > g.height) continue;
+      if (dx !== 0 && dy !== 0 && (!squareOpen(g, nx, cy, size) || !squareOpen(g, cx, ny, size)))
+        continue;
+      if (!squareFits(g, nx, ny, size, wall)) continue;
+      const ni = ny * g.width + nx;
+      const total = cost[cur]! + softIn(nx, ny);
+      if (dist[ni] === -1) {
+        dist[ni] = dist[cur]! + 1;
+        prev[ni] = cur;
+        cost[ni] = total;
+        queue[tail++] = ni;
+      } else if (dist[ni] === dist[cur]! + 1 && total < cost[ni]!) {
+        prev[ni] = cur;
+        cost[ni] = total;
+      }
     }
   }
   return { dist, prev };

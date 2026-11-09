@@ -167,7 +167,8 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       const u = unit(e.unit);
       const end = e.path[e.path.length - 1]!;
       const dx = screenDx(u, end);
-      if (dx !== 0) u.faceLeft = dx < 0;
+      // A unit that was pushed keeps facing the way it did.
+      if (dx !== 0 && !e.forced) u.faceLeft = dx < 0;
       u.x = end.x;
       u.y = end.y;
       break;

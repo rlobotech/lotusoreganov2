@@ -5,7 +5,7 @@ import { runCombat } from '../src/combat.ts';
 import { footprint, makeGrid, squareFits } from '../src/grid.ts';
 import * as samples from '../src/samples.ts';
 import { ENGINE_VERSION, type CombatEvent, type CombatInput, type UnitDef } from '../src/types.ts';
-import { openArena, stateOf, unitDef } from './helpers.ts';
+import { openArena, squaresOverTime, stateOf, unitDef } from './helpers.ts';
 
 /** A hash of a log, without the engine version (which is allowed to change). */
 const hashOf = (events: CombatEvent[]): string =>
@@ -39,26 +39,6 @@ describe('fights of single tiles', () => {
     for (const u of start.units) expect('size' in u).toBe(false);
   });
 });
-
-/** The state of every unit square after each event of a log, rebuilt from the log alone. */
-function* squaresOverTime(events: CombatEvent[]) {
-  const at = new Map<string, { x: number; y: number; size: number; alive: boolean }>();
-  for (const e of events) {
-    if (e.t === 'start') {
-      for (const u of e.units) at.set(u.id, { x: u.x, y: u.y, size: u.size ?? 1, alive: true });
-    } else if (e.t === 'summon') {
-      at.set(e.unit, { x: e.x, y: e.y, size: e.size ?? 1, alive: true });
-    } else if (e.t === 'move') {
-      const u = at.get(e.unit)!;
-      const last = e.path[e.path.length - 1]!;
-      u.x = last.x;
-      u.y = last.y;
-    } else if (e.t === 'death') {
-      at.get(e.unit)!.alive = false;
-    }
-    yield [...at.values()].filter((u) => u.alive);
-  }
-}
 
 function hugeInput(seed: number, size = 2): CombatInput {
   const base = samples.input(seed);

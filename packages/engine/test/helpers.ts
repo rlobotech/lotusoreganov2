@@ -1,5 +1,14 @@
 import { derive, weaponRange } from '../src/scaling.ts';
-import type { AIRule, ArenaDef, Point, SkillDef, Team, UnitDef, UnitState } from '../src/types.ts';
+import type {
+  AIRule,
+  ArenaDef,
+  CombatEvent,
+  Point,
+  SkillDef,
+  Team,
+  UnitDef,
+  UnitState,
+} from '../src/types.ts';
 
 export const attrs = { str: 10, dex: 5, int: 10, vit: 10, wis: 10 };
 
@@ -127,3 +136,23 @@ export const nuke: SkillDef = {
   cooldown: 3,
   side: 'enemy',
 };
+
+/** The state of every unit square after each event of a log, rebuilt from the log alone. */
+export function* squaresOverTime(events: CombatEvent[]) {
+  const at = new Map<string, { x: number; y: number; size: number; alive: boolean }>();
+  for (const e of events) {
+    if (e.t === 'start') {
+      for (const u of e.units) at.set(u.id, { x: u.x, y: u.y, size: u.size ?? 1, alive: true });
+    } else if (e.t === 'summon') {
+      at.set(e.unit, { x: e.x, y: e.y, size: e.size ?? 1, alive: true });
+    } else if (e.t === 'move') {
+      const u = at.get(e.unit)!;
+      const last = e.path[e.path.length - 1]!;
+      u.x = last.x;
+      u.y = last.y;
+    } else if (e.t === 'death') {
+      at.get(e.unit)!.alive = false;
+    }
+    yield [...at.values()].filter((u) => u.alive);
+  }
+}

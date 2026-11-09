@@ -1,6 +1,7 @@
 import {
   occupiedTiles,
   opportunitySkill,
+  pushable,
   planAfterMove,
   summonTile,
   planKite,
@@ -9,7 +10,16 @@ import {
   provokers,
   skillCost,
 } from './ai.ts';
-import { distance, freeSquaresAround, makeGrid, squareFits, tileIndex, type Grid } from './grid.ts';
+import {
+  distance,
+  footprint,
+  freeSquaresAround,
+  makeGrid,
+  squareFits,
+  squareOpen,
+  tileIndex,
+  type Grid,
+} from './grid.ts';
 import { createRng, type Rng } from './rng.ts';
 import {
   attrMult,
@@ -20,7 +30,7 @@ import {
   spellBase,
   weaponRange,
 } from './scaling.ts';
-import { effectiveStat, isHidden, pctMult } from './stats.ts';
+import { canBeMoved, canTrample, effectiveStat, isHidden, pctMult } from './stats.ts';
 import {
   ENGINE_VERSION,
   LOG_FORMAT_VERSION,
@@ -180,6 +190,19 @@ export function runCombat(input: CombatInput): CombatResult {
     })),
   });
 
+  // Statuses a unit has for the whole fight start with it and are logged like any other.
+  for (const u of units) {
+    for (const def of u.def.statuses ?? []) {
+      u.statuses.push({
+        def: { ...def, permanent: true },
+        remaining: Infinity,
+        amount: 0,
+        source: u.id,
+      });
+      events.push({ t: 'status', unit: u.id, status: def.id, on: true });
+    }
+  }
+
   // A team has lost when its units are gone; summons do not keep it in the fight.
   const alive = (team: 'party' | 'enemy') =>
     units.some((u) => u.alive && u.team === team && !u.owner);
@@ -214,6 +237,8 @@ export function runCombat(input: CombatInput): CombatResult {
         : 0;
     const duration = def.duration + (caster.def.skillMods?.[skill.id]?.rounds ?? 0);
     const existing = target.statuses.find((s) => s.def.id === def.id);
+    // A status that lasts the whole fight is not shortened or refreshed.
+    if (existing?.def.permanent) return;
     if (existing) {
       existing.remaining = duration;
       existing.amount = amount;
@@ -377,6 +402,8 @@ export function runCombat(input: CombatInput): CombatResult {
     // Hiding is broken by a damaging skill, and the first hit out of it is an ambush.
     const ambush = skill.kind === 'damage' && isHidden(caster);
     let firstHit = false;
+    // Where an area skill landed, before anyone is pushed (the others are pushed away from here).
+    const impact = { x: primary.x, y: primary.y, size: primary.size };
     for (const target of targetsOf(caster, skill, primary)) {
       if (skill.kind === 'damage') {
         const res = strike(caster, skill, target, strength, { ambush });
@@ -406,6 +433,11 @@ export function runCombat(input: CombatInput): CombatResult {
       }
       if (skill.status && target.alive && rng.chance(skill.statusChance ?? 100)) {
         applyStatus(target, caster, skill.status, skill);
+      }
+      if (skill.push && target.alive) {
+        // Away from the caster; the other targets of an area skill away from the point of impact.
+        const from = skill.radius && target !== primary ? impact : caster;
+        pushTarget(caster, target, from, skill.push.distance);
       }
     }
     // A bouncing arrow goes on from the target it hit to the nearest other enemy, weaker each time.
@@ -440,6 +472,123 @@ export function runCombat(input: CombatInput): CombatResult {
         events.push({ t: 'status', unit: caster.id, status: st.def.id, on: false });
       }
     }
+  }
+
+  // ---------- forced movement (a trample, a push) ----------
+
+  /** Moves a unit that someone else moved: logged as a forced move, never an opportunity attack. */
+  function forceMove(u: UnitState, path: Point[], by: UnitState) {
+    const to = path[path.length - 1]!;
+    u.x = to.x;
+    u.y = to.y;
+    events.push({ t: 'move', unit: u.id, path, forced: true, by: by.id });
+  }
+
+  /** The free square for a unit of its size nearest to where it stands: smallest gap, then lowest tile. */
+  function nearestFreeSquare(u: UnitState, taken: ReadonlySet<number>): Point | null {
+    let best: Point | null = null;
+    let bestScore = Infinity;
+    for (let y = 0; y + u.size <= grid.height; y++) {
+      for (let x = 0; x + u.size <= grid.width; x++) {
+        if (!squareFits(grid, x, y, u.size, taken)) continue;
+        const score = Math.max(Math.abs(x - u.x), Math.abs(y - u.y)) * 10_000 + y * grid.width + x;
+        if (score < bestScore) {
+          bestScore = score;
+          best = { x, y };
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Where the units in the way of a trampling step end up: each (top row first) goes to the free square
+   * nearest to where it stands, off the trampler's new square and off everyone else. Null when one of
+   * them cannot be moved or has nowhere to go: the step cannot be taken.
+   */
+  function tramplePlan(unit: UnitState, step: Point): Array<{ u: UnitState; to: Point }> | null {
+    const newTiles = new Set(
+      footprint({ x: step.x, y: step.y, size: unit.size }).map((t) => t.y * grid.width + t.x),
+    );
+    const hit = units.filter(
+      (u) =>
+        u.alive && u !== unit && footprint(u).some((t) => newTiles.has(t.y * grid.width + t.x)),
+    );
+    if (hit.length === 0) return [];
+    if (hit.some((u) => !pushable(unit, u))) return null;
+    hit.sort((a, b) => a.y - b.y || a.x - b.x);
+    const moving = new Set(hit);
+    const tilesOf = (u: { x: number; y: number; size: number }) =>
+      footprint(u).map((t) => t.y * grid.width + t.x);
+    // The pushed units land clear of everyone else, of the trampler's new square and of the square it
+    // is leaving (it moves after them, so the log never shows two units on one tile).
+    const taken = occupiedTiles(
+      grid,
+      units.filter((u) => !moving.has(u)),
+      unit,
+    );
+    for (const t of newTiles) taken.add(t);
+    for (const t of tilesOf(unit)) taken.add(t);
+    const out: Array<{ u: UnitState; to: Point }> = [];
+    for (const u of hit) {
+      // The others still to move are still standing where they are.
+      const here = new Set(taken);
+      for (const o of hit) {
+        if (o !== u && !out.some((p) => p.u === o)) for (const t of tilesOf(o)) here.add(t);
+      }
+      const to = nearestFreeSquare(u, here);
+      if (!to) return null;
+      for (const t of tilesOf({ x: to.x, y: to.y, size: u.size })) taken.add(t);
+      out.push({ u, to });
+    }
+    return out;
+  }
+
+  /** The direction (one of eight) from `origin` to `target`, from their centres; null when they coincide. */
+  function pushDirection(
+    origin: { x: number; y: number; size: number },
+    target: UnitState,
+  ): [number, number] | null {
+    const dx = 2 * target.x + target.size - (2 * origin.x + origin.size);
+    const dy = 2 * target.y + target.size - (2 * origin.y + origin.size);
+    if (dx === 0 && dy === 0) return null;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    const sx = Math.sign(dx);
+    const sy = Math.sign(dy);
+    if (ay * 2 <= ax) return [sx, 0];
+    if (ax * 2 <= ay) return [0, sy];
+    return [sx, sy];
+  }
+
+  /** A pushing skill: the target slides up to `distance` tiles away from `origin`, stopping at the first obstacle. */
+  function pushTarget(
+    caster: UnitState,
+    target: UnitState,
+    origin: { x: number; y: number; size: number },
+    distance: number,
+  ) {
+    if (target === caster || !target.alive || !canBeMoved(target)) return;
+    const dir = pushDirection(origin, target);
+    if (!dir) return;
+    const taken = occupiedTiles(grid, units, target);
+    let at: Point = { x: target.x, y: target.y };
+    const path: Point[] = [];
+    for (let i = 0; i < distance; i++) {
+      const nx = at.x + dir[0];
+      const ny = at.y + dir[1];
+      if (!squareFits(grid, nx, ny, target.size, taken)) break;
+      if (
+        dir[0] !== 0 &&
+        dir[1] !== 0 &&
+        (!squareOpen(grid, nx, at.y, target.size) || !squareOpen(grid, at.x, ny, target.size))
+      ) {
+        break;
+      }
+      at = { x: nx, y: ny };
+      path.push(at);
+    }
+    if (path.length > 0) forceMove(target, path, caster);
   }
 
   /** The free square beside `target` (for a unit of this unit's size) that is nearest to `unit`, or null. */
@@ -590,6 +739,16 @@ export function runCombat(input: CombatInput): CombatResult {
       seg = [];
     };
     for (const step of path) {
+      // A trampler's step moves the units in its way aside, or cannot be taken at all.
+      let pushes: Array<{ u: UnitState; to: Point }> = [];
+      if (canTrample(unit)) {
+        const plan = tramplePlan(unit, step);
+        if (plan === null) {
+          flush();
+          return true;
+        }
+        pushes = plan;
+      }
       if (!o.disengage) {
         for (const e of provokers(units, skills, unit, unit, step)) {
           e.reaction = false;
@@ -598,6 +757,10 @@ export function runCombat(input: CombatInput): CombatResult {
           if (!unit.alive) return false;
         }
         unit.movesLeft = Math.max(0, unit.movesLeft - 1);
+      }
+      if (pushes.length > 0) {
+        flush();
+        for (const p of pushes) forceMove(p.u, [p.to], unit);
       }
       unit.x = step.x;
       unit.y = step.y;
@@ -691,7 +854,7 @@ export function runCombat(input: CombatInput): CombatResult {
       }
       if (!u.alive) continue;
       for (const s of [...u.statuses]) {
-        if (s.def.kind === 'stun') continue;
+        if (s.def.kind === 'stun' || s.def.permanent) continue;
         s.remaining -= 1;
         if (s.remaining <= 0) {
           u.statuses.splice(u.statuses.indexOf(s), 1);

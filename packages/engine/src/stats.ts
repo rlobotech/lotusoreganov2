@@ -28,5 +28,13 @@ export function hasStatus(u: UnitState, id: string): boolean {
 
 export const isStunned = (u: UnitState): boolean => u.statuses.some((s) => s.def.kind === 'stun');
 
+/** Whether someone else can move the unit (a trample, a push, a pull): alive and not Immobile. */
+export const canBeMoved = (u: UnitState): boolean =>
+  u.alive && !u.statuses.some((s) => s.def.kind === 'immobile');
+
+/** Whether the unit walks through units in its way, moving them aside. */
+export const canTrample = (u: UnitState): boolean =>
+  u.statuses.some((s) => s.def.kind === 'trample');
+
 /** A hidden unit cannot be targeted by enemies and provokes no opportunity attacks. */
 export const isHidden = (u: UnitState): boolean => u.statuses.some((s) => s.def.kind === 'stealth');

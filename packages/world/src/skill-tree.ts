@@ -217,6 +217,8 @@ const EARLIER: TreeNode[] = [
     measure: 'damage',
     requires: { classes: { warrior: 6 }, skills: { sword_slash: 2 } },
   }),
+  // Stand Firm needs Defensive Stance: a stance that plants the warrior so it cannot be moved by others.
+  node('stand_firm', 'Stand Firm', 'warrior', { requires: { skills: { defensive_stance: 2 } } }),
   node('war_cry', 'War Cry', 'warrior', { requires: { classes: { warrior: 8 } } }),
   node('lunge', 'Lunge', 'warrior', {
     measure: 'damage',

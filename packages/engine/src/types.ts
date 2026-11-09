@@ -1,6 +1,6 @@
 /** Bump LOG_FORMAT_VERSION only for breaking changes to the event log (see PLAN.md, Versioning). */
 export const LOG_FORMAT_VERSION = 3;
-export const ENGINE_VERSION = '1.1.0';
+export const ENGINE_VERSION = '1.2.0';
 /** Hard cap so a fight can never hang a tick. Reaching it ends the fight as a draw. */
 export const MAX_ROUNDS = 50;
 
@@ -71,7 +71,13 @@ export interface Derived {
 
 // ---------- content definitions (data-driven, will move to packages/content) ----------
 
-export type StatusDef =
+/**
+ * A status. `permanent` ones are never counted down or removed: a unit can start the fight with them
+ * (`UnitDef.statuses`), and a skill can give one that lasts the whole fight.
+ */
+export type StatusDef = StatusKind & { permanent?: boolean };
+
+type StatusKind =
   /** Damage per round at the end of the round: round(power / 10 * spell base * attribute bonus), resisted by `damageType`. */
   | { id: string; kind: 'dot'; duration: number; power: number; damageType: DamageType }
   /** Healing per round at the end of the round, same formula as dot. */
@@ -84,7 +90,17 @@ export type StatusDef =
    * Hidden: enemies cannot pick the unit as a target and it provokes no opportunity attacks. The unit's
    * next damaging skill breaks it, and that hit is an ambush (stronger).
    */
-  | { id: string; kind: 'stealth'; duration: number };
+  | { id: string; kind: 'stealth'; duration: number }
+  /**
+   * Trample: the unit walks through units in its way and moves them aside (see `canTrample`). It does
+   * no damage.
+   */
+  | { id: string; kind: 'trample'; duration: number }
+  /**
+   * Immobile: the unit cannot be moved by anyone else (trampled aside, pushed, pulled). It can still
+   * walk and act on its own turn.
+   */
+  | { id: string; kind: 'immobile'; duration: number };
 
 /** What a weapon is. Skills can ask for one of several kinds. */
 export type WeaponKind = 'sword' | 'dagger' | 'axe' | 'mace' | 'hammer' | 'staff' | 'bow';
@@ -141,6 +157,12 @@ export interface SkillDef {
   dodgeable?: boolean;
   /** Costs no action: the unit can still act after using it. */
   free?: boolean;
+  /**
+   * Moves each target that is still alive up to this many tiles in a straight line away from the
+   * caster (for an area skill, the other targets away from the point of impact), stopping at the
+   * first tile it cannot enter. A target that cannot be moved stays. No damage from the push.
+   */
+  push?: { distance: number };
   /** After the skill the user steps away from enemies, up to this many tiles, without provoking. */
   retreat?: number;
   /** For a 'summon' skill: the unit it calls up beside the caster. */
@@ -271,6 +293,8 @@ export interface UnitDef {
    * tiles whose top-left tile is its position.
    */
   size?: number;
+  /** Statuses the unit has for the whole fight (logged when it starts). */
+  statuses?: StatusDef[];
   /** The weapon behind weapon skills. Default: a plain weapon of the unit's level that smashes. */
   weapon?: WeaponDef;
   /** The kind of weapon held, for skills that need one. Units without a kind hold none. */
@@ -344,7 +368,16 @@ export type CombatEvent =
   | { t: 'round'; n: number; order: string[]; mana?: Record<string, number> }
   | { t: 'turn'; unit: string }
   /** One stretch of walking. A walk is split where an opportunity attack interrupts it. */
-  | { t: 'move'; unit: string; path: Point[]; retreat?: boolean; teleport?: boolean }
+  | {
+      t: 'move';
+      unit: string;
+      path: Point[];
+      retreat?: boolean;
+      teleport?: boolean;
+      /** The unit was moved by someone else (a trample or a push); `by` is who did it. */
+      forced?: boolean;
+      by?: string;
+    }
   | {
       t: 'skill';
       unit: string;

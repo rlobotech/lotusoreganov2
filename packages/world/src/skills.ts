@@ -145,6 +145,21 @@ const list: SkillDef[] = [
     vfx: 'buff',
     status: { id: 'defensive_stance', kind: 'mod', duration: 3, stat: 'evasion', amount: 30 },
   }),
+  // Stand Firm: for a few rounds the warrior cannot be moved by anyone (not trampled aside, not pushed).
+  skill({
+    id: 'stand_firm',
+    name: 'Stand Firm',
+    kind: 'status',
+    source: 'spell',
+    side: 'self',
+    attr: 'vit',
+    power: 0,
+    range: 0,
+    manaCost: 4,
+    cooldown: 6,
+    vfx: 'buff',
+    status: { id: 'immobile', kind: 'immobile', duration: 3 },
+  }),
   skill({
     id: 'fortify',
     name: 'Fortify',
