@@ -6,6 +6,7 @@
   import TeamStrip from '../inventory/TeamStrip.svelte';
   import { ATTR_HINTS, ATTR_LABELS, ATTRS, cap } from '../labels.ts';
   import { mineFirst } from '../members.ts';
+  import { orderedClassTabs } from './classTabs.ts';
   import { manage, session } from '../session.svelte.ts';
 
   let { memberId = $bindable() }: { memberId: string } = $props();
@@ -152,7 +153,7 @@
 
   <section class="card">
     <div class="label">Class skills</div>
-    {#each [...m.classSkills].sort((a, b) => b.level - a.level) as s (s.id)}
+    {#each orderedClassTabs(m.classSkills, m.cls) as s (s.id)}
       <div class="row2" class:muted={s.level === 0} title="Level {s.level} of {s.max}">
         <span>{s.name}</span>
         <span>

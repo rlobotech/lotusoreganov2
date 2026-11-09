@@ -4,7 +4,7 @@
   import { cap } from '../labels.ts';
   import { manage, session } from '../session.svelte.ts';
   import MemberChips from './MemberChips.svelte';
-  import SkillWheel from './SkillWheel.svelte';
+  import ClassTree from './ClassTree.svelte';
 
   let { memberId = $bindable() }: { memberId: string } = $props();
 
@@ -12,8 +12,8 @@
   const m = $derived(party.members.find((x) => x.id === memberId) ?? party.members[0]!);
   const skillInfo = (id: string) => session.skills.find((s) => s.id === id);
   let error = $state('');
-  /** The skills as a wheel of class trees (default) or as a plain list. */
-  let view = $state<'wheel' | 'list'>('wheel');
+  /** The skills as the tree of each class (default) or as a plain list. */
+  let view = $state<'tree' | 'list'>('tree');
 
   function skillLine(id: string): string {
     const s = skillInfo(id);
@@ -90,9 +90,9 @@
     <span class="muted small">{m.equipped.length}/{m.equipLimit} skills carried</span>
     <span class="tabs">
       <button
-        class:on={view === 'wheel'}
-        aria-pressed={view === 'wheel'}
-        onclick={() => (view = 'wheel')}>Wheel</button
+        class:on={view === 'tree'}
+        aria-pressed={view === 'tree'}
+        onclick={() => (view = 'tree')}>Trees</button
       >
       <button
         class:on={view === 'list'}
@@ -103,8 +103,8 @@
   </div>
 </div>
 
-{#if view === 'wheel'}
-  <SkillWheel
+{#if view === 'tree'}
+  <ClassTree
     skills={session.skills}
     member={m}
     level={party.level}

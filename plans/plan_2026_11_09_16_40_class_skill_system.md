@@ -1,6 +1,6 @@
 # Class Skill System
 
-Status: in progress (phases 1-4 done, phase 5 next)
+Status: in progress (phases 1-5 done, phase 6 next)
 
 Replaces the 13 skill schools of `plan_2026_11_07_16_16_skill_schools_rebuild.md` (phases 1 to 7 of that plan built the framework this plan reuses: skill levels, level-up by use, requirements, equipped slots, masteries, summons, dual wield and the rest stay as they are).
 
@@ -115,3 +115,11 @@ Most of the API and feed work was done with the data model in phase 1 (`classSki
 - **Requirement texts with class names:** `describeRequirements(node)` (world) lists what a skill needs in words ("Character level 20", "Necromancer level 30", "Fire Aura (Mage) level 3": the class is named when the required skill is in another tree). `unmetSkillRequirements` uses the same labels ("Fire Aura (Mage) level 3 (have 2)"), and so does the wheel's missing list (`missingFor` with `homeOf`).
 - **API:** every entry of the skill catalogue (`GET /content/skills`) has `needs: string[]` with those texts, for the new skill screen. Whether a skill needs a book is decided by the viewer: it is a book when `home` is not the character's class.
 - **Tests:** world (describing requirements, the label in the unmet list), server (the catalogue's `needs`), web (`missingFor` names the other tree).
+
+## Phase 5 notes (what exists now)
+
+- **Skill screen:** the wheel is gone (`SkillWheel.svelte` and `wheelLayout.ts` removed). The Spellbook tab shows `ClassTree.svelte`: a header with the class name, its class skill level and left and right arrows, a row of tab chips, and the tree of the selected class from top to bottom (starting skills at the top, a row lower for each skill of the same tree it needs and for every 20 class levels it asks for; lines join a skill to the skills of its tree it needs). The detail card below shows the level, what raises it, what is missing (other trees' skills named with their class: "Fire Aura (Mage)"), and Carry / Put down. A skill of another class is drawn dashed ("needs a book").
+- **Tab order (`classTabs.ts`, tested):** the trees with a level, highest first; on a tie the character's own class, then the game order; level 0 hidden (a character with none still gets its own class). Changing character loads that character's tabs and starts on its highest. The arrows (and the left/right keys) go round like a wheel. I took right = next, left = previous.
+- **Attributes window:** the Class skills list uses the same order and hides level 0.
+- **Checked in the browser** with a Mage who got two Rogue skills from the database: tabs Rogue 7 then Mage 4, the arrows wrap, switching to a Warrior shows its own tree, the Attributes list is in the same order. Not checked: a phone-width screen, long trees (the tree area scrolls).
+- **Tests:** `classTabs.test.ts` (order, hiding, wrap, tree tiers and lines, the missing list).
