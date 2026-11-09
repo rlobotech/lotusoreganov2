@@ -268,6 +268,8 @@ export interface ShopItem extends GearStats {
   slot?: Slot;
   /** A caravan accessory sold in the shop. */
   caravan?: CaravanInfo;
+  /** A skill book sold in the shop: the skill it teaches. */
+  teaches?: string;
   rarity: Rarity;
   itemLevel: number;
   bonuses: Partial<Attributes>;

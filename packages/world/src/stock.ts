@@ -1,6 +1,6 @@
 import { createRng } from '@game/engine';
 import { makeCaravanItem } from './caravan-data.ts';
-import { BASES, shopItem } from './loot.ts';
+import { BASES, bookItem, bookPool, shopItem } from './loot.ts';
 import type { CaravanKind, ShopItem, SiteDef } from './types.ts';
 
 /**
@@ -19,6 +19,10 @@ export const dayOf = (now: number): number => Math.floor(now / DAY_MS);
 export const ACCESSORY_PRICE_FACTOR = 8;
 const GEAR_PIECES = 4;
 const ACCESSORIES = 3;
+/** Skill books on sale each day (any class's skills: this is how a character learns another class's). */
+const BOOKS = 2;
+/** Books cost this many times their value. */
+export const BOOK_PRICE_FACTOR = 6;
 const KINDS: readonly CaravanKind[] = ['mount', 'pet', 'bag', 'tent'];
 
 function hash(text: string): number {
@@ -39,6 +43,21 @@ export function accessoryEntry(kind: CaravanKind, tier: number, day: number, lev
     value: it.value,
     price: it.value * ACCESSORY_PRICE_FACTOR,
     caravan: it.caravan!,
+  };
+}
+
+/** A skill book as a shop entry (its id says the skill and the day). */
+export function bookEntry(skillId: string, level: number, day: number, tag = ''): ShopItem {
+  const it = bookItem(skillId, level, `book_${skillId}_d${day}${tag}`);
+  return {
+    id: it.id,
+    name: it.name,
+    rarity: it.rarity,
+    itemLevel: it.itemLevel,
+    bonuses: {},
+    value: it.value,
+    price: it.value * BOOK_PRICE_FACTOR,
+    teaches: skillId,
   };
 }
 
@@ -80,6 +99,15 @@ export function rotatingStock(city: SiteDef, day: number, partyLevel?: number): 
     const kind = KINDS[rng.int(0, KINDS.length - 1)]!;
     const tier = rng.int(cfg.tiers[0], cfg.tiers[1]);
     const entry = accessoryEntry(kind, tier, day, partyLevel ?? 0);
+    if (!seen.has(entry.id)) {
+      seen.add(entry.id);
+      out.push(entry);
+    }
+  }
+  // Books: the skills of every class, so a character can learn what its own class does not teach.
+  const pool = bookPool(around);
+  for (let i = 0; i < BOOKS; i++) {
+    const entry = bookEntry(pool[rng.int(0, pool.length - 1)]!, around, day, tag);
     if (!seen.has(entry.id)) {
       seen.add(entry.id);
       out.push(entry);

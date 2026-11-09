@@ -271,7 +271,7 @@ export function bookItem(skillId: string, itemLevel: number, id: string): Item {
 }
 
 /** Skills a book dropped at `itemLevel` may teach: higher levels bring more advanced ones. */
-function bookPool(itemLevel: number): string[] {
+export function bookPool(itemLevel: number): string[] {
   const reach = 10 + itemLevel;
   return Object.values(SKILL_TREE)
     .filter((n) => (SKILLS[n.id] || n.passive) && unlockLevel(n) <= reach)
@@ -378,6 +378,7 @@ export function itemFromStock(stock: ShopItem, id: string): Item {
     bonuses: { ...stock.bonuses },
     ...gearOf(stock),
     ...(stock.caravan ? { caravan: structuredClone(stock.caravan) } : {}),
+    ...(stock.teaches ? { teaches: stock.teaches } : {}),
   };
 }
 

@@ -271,6 +271,38 @@ describe('books', () => {
     expect(mage.skills).toContain('chain_lightning');
   });
 
+  it('are the way to another class tree: a Mage reads a Rogue book and gains a Rogue level', () => {
+    const p = party();
+    const mage = p.members[0]!;
+    expect(unlockProblem(mage, p.level, SKILL_TREE.dash!)).toMatch(
+      /only a book teaches a skill of the Rogue/,
+    );
+    expect(memberClassLevel(mage, 'rogue')).toBe(0);
+    p.bag.push(bookItem('dash', 5, 'bd'));
+    expect(learnFromBook(p, mage.id, 'bd')).toEqual({ ok: true });
+    expect(mage.skills).toContain('dash');
+    expect(memberClassLevel(mage, 'rogue')).toBe(1);
+    expect(memberClassLevels(mage)).toMatchObject({ mage: 4, rogue: 1 });
+  });
+
+  it('also teach the start skills of every class, copies and focus masteries included', () => {
+    const p = party();
+    for (const id of [
+      'righteous_strike',
+      'lay_on_hands',
+      'spirit_flame',
+      'storm_bolt',
+      'dark_focus',
+      'nature_focus',
+    ]) {
+      const book = bookItem(id, 5, `b_${id}`);
+      expect(book.name).toBe(`Book of ${SKILL_TREE[id]!.name}`);
+      p.bag.push(book);
+      expect(learnFromBook(p, p.members[1]!.id, book.id), id).toEqual({ ok: true });
+    }
+    expect(p.members[1]!.skills).toContain('storm_bolt');
+  });
+
   it('cannot teach what is already known, and only real books work', () => {
     const p = party();
     p.bag.push(bookItem('ember', 5, 'b3'));

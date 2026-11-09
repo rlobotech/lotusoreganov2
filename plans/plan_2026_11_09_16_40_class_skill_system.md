@@ -1,6 +1,6 @@
 # Class Skill System
 
-Status: in progress (phases 1-2 done, phase 3 next)
+Status: in progress (phases 1-3 done, phase 4 next)
 
 Replaces the 13 skill schools of `plan_2026_11_07_16_16_skill_schools_rebuild.md` (phases 1 to 7 of that plan built the framework this plan reuses: skill levels, level-up by use, requirements, equipped slots, masteries, summons, dual wield and the rest stay as they are).
 
@@ -100,3 +100,11 @@ Notes on the mapping:
 - **Names agree:** a test checks that a combat skill's name equals its tree name (two old mismatches fixed: Chop, Stunning Bash).
 - **Balance:** `balance:levels` after the remap gives about 88-100% wins from level 1 to 100 (92% at level 1, 90% at 10, 97% at 50), the same range as before. `balance:encounters` was not run.
 - **Still to do on content:** the new skills the user will send for each class (small trees: Warlock, Necromancer, Druid and Shaman have three to six skills).
+
+## Phase 3 notes (what exists now)
+
+- **Rules (from phase 1, now tested end to end):** a character learns its own tree's skills by requirements; a skill of any other class only from a book, for starters and advanced skills alike ("only a book teaches a skill of the X"). Reading a book needs the class levels its skill asks for, relaxed by 5 above level 10 (`bookRequirement`, `bookProblem`); it does not ask for the skills the skill needs. A book for another class's skill gives the character a level in that tree (a Mage who reads Book of Dash has Rogue level 1).
+- **Drops:** the book pool already covered every skill with a combat definition or a passive mastery, so the start skills of every class, the themed copies and the focus masteries drop as books (10% of drops, by monster level).
+- **Shops sell books (new):** every city's rotating stock now has two skill books a day (same day and party level give the same books; `bookEntry`, price six times the value), chosen from the same pool, so another class's skills can be bought and not only found. `ShopItem.teaches` / `ShopEntry.teaches` carry the skill and `itemFromStock` keeps it on the bought book. There were no shop books before.
+- **Tests:** world (`trade`: rotating books are deterministic, real and bought like other things; `learning`: a Mage reads a Rogue book, books for the copies and the focus masteries).
+- **Not done:** a book for a Class that asks for another tree's *skills* does not check them (as before); if the user wants the Fire Skeleton Warrior book to ask for Fire Aura 3 too, that is a one-line rule change.

@@ -209,6 +209,8 @@ export interface ShopEntry extends GearInfo {
   /** Missing for caravan accessories, which are not worn. */
   slot?: SlotName;
   caravan?: CaravanItemInfo;
+  /** A skill book: the skill it teaches. */
+  teaches?: string;
   rarity: ItemInfo['rarity'];
   itemLevel: number;
   bonuses: Partial<AttrMap>;
