@@ -293,7 +293,7 @@ describe('carrying skills', () => {
     const catalog = (Array.isArray(body2) ? body2 : body2.skills) as Array<{
       id: string;
       requires: { classes?: Record<string, number> };
-      requires: { classes?: Record<string, number> };
+      measure: string;
       needs: string[];
     }>;
     const whirl = catalog.find((s) => s.id === 'whirlwind')!;
