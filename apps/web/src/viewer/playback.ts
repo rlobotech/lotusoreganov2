@@ -15,6 +15,8 @@ export class Playback {
   readonly roundMarks: number[];
   /** Steps that start with the caster turning around; the attack itself waits for the turn. */
   readonly flips: boolean[];
+  /** The turn order of every round, from the log (round number to unit ids). */
+  readonly roundOrders: Map<number, string[]>;
   index = 0;
   elapsed = 0;
   playing = false;
@@ -26,6 +28,9 @@ export class Playback {
     this.steps = steps;
     this.states = states;
     this.turnMarks = steps.flatMap((e, i) => (e.t === 'turn' ? [i] : []));
+    this.roundOrders = new Map(
+      steps.flatMap((e) => (e.t === 'round' ? [[e.n, e.order] as [number, string[]]] : [])),
+    );
     this.flips = steps.map((_, i) => flipsBefore(steps, states, i));
     this.roundMarks = steps.flatMap((e, i) => (e.t === 'round' ? [i] : []));
   }

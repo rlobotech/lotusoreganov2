@@ -3,6 +3,7 @@
   import { onMount } from 'svelte';
   import Portrait from './Portrait.svelte';
   import { Playback } from '../viewer/playback.ts';
+  import { buildWheel, wheelOpacity } from '../viewer/wheel.ts';
   import { Scene } from '../viewer/scene.ts';
 
   let {
@@ -19,6 +20,7 @@
   let selectedId = $state<string | null>(null);
   let zoom = $state(1);
   let finishedFired = false;
+  let wheelWidth = $state(0);
 
   onMount(() => {
     let alive = true;
@@ -74,7 +76,8 @@
       atEnd: p.atEnd,
       outcome: p.atEnd ? final.outcome : null,
       active: p.state.active,
-      turnOrder: p.state.turnOrder.map((id) => p.state.units[id]!).filter((u) => !u.hidden),
+      units: p.state.units,
+      wheel: buildWheel(p.state, p.roundOrders),
       party: p.state.order
         .map((id) => p.state.units[id]!)
         .filter((u) => u.team === 'party' && !u.hidden),
@@ -89,11 +92,29 @@
 <div class="replay">
   <div class="stage" bind:this={host}>
     {#if view}
-      <div class="turns" aria-label="Turn order">
-        {#each view.turnOrder as u (u.id)}
-          <div class="turn" class:active={u.id === view.active} class:dead={!u.alive}>
-            <Portrait name={u.name} sprite={u.sprite} team={u.team} size={30} />
-          </div>
+      <div class="turns" aria-label="Turn order" bind:clientWidth={wheelWidth}>
+        {#each view.wheel as item (item.key)}
+          {@const opacity = wheelOpacity(item.x, wheelWidth / 2)}
+          {#if opacity > 0}
+            {#if item.kind === 'sep'}
+              <div
+                class="sep"
+                style="left:{wheelWidth / 2 + item.x}px;opacity:{opacity}"
+                title="Next round"
+              >
+                &#10022;
+              </div>
+            {:else}
+              {@const u = view.units[item.id]!}
+              <div
+                class="turn"
+                class:active={item.x === 0 && item.round === view.round}
+                style="left:{wheelWidth / 2 + item.x}px;opacity:{opacity}"
+              >
+                <Portrait name={u.name} sprite={u.sprite} team={u.team} size={30} />
+              </div>
+            {/if}
+          {/if}
         {/each}
       </div>
       <div class="team" aria-label="Party">
@@ -186,7 +207,7 @@
   }
   .chip {
     position: absolute;
-    top: 52px;
+    top: 8px;
     left: 8px;
     padding: 4px 10px;
     background: rgba(13, 11, 16, 0.8);
@@ -209,33 +230,43 @@
   .turns {
     position: absolute;
     top: 8px;
-    left: 8px;
-    right: 8px;
-    display: flex;
-    gap: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(520px, calc(100% - 200px));
+    height: 38px;
     overflow: hidden;
     pointer-events: none;
   }
+  .turn,
+  .sep {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    transition:
+      left 0.35s ease,
+      opacity 0.35s ease;
+  }
   .turn {
-    flex: none;
     padding: 2px;
     border-radius: 6px;
-    opacity: 0.85;
   }
   .turn.active {
     background: var(--gold);
-    opacity: 1;
-    transform: translateY(2px);
   }
-  .turn.dead,
+  .sep {
+    top: 10px;
+    color: var(--gold);
+    font-size: 14px;
+  }
   .member.dead {
     opacity: 0.35;
     filter: grayscale(1);
   }
   .team {
     position: absolute;
-    top: 84px;
-    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 8px;
     display: flex;
     flex-direction: column;
     gap: 6px;

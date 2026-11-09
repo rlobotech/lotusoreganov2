@@ -472,7 +472,7 @@ export class Scene {
       this.label(
         'banner',
         `Round ${ev.n}`,
-        { x: this.app.screen.width / 2, y: 28 },
+        { x: this.app.screen.width / 2, y: 70 },
         {
           size: 18,
           color: 0xf2d04a,

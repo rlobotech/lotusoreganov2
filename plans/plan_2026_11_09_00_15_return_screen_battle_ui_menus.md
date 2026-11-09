@@ -37,6 +37,8 @@ Source: the user's list of updates of 2026-11-09 (two screenshots: the current "
 
 - **Phase 3 (done):** battle HUD in `ReplayView.svelte`: a turn-order bar of portraits along the top (from the round event's `order`; a summon joins at the end; the active unit is lit, the dead are greyed, party frames green, enemy frames red) and a team panel on the right with each hero's health and mana. The engine now logs mana (`mana` on `skill` events and on `round` events) so the panel can follow it; older replays show start mana. Portraits come from `Portrait.svelte` / `portrait.ts`: `public/portraits/<sprite>.png`, then a crop of the hero front sprite, then an initial badge. Mini bars in the arena are always green for the party and red for enemies. An attack on something behind the attacker now plays a 260 ms turn-around first (`DURATION.flip`, `Playback.flips/turning`); the attack animation and the damage wait for it. Looked at in the browser on the sample fight; the turn-around itself is covered by tests, not watched.
 
+- **Phase 3 follow-up (user request):** the turn order is now a wheel (`viewer/wheel.ts`, tested): centred at the top, the current unit in the middle with a gold frame, upcoming units to the right and units that just acted to the left, fading to transparent at the edges, a round-change icon between rounds, the next round's first units visible, defeated units removed, and it fits the width available (more portraits on wide screens). The Round chip is on the same line at the top left, the team panel is on the left edge, vertically centred, and the scene's "Round N" banner moved lower.
+
 ## Open items for later
 
 - Real 32x32 portraits for every hero, monster and summon (the user will draw them).
