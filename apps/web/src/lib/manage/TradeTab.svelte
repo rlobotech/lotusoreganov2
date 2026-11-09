@@ -71,13 +71,15 @@
     party.bagSize -
       (party.bag.length - chosen.filter((i) => party.bag.some((b) => b.id === i.id)).length),
   );
+  /** How many things the bag can take (the pet's goods waiting for room count against it). */
+  const room = $derived(Math.max(0, bagRoom - (near ? 0 : pet.waiting.length)));
   const affordable = $derived(demandValue <= offerValue + party.spendableGold);
 
   const canTrade = $derived(
     near &&
       (chosen.length > 0 || cart.length > 0) &&
       affordable &&
-      cart.length <= bagRoom &&
+      cart.length <= room &&
       !pet.trip,
   );
   const canSend = $derived(
@@ -86,6 +88,7 @@
       !pet.trip &&
       (chosen.length > 0 || cart.length > 0) &&
       chosen.length <= pet.capacity &&
+      cart.length <= room &&
       affordable,
   );
 
@@ -94,6 +97,8 @@
     offered[item.id] = !offered[item.id];
   }
   function add(s: ShopEntry, delta: number) {
+    // Nothing more can be bought than the bag has room for.
+    if (delta > 0 && cart.length >= room) return;
     wanted[s.id] = Math.max(0, Math.min(20, (wanted[s.id] ?? 0) + delta));
   }
   const asItem = (s: ShopEntry): ItemInfo => ({ ...s, favorite: false }) as ItemInfo;
@@ -279,9 +284,11 @@
       {/if}
     </div>
     {#if !affordable}<p class="bad small">Not enough gold for that.</p>{/if}
-    {#if near && cart.length > bagRoom}<p class="bad small">
-        Not enough room in the shared bag.
-      </p>{/if}
+    <p class="small" class:bad={cart.length >= room} class:muted={cart.length < room}>
+      Room in the shared bag: {Math.max(0, room - cart.length)} more
+      {room - cart.length === 1 ? 'thing' : 'things'}.
+    </p>
+    {#if cart.length > room}<p class="bad small">Not enough room in the shared bag.</p>{/if}
   {/if}
 {/if}
 

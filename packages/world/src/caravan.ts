@@ -36,6 +36,20 @@ const OK: ActionResult = { ok: true };
 /** Most things the pet can be asked to buy in one trip. */
 export const MAX_SHOPPING = 20;
 
+/**
+ * How many things the pet may be asked to buy: the room the shared bag will have once the sold
+ * items are gone, less the goods already waiting with the pet.
+ */
+export function petShoppingRoom(
+  p: PartyState,
+  cfg: Pick<SimConfig, 'bagSize'>,
+  soldIds: readonly string[] = [],
+): number {
+  const sold = p.bag.filter((i) => soldIds.includes(i.id)).length;
+  const room = bagCapacity(p, cfg) - (p.bag.length - sold) - (p.pet?.waiting.length ?? 0);
+  return Math.max(0, Math.min(MAX_SHOPPING, room));
+}
+
 export const petIsOut = (p: Pick<PartyState, 'pet'>): boolean => !!p.pet?.trip;
 
 // ---------- equipping ----------
@@ -157,6 +171,10 @@ export function sendPet(
     return fail('pet_bag_full', `The pet carries ${petBag(tier)} items`);
   if (stockIds.length > MAX_SHOPPING)
     return fail('too_many', `At most ${MAX_SHOPPING} things to buy`);
+  const room = petShoppingRoom(p, cfg, itemIds);
+  if (stockIds.length > room) {
+    return fail('bag_too_small', `The bag has room for ${room} more things`);
+  }
   const wanted: ShopItem[] = [];
   for (const id of stockIds) {
     const stock = quote.stock.find((s) => s.id === id);
@@ -177,6 +195,8 @@ export function sendPet(
     cityId: quote.cityId,
     items,
     shopping: wanted.map((w) => structuredClone(w)),
+    from: { col: p.pos.col, row: p.pos.row },
+    sentAt: now,
     arriveAt: now + there * cfg.tickMs,
     returnAt: 0,
     phase: 'out',

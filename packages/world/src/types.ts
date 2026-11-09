@@ -241,6 +241,9 @@ export interface PetTrip {
   /** The goods it carries to sell, and the shopping list (shop stock ids) it brings back. */
   items: Item[];
   shopping: ShopItem[];
+  /** Where the party was and when the pet set out, for drawing the trip (older saves lack them). */
+  from?: { col: number; row: number };
+  sentAt?: number;
   /** When it reaches the city and when it is back with the party (ms). */
   arriveAt: number;
   returnAt: number;

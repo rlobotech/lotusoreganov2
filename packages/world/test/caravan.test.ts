@@ -6,6 +6,7 @@ import {
   nearestShopCity,
   petIsOut,
   petQuote,
+  petShoppingRoom,
   sendPet,
   unequipCaravan,
 } from '../src/caravan.ts';
@@ -371,5 +372,31 @@ describe('pet trips', () => {
     }
     expect(found).toBeGreaterThan(0);
     expect(found).toBeLessThan(60);
+  });
+});
+
+describe('the pet shopping and the bag', () => {
+  it('lets the pet buy only what the bag will have room for', () => {
+    const p = withPet();
+    const cap = bagCapacity(p, cfg);
+    p.bag = Array.from({ length: cap - 2 }, (_, i) => item(`x${i}`));
+    expect(petShoppingRoom(p, cfg)).toBe(2);
+    // Selling two items makes room for two more.
+    expect(petShoppingRoom(p, cfg, ['x0', 'x1'])).toBe(4);
+    p.pet = { trip: null, waiting: [item('w')] };
+    expect(petShoppingRoom(p, cfg)).toBe(1);
+    p.bag = Array.from({ length: cap }, (_, i) => item(`y${i}`));
+    expect(petShoppingRoom(p, cfg)).toBe(0);
+  });
+
+  it('refuses a shopping list longer than that', () => {
+    const p = parked(withPet());
+    p.pos = { ...W.sites[W.startCity]! } as PartyState['pos'];
+    const quote = petQuote(p, W, cfg, 0)!;
+    const cap = bagCapacity(p, cfg);
+    p.bag = Array.from({ length: cap - 1 }, (_, i) => item(`x${i}`));
+    const two = [quote.stock[0]!.id, quote.stock[0]!.id];
+    expect(sendPet(p, W, cfg, [], two, 0)).toMatchObject({ ok: false, code: 'bag_too_small' });
+    expect(sendPet(p, W, cfg, ['x0'], two, 0)).not.toMatchObject({ code: 'bag_too_small' });
   });
 });

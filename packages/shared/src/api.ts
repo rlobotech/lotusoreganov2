@@ -343,6 +343,10 @@ export interface PetInfo {
     buying: number;
     arriveAt: number;
     endsAt: number;
+    /** Where the pet set out from, when, and where the city is, for drawing it on the map. */
+    from: { col: number; row: number } | null;
+    sentAt: number | null;
+    cityAt: { col: number; row: number } | null;
   } | null;
   /** Goods it brought back that wait for room in the shared bag. */
   waiting: ItemInfo[];

@@ -362,6 +362,36 @@ export class MapScene {
     used.add(key);
   }
 
+  /** The carrier pet on its way to the city and back, from the times of the trip. */
+  private drawPet(m: Graphics) {
+    const trip = this.party?.pet.trip;
+    const party = this.party;
+    if (!trip || !trip.cityAt || !party) return;
+    const now = Date.now();
+    const city = hexCenter(trip.cityAt.col, trip.cityAt.row);
+    const from = trip.from ?? party.pos;
+    const sentAt = trip.sentAt ?? trip.arriveAt - 60_000;
+    const out = trip.phase === 'out';
+    const t = petProgress(now, out ? sentAt : trip.arriveAt, out ? trip.arriveAt : trip.endsAt);
+    const a = out ? hexCenter(from.col, from.row) : city;
+    const b = out ? city : hexCenter(party.pos.col, party.pos.row);
+    const x = a.x + (b.x - a.x) * t;
+    const y = a.y + (b.y - a.y) * t - 4 + Math.sin(this.time / 140) * 1.5;
+    // A little dashed trail behind it, then the pet: a brown body, ears and a pack.
+    for (let i = 1; i <= 3; i++) {
+      const k = Math.max(0, t - i * 0.03);
+      m.circle(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k - 4, 1).fill({
+        color: 0xe8d8a8,
+        alpha: 0.6 - i * 0.15,
+      });
+    }
+    m.ellipse(x, y, 5, 3.5).fill(0x9a6a3a).stroke({ width: 1, color: 0x2a1a0a });
+    m.circle(x + (b.x >= a.x ? 4 : -4), y - 2, 2.5)
+      .fill(0x9a6a3a)
+      .stroke({ width: 1, color: 0x2a1a0a });
+    m.rect(x - 2, y - 5, 4, 2.5).fill(0xc9a24a);
+  }
+
   private render() {
     const info = this.info;
     this.world.scale.set(this.camera.zoom);
@@ -472,6 +502,8 @@ export class MapScene {
       );
     }
 
+    this.drawPet(m);
+
     const p = this.party;
     if (p) {
       const c = hexCenter(p.pos.col, p.pos.row);
@@ -492,6 +524,12 @@ export class MapScene {
       }
     }
   }
+}
+
+/** How far (0..1) along a leg of the pet's trip it is at `now`. */
+export function petProgress(now: number, start: number, end: number): number {
+  if (end <= start) return 1;
+  return Math.max(0, Math.min(1, (now - start) / (end - start)));
 }
 
 function tint(color: number, k: number): number {

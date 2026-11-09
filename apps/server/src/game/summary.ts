@@ -137,6 +137,11 @@ function petInfo(state: PartyState, world: WorldDef): PartySummary['pet'] {
           buying: trip.shopping.length,
           arriveAt: trip.arriveAt,
           endsAt: trip.returnAt,
+          from: trip.from ?? null,
+          sentAt: trip.sentAt ?? null,
+          cityAt: world.sites[trip.cityId]
+            ? { col: world.sites[trip.cityId]!.col, row: world.sites[trip.cityId]!.row }
+            : null,
         }
       : null,
     waiting: state.pet?.waiting ?? [],
