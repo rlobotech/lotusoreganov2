@@ -7,11 +7,14 @@
   import { buildFeedItems, type FeedItem } from './lib/feedItems.ts';
   import PartyHome from './lib/PartyHome.svelte';
   import ReplayLab from './lib/ReplayLab.svelte';
-  import { boot, logout, session } from './lib/session.svelte.ts';
+  import MainMenu from './lib/MainMenu.svelte';
+  import OptionsMenu from './lib/OptionsMenu.svelte';
+  import { boot, session } from './lib/session.svelte.ts';
   import Slideshow from './lib/Slideshow.svelte';
 
-  type View = 'checking' | 'slideshow' | 'home' | 'lab';
-  let view = $state<View>('checking');
+  type View = 'menu' | 'checking' | 'slideshow' | 'home' | 'lab';
+  let view = $state<View>('menu');
+  let optionsOpen = $state(false);
   let items = $state.raw<FeedItem[]>([]);
   let pages = $state.raw<SummaryPage[]>([]);
   let endId = $state(0);
@@ -39,6 +42,20 @@
     };
   }
 
+  /** Play solo: the news from the road, or the party creation when there is no party yet. */
+  async function playSolo() {
+    if (!session.party) {
+      view = 'home';
+      return;
+    }
+    await startSession();
+  }
+
+  function exitToMenu() {
+    optionsOpen = false;
+    view = 'menu';
+  }
+
   async function startSession() {
     view = 'checking';
     const away = await loadUnseen();
@@ -51,9 +68,9 @@
   // Once logged in with a party, show what happened since the last visit.
   let started = false;
   $effect(() => {
-    if (session.status === 'ready' && session.party && !started) {
+    if (session.status === 'ready' && !started) {
       started = true;
-      startSession().catch(() => (view = 'home'));
+      view = 'menu';
     }
     if (session.status !== 'ready') started = false;
   });
@@ -69,11 +86,11 @@
     <h1>Lotus Oregano</h1>
     {#if session.status === 'ready'}
       <div class="tabs">
-        {#if session.party}
+        {#if session.party && view !== 'menu'}
           <button class:active={view === 'home'} onclick={() => (view = 'home')}>Party</button>
         {/if}
         <button class:active={view === 'lab'} onclick={() => (view = 'lab')}>Replay lab</button>
-        <button onclick={logout} title={session.user?.username}>Log out</button>
+        <button onclick={() => (optionsOpen = true)} title={session.user?.username}>Options</button>
       </div>
     {/if}
   </nav>
@@ -85,6 +102,8 @@
       <p class="msg">Loading...</p>
     {:else if session.status === 'anon'}
       <AuthScreen />
+    {:else if view === 'menu'}
+      <MainMenu onsolo={() => playSolo().catch(() => (view = 'home'))} />
     {:else if view === 'lab'}
       <ReplayLab />
     {:else if !session.party}
@@ -97,6 +116,9 @@
       <PartyHome onwatch={startSession} />
     {/if}
   </div>
+  {#if optionsOpen}
+    <OptionsMenu onclose={() => (optionsOpen = false)} onexit={exitToMenu} />
+  {/if}
 </main>
 
 <style>
