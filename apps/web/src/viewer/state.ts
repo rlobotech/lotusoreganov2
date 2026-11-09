@@ -7,8 +7,10 @@ export interface UnitView {
   team: 'party' | 'enemy';
   sprite: string | null;
   level: number;
+  /** The top-left tile of the unit, and how many tiles wide and high it is (1, or 2 for a huge one). */
   x: number;
   y: number;
+  size: number;
   hp: number;
   maxHp: number;
   mana: number;
@@ -97,6 +99,7 @@ export function initialState(
       level: u.level,
       x: u.x,
       y: u.y,
+      size: u.size ?? 1,
       hp: u.hp,
       maxHp: u.maxHp,
       mana: u.mana,
@@ -120,6 +123,7 @@ export function initialState(
       level: e.level,
       x: e.x,
       y: e.y,
+      size: e.size ?? 1,
       hp: e.hp,
       maxHp: e.maxHp,
       mana: e.mana,

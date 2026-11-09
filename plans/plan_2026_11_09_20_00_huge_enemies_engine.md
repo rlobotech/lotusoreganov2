@@ -1,6 +1,6 @@
 # Huge enemies in the combat engine
 
-Status: in progress (phases 1-5 done, phase 6 next)
+Status: done (all seven phases; huge allies and a third size are not built, see the end)
 
 Source: the user's request for `docs/art/enemy_art.md`: some enemies (Goblin King, Ogre, Dragon...) are **huge**, take **4 tiles (2x2)** and have a **64x64** sprite. Today every unit takes exactly one tile, in the engine, the world and the battle scene. This plan makes the unit's footprint a property of the unit.
 
@@ -103,3 +103,15 @@ The rules of combat and the AI work on squares. The golden tests of phase 2 stil
 - **Fights with a huge monster** (the five boss encounters, six seeds each): they all end, no two squares overlap or hit a pillar at any step of the log, and the huge monster attacks in at least four of the six.
 - **Balance, to look at (not tuned):** the five boss fights played as huge versus as before (40 fights each, a party of the dungeon's level): Goblin Keep 10% defeats against 45% before, Northern Woods 3% against 0%, Western Highlands 10% against 18%, Frozen North 0% against 3%, Ashen Volcano 0% against 8%. The huge bosses are a little easier (all six heroes can hit one at once, and the Goblin King's escorts are squeezed), the Goblin King most of all. If you want them back to the old difficulty it is a matter of the bosses' stats (a multiplier for huge monsters), not of the rules. The wild encounter table has no huge monsters, so `balance:encounters` is unchanged.
 - **Tests:** world `huge-monsters.test.ts`.
+
+## Phase 6 notes (what exists now)
+
+- **State and scene (`apps/web/src/viewer`):** `UnitView.size` comes from the start and summon events. `footprint.ts` (tested) holds the geometry: `footCentre` (the middle of the unit's square, where its feet are), `frontOffset` (depth sorting by the front tile), `bodyHeight`, `hitDistance` and `headroom`. The scene draws a unit of size n centred on its square: the sprite (64x64 when it exists) or the placeholder at twice the size, a shadow and a ring that are diamonds of the square's size, health bar and statuses lifted above the taller body and wider, the name above that, depth sorted by the front row of the square, and a few more pixels of room above the arena for the taller sprite. Tapping any tile of the square or its body selects it. Attacks, bolts, heals and hits are aimed at the middle of the target's body (from the log's target id), and a summon's rings appear on its square.
+- **Forced moves:** a pushed or trampled unit slides to its new place with an ease-out, no hop and without turning round; a puff of dust marks where it was. A unit with Trample kicks up dust behind it as it walks. Trample and Immobile have their own colours in the status dots and floating text.
+- **Replay Lab:** a second sample, "Huge enemy (trample)": the first enemy is a 2x2 trampler, the first hero shoves (a pushing skill) and the second cannot be moved.
+- **Checked in the browser:** the huge placeholder with its 2x2 ring and bars, a forced move step, selecting it by tapping its body (the card shows "trample, immobile"). Not checked: a real 64x64 picture (none exists yet), the dust puffs on screen, a phone-sized screen.
+- **Tests:** web `bigUnits.test.ts` (footprint geometry, headroom, tapping, sizes from the log, a pushed unit keeps facing).
+
+## What is left (not part of this plan)
+
+Huge allies and summons (the rules already allow any size; they need a skill that asks for it), a third size (3x3), collision damage for pushes, skills that pull, real Trample and push skills for the classes, the 64x64 pictures, and tuning the boss difficulty (they got a little easier, see phase 5).

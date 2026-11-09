@@ -1,16 +1,67 @@
 <script lang="ts">
-  import { runCombat, samples, type CombatEvent } from '@game/engine';
+  import {
+    runCombat,
+    samples,
+    type CombatEvent,
+    type CombatInput,
+    type SkillDef,
+  } from '@game/engine';
   import ReplayView from './ReplayView.svelte';
 
   let seed = $state(1);
+  /** 'normal': the sample fight. 'huge': its first enemy is a huge (2x2) one that tramples. */
+  let kind = $state<'normal' | 'huge'>('normal');
   let events = $state.raw<CombatEvent[]>(runCombat(samples.input(1)).events);
   let error = $state('');
   let label = $state('Sample fight, seed 1');
 
+  /** A shove: a melee hit that pushes the target two tiles away. */
+  const shove: SkillDef = {
+    id: 'shove',
+    name: 'Shove',
+    kind: 'damage',
+    source: 'weapon',
+    side: 'enemy',
+    attr: 'str',
+    power: 8,
+    range: 1,
+    manaCost: 0,
+    cooldown: 2,
+    push: { distance: 2 },
+    vfx: 'slash_heavy',
+  };
+
+  /** The sample fight with a huge trampling enemy, and a hero who can push (and one who cannot be moved). */
+  function hugeSample(s: number): CombatInput {
+    const base = samples.input(s);
+    const firstEnemy = base.units.findIndex((u) => u.team === 'enemy');
+    const heroes = base.units.map((u, i) => (u.team === 'party' ? i : -1)).filter((i) => i >= 0);
+    const units = base.units.map((u, i) => {
+      if (i === firstEnemy) {
+        return {
+          ...u,
+          size: 2,
+          statuses: [
+            { id: 'trample', kind: 'trample' as const, duration: 1 },
+            { id: 'immobile', kind: 'immobile' as const, duration: 1 },
+          ],
+        };
+      }
+      if (i === heroes[0]) {
+        return { ...u, skills: [...u.skills, 'shove'], ai: [{ skill: 'shove' }, ...u.ai] };
+      }
+      if (i === heroes[1]) {
+        return { ...u, statuses: [{ id: 'immobile', kind: 'immobile' as const, duration: 1 }] };
+      }
+      return u;
+    });
+    return { ...base, units, skills: { ...base.skills, shove } };
+  }
+
   function run() {
     const s = Math.max(1, Math.floor(Number(seed) || 1));
-    events = runCombat(samples.input(s)).events;
-    label = `Sample fight, seed ${s}`;
+    events = runCombat(kind === 'huge' ? hugeSample(s) : samples.input(s)).events;
+    label = `${kind === 'huge' ? 'Huge enemy sample' : 'Sample fight'}, seed ${s}`;
     error = '';
   }
 
@@ -31,6 +82,10 @@
 
 <section class="lab">
   <div class="bar">
+    <select bind:value={kind} aria-label="Sample">
+      <option value="normal">Sample fight</option>
+      <option value="huge">Huge enemy (trample)</option>
+    </select>
     <input type="number" min="1" bind:value={seed} aria-label="Seed" />
     <button class="primary" onclick={run}>Run fight</button>
     <label class="file">

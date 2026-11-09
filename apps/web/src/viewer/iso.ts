@@ -29,8 +29,11 @@ export interface Bounds {
   maxY: number;
 }
 
-/** Bounding box of the whole arena diamond, with headroom for sprites standing on the back row. */
-export function arenaBounds(width: number, height: number): Bounds {
+/**
+ * Bounding box of the whole arena diamond, with headroom for sprites standing on the back row
+ * (`unitHeight` is the tallest sprite: 32 pixels, or 64 when a huge unit fights).
+ */
+export function arenaBounds(width: number, height: number, unitHeight = UNIT_H): Bounds {
   const corners = [
     gridToScreen(0, 0),
     gridToScreen(width - 1, 0),
@@ -40,7 +43,7 @@ export function arenaBounds(width: number, height: number): Bounds {
   return {
     minX: Math.min(...corners.map((c) => c.x)) - TILE_W / 2,
     maxX: Math.max(...corners.map((c) => c.x)) + TILE_W / 2,
-    minY: Math.min(...corners.map((c) => c.y)) - TILE_H / 2 - UNIT_H,
+    minY: Math.min(...corners.map((c) => c.y)) - TILE_H / 2 - unitHeight,
     maxY: Math.max(...corners.map((c) => c.y)) + TILE_H / 2,
   };
 }

@@ -9,7 +9,17 @@ import {
   type Texture,
 } from 'pixi.js';
 import { CameraController } from './cameraController.ts';
-import { arenaBounds, gridToScreen, TILE_H, TILE_W, type Bounds, type Vec } from './iso.ts';
+import {
+  arenaBounds,
+  depth,
+  gridToScreen,
+  TILE_H,
+  TILE_W,
+  UNIT_H,
+  type Bounds,
+  type Vec,
+} from './iso.ts';
+import { bodyHeight, footCentre, frontOffset, headroom, hitDistance } from './footprint.ts';
 import type { Playback } from './playback.ts';
 import { loadSprite, loadTileSet, type TileSet } from './sprites.ts';
 import type { UnitView } from './state.ts';
@@ -38,6 +48,8 @@ const STATUS_COLORS: Record<string, number> = {
   poison: 0x6adf3a,
   stun: 0xf2d04a,
   war_cry: 0x4aa0f2,
+  trample: 0xd09a5a,
+  immobile: 0x9ab0c8,
 };
 const VFX_COLORS: Record<string, number> = {
   slash: 0xffffff,
@@ -66,6 +78,8 @@ interface UnitNode {
   shadow: Graphics;
   body: Container;
   bars: Graphics;
+  /** How many tiles wide and high the unit is. */
+  size: number;
 }
 
 export interface SceneOptions {
@@ -162,7 +176,9 @@ export class Scene {
     this.pb = pb;
     const first = pb.states[0]!;
     this.clearUnits();
-    await this.buildArena(first.arena.width, first.arena.height, first.arena.blocked);
+    // Room above the arena for the tallest sprite (a huge unit is 64 pixels high).
+    const tallest = Math.max(1, ...first.order.map((id) => first.units[id]!.size));
+    await this.buildArena(first.arena.width, first.arena.height, first.arena.blocked, tallest);
     for (const id of first.order) await this.buildUnit(first.units[id]!, first.order.indexOf(id));
     this.select(null);
     this.fit();
@@ -187,13 +203,13 @@ export class Scene {
     const wx = (p.x - this.camera.x) / this.camera.zoom;
     const wy = (p.y - this.camera.y) / this.camera.zoom;
     let best: string | null = null;
-    let bestD = 16;
+    let bestD = Infinity;
     for (const id of st.order) {
       const u = st.units[id]!;
       if (!u.alive || u.hidden) continue;
-      const pos = gridToScreen(u.x, u.y);
-      const d = Math.hypot(wx - pos.x, wy - (pos.y - 12));
-      if (d < bestD) {
+      // Any tile of a huge unit's square, or its body, selects it.
+      const d = hitDistance(u, wx, wy);
+      if (d !== null && d < bestD) {
         best = id;
         bestD = d;
       }
@@ -214,8 +230,13 @@ export class Scene {
     this.tiles.removeChildren().forEach((c) => c.destroy());
   }
 
-  private async buildArena(w: number, h: number, blocked: Array<{ x: number; y: number }>) {
-    this.bounds = arenaBounds(w, h);
+  private async buildArena(
+    w: number,
+    h: number,
+    blocked: Array<{ x: number; y: number }>,
+    tallest = 1,
+  ) {
+    this.bounds = arenaBounds(w, h, headroom(tallest));
     // The floor is drawn from the sprite sheet when there is one, and in code when there is not.
     const tileSet: TileSet | null = await loadTileSet('grass');
     const g = new Graphics();
@@ -287,7 +308,7 @@ export class Scene {
     const root = new Container();
     const ring = new Graphics();
     const shadow = new Graphics();
-    shadow.ellipse(0, 0, 9, 4).fill({ color: 0x000000, alpha: 0.35 });
+    shadow.ellipse(0, 0, 9 * u.size, 4 * u.size).fill({ color: 0x000000, alpha: 0.35 });
     const body = new Container();
     const bars = new Graphics();
     root.addChild(ring, shadow, body, bars);
@@ -304,10 +325,12 @@ export class Scene {
       g.rect(-5, -17, 10, 14).fill(color).stroke({ width: 1, color: 0x111111 });
       g.circle(0, -21, 4).fill(0xe8c8a0).stroke({ width: 1, color: 0x111111 });
       g.rect(-5, -9, 10, 2).fill({ color: 0x000000, alpha: 0.25 });
+      // A huge unit without a picture yet is the same figure, twice the size.
+      g.scale.set(u.size);
       body.addChild(g);
     }
     this.world.addChild(root);
-    this.nodes.set(u.id, { id: u.id, root, ring, shadow, body, bars });
+    this.nodes.set(u.id, { id: u.id, root, ring, shadow, body, bars, size: u.size });
   }
 
   // ---------- labels (screen-space text stays crisp at any zoom) ----------
@@ -368,7 +391,8 @@ export class Scene {
       node.root.visible = !u.hidden;
       if (u.hidden) continue;
 
-      let pos = gridToScreen(u.x, u.y);
+      const n = u.size;
+      let pos = footCentre(u.x, u.y, n);
       let dx = 0;
       let dy = 0;
       let alpha = 1;
@@ -382,21 +406,38 @@ export class Scene {
         if (ev.t === 'move' && ev.unit === id && ev.teleport) {
           // A step through the shadows: it fades out where it was and in where it lands.
           const end = ev.path[ev.path.length - 1]!;
-          pos = gridToScreen(p < 0.5 ? u.x : end.x, p < 0.5 ? u.y : end.y);
+          pos = footCentre(p < 0.5 ? u.x : end.x, p < 0.5 ? u.y : end.y, n);
           alpha = Math.abs(p - 0.5) * 2;
         } else if (ev.t === 'move' && ev.unit === id) {
           const path = [{ x: u.x, y: u.y }, ...ev.path];
           const segs = path.length - 1;
           const f = p * segs;
           const i = Math.min(Math.floor(f), segs - 1);
-          const a = gridToScreen(path[i]!.x, path[i]!.y);
-          const b = gridToScreen(path[i + 1]!.x, path[i + 1]!.y);
+          const a = footCentre(path[i]!.x, path[i]!.y, n);
+          const b = footCentre(path[i + 1]!.x, path[i + 1]!.y, n);
           const frac = f - i;
           pos = { x: lerp(a.x, b.x, frac), y: lerp(a.y, b.y, frac) };
-          dy = -Math.abs(Math.sin(f * Math.PI)) * 3;
-          if (b.x !== a.x) faceLeft = b.x < a.x;
+          if (ev.forced) {
+            // Moved by someone else: a quick slide, no hop, and it keeps facing the same way.
+            const q = easeOut(p);
+            const from = footCentre(u.x, u.y, n);
+            const to = footCentre(
+              ev.path[ev.path.length - 1]!.x,
+              ev.path[ev.path.length - 1]!.y,
+              n,
+            );
+            pos = { x: lerp(from.x, to.x, q), y: lerp(from.y, to.y, q) };
+            this.dust(from.x, from.y, p);
+          } else {
+            dy = -Math.abs(Math.sin(f * Math.PI)) * 3;
+            if (b.x !== a.x) faceLeft = b.x < a.x;
+            // A trampler kicks up dust behind it as it walks.
+            if (u.statuses.includes('trample'))
+              this.dust(pos.x - (b.x - a.x) * 0.5, pos.y - (b.y - a.y) * 0.5, p);
+          }
         } else if (ev.t === 'skill' && ev.unit === id) {
-          const target = gridToScreen(ev.x, ev.y);
+          const tu = st.units[ev.target];
+          const target = tu ? footCentre(tu.x, tu.y, tu.size) : footCentre(ev.x, ev.y);
           const vx = target.x - pos.x;
           const vy = target.y - pos.y;
           const len = Math.hypot(vx, vy) || 1;
@@ -425,7 +466,7 @@ export class Scene {
       }
 
       node.root.position.set(Math.round(pos.x + dx), Math.round(pos.y + dy));
-      node.root.zIndex = pos.y;
+      node.root.zIndex = pos.y + frontOffset(n);
       node.body.scale.set(faceLeft ? -1 : 1, squash);
       node.body.alpha = alpha;
       node.body.tint = flash > 0.05 ? 0xffb0b0 : 0xffffff;
@@ -436,7 +477,7 @@ export class Scene {
       const isActive = st.active === id && !dead;
       if (isActive || this.selected === id) {
         const pulse = 0.65 + 0.35 * Math.sin(this.time / 160);
-        node.ring.poly([0, -7, 15, 0, 0, 7, -15, 0]).stroke({
+        node.ring.poly([0, -7 * n, 15 * n, 0, 0, 7 * n, -15 * n, 0]).stroke({
           width: 1.5,
           color: this.selected === id ? 0xffffff : 0xf2d04a,
           alpha: isActive ? pulse : 0.9,
@@ -446,20 +487,22 @@ export class Scene {
       // hp bar + statuses
       node.bars.clear();
       if (!dead) {
-        const w = 18;
+        // The bars sit above the head, so a taller (huge) sprite lifts them and they are wider.
+        const w = 18 + (n - 1) * 14;
+        const top = -(bodyHeight(n) + 9);
         const frac = Math.max(0, Math.min(1, hp / u.maxHp));
         // A party member's bar is always green and an enemy's always red.
         const color = u.team === 'party' ? 0x5ad05a : 0xd04a4a;
-        node.bars.rect(-w / 2 - 1, -37, w + 2, 4).fill(0x000000);
-        node.bars.rect(-w / 2, -36, w, 2).fill(0x401818);
-        node.bars.rect(-w / 2, -36, Math.max(frac > 0 ? 1 : 0, w * frac), 2).fill(color);
+        node.bars.rect(-w / 2 - 1, top, w + 2, 4).fill(0x000000);
+        node.bars.rect(-w / 2, top + 1, w, 2).fill(0x401818);
+        node.bars.rect(-w / 2, top + 1, Math.max(frac > 0 ? 1 : 0, w * frac), 2).fill(color);
         u.statuses.forEach((s, i) => {
-          node.bars.rect(-w / 2 + i * 4, -41, 3, 3).fill(STATUS_COLORS[s] ?? 0xcccccc);
+          node.bars.rect(-w / 2 + i * 4, top - 5, 3, 3).fill(STATUS_COLORS[s] ?? 0xcccccc);
         });
       }
 
       if (isActive || this.selected === id) {
-        const top = this.toScreen({ x: pos.x + dx, y: pos.y + dy - 48 });
+        const top = this.toScreen({ x: pos.x + dx, y: pos.y + dy - (bodyHeight(n) + 20) });
         this.label(`name-${id}`, u.name, top, { size: 11, used });
       }
     }
@@ -506,6 +549,16 @@ export class Scene {
     }
   }
 
+  /** A small cloud of dust on the ground at (x, y), growing and fading as `p` goes from 0 to 1. */
+  private dust(x: number, y: number, p: number) {
+    for (let i = 0; i < 3; i++) {
+      const k = (p + i / 3) % 1;
+      this.fx
+        .circle(x + (i - 1) * 6, y - 2 - k * 6, 2 + k * 4)
+        .fill({ color: 0xc8b890, alpha: 0.5 * (1 - k) });
+    }
+  }
+
   private drawEventFx(
     ev: CombatEvent,
     units: Record<string, UnitView>,
@@ -516,13 +569,16 @@ export class Scene {
     const chest = (id: string): Vec | null => {
       const u = units[id];
       if (!u) return null;
-      const g = gridToScreen(u.x, u.y);
-      return { x: g.x, y: g.y - 12 };
+      const g = footCentre(u.x, u.y, u.size);
+      return { x: g.x, y: g.y - 12 * u.size };
     };
 
     if (ev.t === 'skill') {
       const from = chest(ev.unit);
-      const to = { x: gridToScreen(ev.x, ev.y).x, y: gridToScreen(ev.x, ev.y).y - 12 };
+      const to = chest(ev.target) ?? {
+        x: gridToScreen(ev.x, ev.y).x,
+        y: gridToScreen(ev.x, ev.y).y - 12,
+      };
       if (!from) return;
       const vfx = ev.vfx ?? 'flash';
       const color = VFX_COLORS[vfx] ?? 0xffffff;
@@ -589,7 +645,7 @@ export class Scene {
 
     // A summon rises out of the ground: rings spreading from its tile.
     if (ev.t === 'summon') {
-      const at = gridToScreen(ev.x, ev.y);
+      const at = footCentre(ev.x, ev.y, ev.size ?? 1);
       const color = ev.team === 'party' ? 0xb080ff : 0xff7050;
       fx.circle(at.x, at.y, 4 + p * 16).stroke({ width: 2, color, alpha: 1 - p });
       fx.circle(at.x, at.y, 2 + p * 9).fill({ color, alpha: 0.35 * (1 - p) });
