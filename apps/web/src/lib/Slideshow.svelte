@@ -1,97 +1,194 @@
 <script lang="ts">
+  import type { SummaryPage } from './awaySummary.ts';
   import type { FeedItem } from './feedItems.ts';
   import ReplayLoader from './ReplayLoader.svelte';
 
   let {
+    pages = [],
     items,
+    endId = 0,
     onseen,
     onfinish,
   }: {
+    /** The summary pages shown before the fights (overview, school level-ups, new skills). */
+    pages?: SummaryPage[];
     items: FeedItem[];
+    /** The id of the last feed entry of the time away: finishing the pages marks it as seen. */
+    endId?: number;
     /** Called with the id of the last feed entry the player has now watched or skipped. */
     onseen?: (lastId: number) => void;
     onfinish: () => void;
   } = $props();
 
+  type Slide = { type: 'page'; page: SummaryPage } | { type: 'item'; item: FeedItem };
+  const slides = $derived<Slide[]>([
+    ...pages.map((page): Slide => ({ type: 'page', page })),
+    ...items.map((item): Slide => ({ type: 'item', item })),
+  ]);
+
   let index = $state(0);
   let finished = $state(false);
-  const CARD_MS = 4500;
+  let paused = $state(false);
+  /** Summary pages and cards turn by themselves, slowly, so there is time to read them. */
+  const AUTO_MS = 8000;
 
-  const current = $derived(index < items.length ? items[index]! : null);
+  const current = $derived(index < slides.length ? slides[index]! : null);
 
   function finishAll() {
     const last = items[items.length - 1];
-    if (last) onseen?.(last.lastId);
+    onseen?.(Math.max(endId, last?.lastId ?? 0));
     onfinish();
   }
 
   function next() {
-    const item = items[index];
-    if (item) onseen?.(item.lastId);
+    const slide = slides[index];
+    if (slide?.type === 'item') onseen?.(slide.item.lastId);
     finished = false;
-    if (index + 1 >= items.length) return onfinish();
+    paused = false;
+    if (index + 1 >= slides.length) {
+      if (items.length === 0) onseen?.(endId);
+      return onfinish();
+    }
     index += 1;
   }
 
-  // Cards advance on their own so a long absence does not need a tap per card.
   $effect(() => {
-    if (current?.kind !== 'card') return;
-    const timer = setTimeout(next, CARD_MS);
-    return () => clearTimeout(timer);
+    if (slides.length === 0) onfinish();
   });
 
-  $effect(() => {
-    if (items.length === 0) onfinish();
-  });
+  const autoAdvances = $derived(
+    current?.type === 'page' || (current?.type === 'item' && current.item.kind === 'card'),
+  );
 </script>
 
 {#if current}
   <section class="screen">
     <header>
-      <div>
-        <h2>While you were away</h2>
-        <div class="muted">{index + 1} of {items.length}</div>
-      </div>
-      <div class="actions">
-        <button onclick={next}>Skip this</button>
-        <button onclick={finishAll}>Skip all</button>
-      </div>
+      <h2>While you were away</h2>
+      <div class="muted">{index + 1} of {slides.length}</div>
     </header>
 
-    {#if current.kind === 'fight'}
+    {#if current.type === 'item' && current.item.kind === 'fight'}
       {#key index}
         <div class="body">
           <div class="fight-title">
-            {current.title} <span class="muted">{current.subtitle}</span>
+            {current.item.title} <span class="muted">{current.item.subtitle}</span>
           </div>
           <ReplayLoader
-            replayId={current.replayId}
-            events={current.events}
+            replayId={current.item.replayId}
+            events={current.item.events}
             onfinished={() => (finished = true)}
           />
         </div>
       {/key}
-      <footer>
-        <button class:primary={finished} onclick={next}>
-          {finished ? 'Continue' : 'Skip fight'}
-        </button>
-      </footer>
     {:else}
       {#key index}
-        <div class="card {current.tone}">
-          <h3>{current.title}</h3>
-          {#each current.lines as line}
-            <p>{line}</p>
-          {/each}
-          <div class="timer">
-            <div class="timer-fill" style="animation-duration:{CARD_MS}ms"></div>
+        {#if current.type === 'page'}
+          {@const page = current.page}
+          <div class="card page">
+            {#if page.kind === 'overview'}
+              <h3>Overview</h3>
+              <dl>
+                <dt>Party level</dt>
+                <dd>
+                  {#if page.levels > 0}
+                    <strong>+{page.levels}</strong>
+                    {page.levels === 1 ? 'level' : 'levels'}{page.level
+                      ? ` (now level ${page.level})`
+                      : ''}
+                  {:else}
+                    no new level
+                  {/if}
+                </dd>
+                <dt>Experience</dt>
+                <dd><strong>+{page.xp}</strong> xp</dd>
+                <dt>Fights</dt>
+                <dd>
+                  <span class="win">{page.won} won</span> ·
+                  <span class="loss">{page.lost} lost</span>{page.draws > 0
+                    ? ` · ${page.draws} drawn`
+                    : ''}
+                </dd>
+                <dt>Quests completed</dt>
+                <dd>
+                  {#if page.quests.length > 0}
+                    <strong>{page.quests.length}</strong>
+                    <ul>
+                      {#each page.quests as quest}
+                        <li>{quest}</li>
+                      {/each}
+                    </ul>
+                  {:else}
+                    none
+                  {/if}
+                </dd>
+              </dl>
+              {#if page.bagFull}
+                <p class="warn">Bag is full</p>
+              {/if}
+            {:else if page.kind === 'schools'}
+              <h3>Schools that grew</h3>
+              {#each page.members as m}
+                <div class="member">
+                  <div class="who">{m.member}</div>
+                  {#each m.schools as s}
+                    <div class="row">
+                      <span>{s.school}</span>
+                      <span
+                        ><strong>+{s.gained}</strong>{s.level !== null
+                          ? ` · level ${s.level}`
+                          : ''}</span
+                      >
+                    </div>
+                  {/each}
+                </div>
+              {/each}
+            {:else}
+              <h3>New skills</h3>
+              {#each page.members as m}
+                <div class="member">
+                  <div class="who">{m.member}</div>
+                  {#each m.skills as skill}
+                    <div class="row"><span>{skill}</span></div>
+                  {/each}
+                </div>
+              {/each}
+            {/if}
+            <div class="timer">
+              <div
+                class="timer-fill"
+                class:paused
+                style="animation-duration:{AUTO_MS}ms"
+                onanimationend={next}
+              ></div>
+            </div>
           </div>
-        </div>
+        {:else if current.type === 'item' && current.item.kind === 'card'}
+          <div class="card {current.item.tone}">
+            <h3>{current.item.title}</h3>
+            {#each current.item.lines as line}
+              <p>{line}</p>
+            {/each}
+            <div class="timer">
+              <div
+                class="timer-fill"
+                class:paused
+                style="animation-duration:{AUTO_MS}ms"
+                onanimationend={next}
+              ></div>
+            </div>
+          </div>
+        {/if}
       {/key}
-      <footer>
-        <button class="primary" onclick={next}>Continue</button>
-      </footer>
     {/if}
+
+    <footer>
+      {#if autoAdvances}
+        <button onclick={() => (paused = !paused)}>{paused ? 'Resume' : 'Pause'}</button>
+      {/if}
+      <button class="next" class:primary={autoAdvances || finished} onclick={next}>Next</button>
+      <button class="small" onclick={finishAll}>Skip all</button>
+    </footer>
   </section>
 {/if}
 
@@ -106,13 +203,11 @@
   header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: baseline;
     gap: 10px;
-    flex-wrap: wrap;
   }
-  .actions {
-    display: flex;
-    gap: 8px;
+  header h2 {
+    margin: 0;
   }
   .body {
     flex: 1;
@@ -129,9 +224,17 @@
   }
   footer {
     display: flex;
+    gap: 8px;
+    align-items: center;
   }
-  footer button {
+  footer .next {
     flex: 1;
+  }
+  footer .small {
+    font-size: 12px;
+    padding: 4px 10px;
+    margin-left: auto;
+    color: var(--muted);
   }
   .muted {
     color: var(--muted);
@@ -144,15 +247,61 @@
     padding: 18px;
     margin: auto 0;
   }
+  .card.page {
+    border-color: var(--gold);
+  }
   .card.good {
     border-color: var(--gold);
   }
   .card.bad {
     border-color: var(--red);
   }
+  .card h3 {
+    margin: 0;
+  }
   .card p {
     margin: 10px 0 0;
     line-height: 1.5;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 10px 18px;
+    margin: 14px 0 0;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    margin: 0;
+  }
+  dd ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+  }
+  .win {
+    color: var(--green, #6fcf7f);
+  }
+  .loss {
+    color: var(--red);
+  }
+  .warn {
+    color: var(--red);
+    font-weight: bold;
+  }
+  .member {
+    margin-top: 14px;
+  }
+  .who {
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    border-bottom: 1px solid var(--line);
   }
   .timer {
     height: 3px;
@@ -166,6 +315,9 @@
     background: var(--gold);
     transform-origin: left;
     animation: fill linear forwards;
+  }
+  .timer-fill.paused {
+    animation-play-state: paused;
   }
   @keyframes fill {
     from {

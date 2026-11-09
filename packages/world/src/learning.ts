@@ -141,15 +141,16 @@ export function trainFromFight(
   level: number,
 ): {
   learned: Array<{ member: Member; skill: string }>;
-  levelled: Array<{ member: Member; skill: string; level: number }>;
+  levelled: Array<{ member: Member; skill: string; level: number; from: number }>;
 } {
-  const levelled: Array<{ member: Member; skill: string; level: number }> = [];
+  const levelled: Array<{ member: Member; skill: string; level: number; from: number }> = [];
   for (const m of members) {
     for (const use of usesOf(m, events)) {
       for (const [id, amount] of trainingFor(m, use)) {
         const node = SKILL_TREE[id];
+        const from = skillLevelOf(m, id);
         if (node && addSkillXp(m, node, amount) > 0) {
-          levelled.push({ member: m, skill: id, level: skillLevelOf(m, id) });
+          levelled.push({ member: m, skill: id, level: skillLevelOf(m, id), from });
         }
       }
     }

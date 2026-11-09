@@ -3,6 +3,7 @@
   import { api } from './lib/api.ts';
   import AuthScreen from './lib/AuthScreen.svelte';
   import CreateParty from './lib/CreateParty.svelte';
+  import { buildAwaySummary, type SummaryPage } from './lib/awaySummary.ts';
   import { buildFeedItems, type FeedItem } from './lib/feedItems.ts';
   import PartyHome from './lib/PartyHome.svelte';
   import ReplayLab from './lib/ReplayLab.svelte';
@@ -12,6 +13,8 @@
   type View = 'checking' | 'slideshow' | 'home' | 'lab';
   let view = $state<View>('checking');
   let items = $state.raw<FeedItem[]>([]);
+  let pages = $state.raw<SummaryPage[]>([]);
+  let endId = $state(0);
   let bootError = $state('');
 
   onMount(() => {
@@ -19,7 +22,7 @@
   });
 
   /** Everything the player has not watched yet, in order. */
-  async function loadUnseen(): Promise<FeedItem[]> {
+  async function loadUnseen() {
     const partyId = session.party!.id;
     const entries = [];
     let after: number | undefined;
@@ -29,13 +32,20 @@
       if (!f.hasMore) break;
       after = f.events[f.events.length - 1]!.id;
     }
-    return buildFeedItems(entries);
+    return {
+      items: buildFeedItems(entries),
+      pages: buildAwaySummary(entries),
+      endId: entries[entries.length - 1]?.id ?? 0,
+    };
   }
 
   async function startSession() {
     view = 'checking';
-    items = await loadUnseen();
-    view = items.length > 0 ? 'slideshow' : 'home';
+    const away = await loadUnseen();
+    items = away.items;
+    pages = away.pages;
+    endId = away.endId;
+    view = items.length > 0 || pages.length > 0 ? 'slideshow' : 'home';
   }
 
   // Once logged in with a party, show what happened since the last visit.
@@ -82,7 +92,7 @@
     {:else if view === 'checking'}
       <p class="msg">Gathering news from the road...</p>
     {:else if view === 'slideshow'}
-      <Slideshow {items} onseen={seen} onfinish={() => (view = 'home')} />
+      <Slideshow {pages} {items} {endId} onseen={seen} onfinish={() => (view = 'home')} />
     {:else}
       <PartyHome onwatch={startSession} />
     {/if}

@@ -52,7 +52,8 @@ describe('buildFeedItems', () => {
     const first = items[0]!;
     expect(first.kind === 'card' && first.lines).toHaveLength(2);
     const second = items[2]!;
-    expect(second.kind === 'card' && second.tone).toBe('good');
+    // The level-up is on the summary pages, not in the card.
+    expect(second.kind === 'card' && second.lines).toHaveLength(1);
     const fight = items[1]!;
     expect(fight.kind === 'fight' && fight.replayId).not.toBeNull();
     expect(fight.kind === 'fight' && fight.subtitle).toContain('Victory in 5 rounds');
@@ -150,15 +151,17 @@ describe('buildFeedItems', () => {
     });
   });
 
-  it('notes a full bag on the fight and in a collapsed summary', () => {
+  it('keeps what the summary pages show out of the cards, and never counts left-behind items', () => {
+    id = 0;
     const one = buildFeedItems([
       win({ missed: ['Rusty Sword'] }),
       entry('bag_full', { missed: ['Rusty Sword'] }),
+      entry('level_up', { level: 3, gained: 1 }),
+      entry('quest_completed', { name: 'Wolves', xp: 5, gold: 5 }),
     ]);
-    expect(one[0]).toMatchObject({ kind: 'fight' });
+    expect(one).toHaveLength(1);
     expect((one[0] as { subtitle: string }).subtitle).toContain('bag full');
-    expect(one[1]).toMatchObject({ kind: 'card' });
-    expect((one[1] as { lines: string[] }).lines[0]).toContain('bag is full');
+    expect(one[0]!.lastId).toBe(4);
 
     const many = Array.from({ length: COLLAPSE_ABOVE + 3 }, () => [
       win({ missed: ['Worn Boots', 'Copper Ring'] }),
@@ -166,8 +169,6 @@ describe('buildFeedItems', () => {
     ]).flat();
     const cards = buildFeedItems(many);
     expect(cards).toHaveLength(1);
-    expect((cards[0] as { lines: string[] }).lines[1]).toContain(
-      `${(COLLAPSE_ABOVE + 3) * 2} left behind (bag full)`,
-    );
+    expect(JSON.stringify(cards[0])).not.toContain('left behind');
   });
 });

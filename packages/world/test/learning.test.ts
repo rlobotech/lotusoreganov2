@@ -17,7 +17,7 @@ import { bookItem, rollDrop, starterGear } from '../src/loot.ts';
 import { CLASSES, createMember, normalizeMember } from '../src/progression.ts';
 import { equippedLimit, levelUpCost, unlockLevel } from '../src/skill-levels.ts';
 import { CLASS_START_SKILLS, SKILL_TREE, treeProblems } from '../src/skill-tree.ts';
-import { createParty, memberUnit } from '../src/sim.ts';
+import { advance, createParty, defaultConfig, memberUnit } from '../src/sim.ts';
 import { SKILLS } from '../src/skills.ts';
 import { STARTER_WORLD as W } from '../src/starter-world.ts';
 import type { ClassId, Member, PartyState } from '../src/types.ts';
@@ -160,7 +160,7 @@ describe('training', () => {
     const m = mk('mage');
     const need = levelUpCost(SKILL_TREE.ember!, 1);
     const { levelled } = trainFromFight([m], use(m.id, 'ember', need), 1);
-    expect(levelled).toContainEqual({ member: m, skill: 'ember', level: 2 });
+    expect(levelled).toContainEqual({ member: m, skill: 'ember', level: 2, from: 1 });
     expect(m.skillLevels.ember).toBe(2);
     expect(memberSchoolLevel(m, 'fire')).toBe(2);
   });
@@ -324,4 +324,31 @@ describe('skill and school levels in a fight', () => {
     expect(memberUnit(p, mage).skills).not.toContain('ember');
     expect(memberUnit(p, mage).skills).toContain('frost_shard');
   });
+});
+
+describe('the feed events of skill levels', () => {
+  it('say what the skill was before and where each of its schools stands now', () => {
+    const p = createParty({
+      id: 'p',
+      name: 'T',
+      seed: 1,
+      now: 0,
+      world: W,
+      members: [
+        { name: 'A', race: 'human', cls: 'warrior' },
+        { name: 'B', race: 'human', cls: 'priest' },
+      ],
+    });
+    p.activity = { kind: 'start' };
+    p.nextAt = 0;
+    const r = advance(p, 24 * 3600_000, W, { ...defaultConfig(60_000), maxSteps: 9000 });
+    const levels = r.events.filter((e) => e.kind === 'skill_level');
+    expect(levels.length).toBeGreaterThan(0);
+    for (const e of levels) {
+      const pl = e.payload as { skill: string; level: number; from: number; schoolLevels: object };
+      expect(pl.from).toBeLessThan(pl.level);
+      const schools = Object.keys(pl.schoolLevels);
+      expect(schools.sort()).toEqual([...SKILL_TREE[pl.skill]!.schools].sort());
+    }
+  }, 60_000);
 });

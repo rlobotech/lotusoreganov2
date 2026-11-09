@@ -361,6 +361,11 @@ function applyFight(ctx: Ctx, a: Extract<Activity, { kind: 'fight' }>) {
       skill: l.skill,
       name: SKILL_TREE[l.skill]?.name ?? l.skill,
       level: l.level,
+      from: l.from,
+      // Where each school of the skill stands now, for the "while you were away" summary.
+      schoolLevels: Object.fromEntries(
+        (SKILL_TREE[l.skill]?.schools ?? []).map((s) => [s, schoolLevelOf(l.member, s)]),
+      ),
     });
   }
 

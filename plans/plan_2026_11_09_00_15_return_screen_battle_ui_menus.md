@@ -1,6 +1,6 @@
 # Return screen, battle HUD, menus and map popups
 
-Status: planned (nothing started)
+Status: in progress (phase 1 done, phase 2 next)
 
 Source: the user's list of updates of 2026-11-09 (two screenshots: the current "While you were away" replay, and a turn-order bar from another game).
 
@@ -28,6 +28,10 @@ Source: the user's list of updates of 2026-11-09 (two screenshots: the current "
 4. **World map: pick any hex.** Tap any hex: a popup on the map (not the side menu) with the area's name and level and a "Go there" button; tapping the same hex again hides it. Hexes that cannot be crossed show "Not accessible" with no button. The path the party would take is drawn as a line on the map while a hex is selected. World: a new order "go to this hex and hunt there" (quests first, one hunt then the quest, as decided above), with tests; server and API route for it.
 5. **Carrier pet.** Shopping list limited by free bag space (world rule plus server check plus UI limit). The pet is drawn on the world map moving between the party and the city while a trip is out, from the trip's times (outward and back).
 6. **Attributes window.** The school squares show every school with its level; the skills list is removed from the window (skills live in the Spellbook tab).
+
+## Notes
+
+- **Phase 1 (done):** `apps/web/src/lib/awaySummary.ts` builds the overview, school and new-skill pages from the feed events (tests in `awaySummary.test.ts`). `skill_level` feed events now carry `from` (the skill level before) and `schoolLevels` (each of the skill's schools after), so the schools page can show the points gained and the level now; old events without them still work (gain 1, no level shown). The cards between fights no longer repeat level-ups, quests, skills or "bag full", and the routine-hunting card no longer counts left-behind items. `Slideshow.svelte` shows the summary pages first (8 s each, the bar fills by CSS and Pause freezes it), then the cards and fights; every page has Next, a small Skip all at the bottom right, and the summary pages and cards also have Pause. The top buttons and "Continue" are gone. Looked at in the browser with a test party and made-up events (a real replay was not watched on this screen).
 
 ## Open items for later
 
