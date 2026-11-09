@@ -193,6 +193,8 @@ export interface SkillInfo {
     classes?: Record<string, number>;
     skills?: Record<string, number>;
   };
+  /** What learning it needs, in words (character level, class levels, skills; other trees name their class). */
+  needs: string[];
   /** Skills with the same theme in several classes (Slash) share a family. */
   family?: string;
   /** Only a proposal until the name is settled. */

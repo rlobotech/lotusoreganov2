@@ -9,6 +9,7 @@ import {
   levelUpCost,
   newSkillState,
   classLevelOf,
+  describeRequirements,
   classPower,
   skillClassPower,
   skillLevelOf,
@@ -434,7 +435,7 @@ describe('requirements', () => {
     const fsw = x.fire_skeleton_warrior!;
     expect(unmetSkillRequirements(s, 1, fsw, x)).toEqual([
       'Mage level 3 (have 2)',
-      'fire_aura level 3 (have 2)',
+      'fire_aura (Mage) level 3 (have 2)',
     ]);
     s.skillLevels.fire_aura = 3;
     expect(unmetSkillRequirements(s, 1, fsw, x)).toEqual([]);
@@ -497,5 +498,28 @@ describe('names of the combat skills', () => {
       const def = SKILLS[k.id];
       if (def) expect(def.name, k.id).toBe(k.name);
     }
+  });
+});
+
+describe('describing requirements', () => {
+  it('lists the character level, class levels and skills, naming the class of a skill of another tree', () => {
+    const x = tree([
+      n('summon_skeleton_warrior', 'necromancer'),
+      n('fire_aura', 'mage'),
+      n('fire_skeleton_warrior', 'necromancer', {
+        requires: {
+          charLevel: 20,
+          classes: { necromancer: 30 },
+          skills: { summon_skeleton_warrior: 5, fire_aura: 3 },
+        },
+      }),
+    ]);
+    expect(describeRequirements(x.fire_skeleton_warrior!, x)).toEqual([
+      'Character level 20',
+      'Necromancer level 30',
+      'summon_skeleton_warrior level 5',
+      'fire_aura (Mage) level 3',
+    ]);
+    expect(describeRequirements(x.fire_aura!, x)).toEqual([]);
   });
 });

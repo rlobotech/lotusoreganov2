@@ -1,6 +1,6 @@
 # Class Skill System
 
-Status: in progress (phases 1-3 done, phase 4 next)
+Status: in progress (phases 1-4 done, phase 5 next)
 
 Replaces the 13 skill schools of `plan_2026_11_07_16_16_skill_schools_rebuild.md` (phases 1 to 7 of that plan built the framework this plan reuses: skill levels, level-up by use, requirements, equipped slots, masteries, summons, dual wield and the rest stay as they are).
 
@@ -108,3 +108,10 @@ Notes on the mapping:
 - **Shops sell books (new):** every city's rotating stock now has two skill books a day (same day and party level give the same books; `bookEntry`, price six times the value), chosen from the same pool, so another class's skills can be bought and not only found. `ShopItem.teaches` / `ShopEntry.teaches` carry the skill and `itemFromStock` keeps it on the bought book. There were no shop books before.
 - **Tests:** world (`trade`: rotating books are deterministic, real and bought like other things; `learning`: a Mage reads a Rogue book, books for the copies and the focus masteries).
 - **Not done:** a book for a Class that asks for another tree's *skills* does not check them (as before); if the user wants the Fire Skeleton Warrior book to ask for Fire Aura 3 too, that is a one-line rule change.
+
+## Phase 4 notes (what exists now)
+
+Most of the API and feed work was done with the data model in phase 1 (`classSkills` on every member, `SkillInfo.home`, `requires.classes`, the `classLevels` payload of `skill_level` events, the "Class skills that grew" away page). This phase added what was missing:
+- **Requirement texts with class names:** `describeRequirements(node)` (world) lists what a skill needs in words ("Character level 20", "Necromancer level 30", "Fire Aura (Mage) level 3": the class is named when the required skill is in another tree). `unmetSkillRequirements` uses the same labels ("Fire Aura (Mage) level 3 (have 2)"), and so does the wheel's missing list (`missingFor` with `homeOf`).
+- **API:** every entry of the skill catalogue (`GET /content/skills`) has `needs: string[]` with those texts, for the new skill screen. Whether a skill needs a book is decided by the viewer: it is a book when `home` is not the character's class.
+- **Tests:** world (describing requirements, the label in the unmet list), server (the catalogue's `needs`), web (`missingFor` names the other tree).

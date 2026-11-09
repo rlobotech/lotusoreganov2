@@ -216,7 +216,38 @@ export function unmetSkillRequirements(
   }
   for (const [id, need] of Object.entries(r.skills ?? {})) {
     const have = skillLevelOf(s, id);
-    if (have < need) out.push(`${tree[id]?.name ?? id} level ${need} (have ${have})`);
+    if (have < need) out.push(`${skillLabel(id, node, tree)} level ${need} (have ${have})`);
+  }
+  return out;
+}
+
+/** A skill's name, with its class in brackets when it is in another tree than `from`. */
+function skillLabel(
+  id: string,
+  from: Pick<TreeNode, 'home'>,
+  tree: Record<string, TreeNode>,
+): string {
+  const n = tree[id];
+  if (!n) return id;
+  return n.home === from.home ? n.name : `${n.name} (${CLASS_NAMES[n.home]})`;
+}
+
+/**
+ * What a skill needs, in words, whoever asks (for the skill list): the character level, the class
+ * levels and the skills at a level, naming the class of a skill that is in another tree.
+ */
+export function describeRequirements(
+  node: TreeNode,
+  tree: Record<string, TreeNode> = SKILL_TREE,
+): string[] {
+  const r = node.requires;
+  const out: string[] = [];
+  if (r.charLevel) out.push(`Character level ${r.charLevel}`);
+  for (const [cls, need] of Object.entries(r.classes ?? {}) as Array<[ClassId, number]>) {
+    out.push(`${CLASS_NAMES[cls]} level ${need}`);
+  }
+  for (const [id, need] of Object.entries(r.skills ?? {})) {
+    out.push(`${skillLabel(id, node, tree)} level ${need}`);
   }
   return out;
 }

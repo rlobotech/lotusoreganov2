@@ -44,7 +44,12 @@
   const info = $derived(selected ? byId.get(selected) : undefined);
   const known = (id: string) => member.skills.includes(id);
   const missing = (s: SkillInfo) =>
-    missingFor(s, nameOf, { level, skillLevels: member.skillLevels, classLevel });
+    missingFor(s, nameOf, {
+      level,
+      skillLevels: member.skillLevels,
+      classLevel,
+      homeOf: (id) => byId.get(id)?.home,
+    });
 
   type Status = 'known' | 'ready' | 'book' | 'locked';
   /** Learned, ready to learn by itself (requirements met), a starting skill (a class or a book), or locked. */

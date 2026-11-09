@@ -297,12 +297,14 @@ export function wheelLayout(skills: readonly LayoutSkill[]): WheelLayout {
 
 /** What a character still lacks for a skill (empty when it can be learned), in words. */
 export function missingFor(
-  skill: Pick<SkillInfo, 'requires'>,
+  skill: Pick<SkillInfo, 'requires' | 'home'>,
   names: (id: string) => string,
   state: {
     level: number;
     skillLevels: Record<string, { level: number }>;
     classLevel: (school: string) => number;
+    /** The class tree of a skill, to name it when it is not the skill's own. */
+    homeOf?: (id: string) => string | undefined;
   },
 ): string[] {
   const out: string[] = [];
@@ -318,7 +320,9 @@ export function missingFor(
   }
   for (const [id, need] of Object.entries(r.skills ?? {})) {
     const have = state.skillLevels[id]?.level ?? 0;
-    if (have < need) out.push(`${names(id)} level ${need} (have ${have})`);
+    const home = state.homeOf?.(id);
+    const other = home && home !== skill.home ? ` (${SCHOOL_LABELS[home as School] ?? home})` : '';
+    if (have < need) out.push(`${names(id)}${other} level ${need} (have ${have})`);
   }
   return out;
 }

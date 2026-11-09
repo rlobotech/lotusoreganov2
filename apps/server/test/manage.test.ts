@@ -293,10 +293,17 @@ describe('carrying skills', () => {
     const catalog = (Array.isArray(body2) ? body2 : body2.skills) as Array<{
       id: string;
       requires: { classes?: Record<string, number> };
-      measure: string;
+      requires: { classes?: Record<string, number> };
+      needs: string[];
     }>;
     const whirl = catalog.find((s) => s.id === 'whirlwind')!;
     expect(whirl.requires.classes).toEqual({ warrior: 30 });
+    expect(whirl.needs).toEqual(['Warrior level 30', 'Lunge level 3']);
+    // A skill that needs another tree's skill names the class (Chain Lightning needs Storm Bolt, both Shaman: none here).
+    expect(catalog.find((s) => s.id === 'shadow_step')!.needs).toEqual([
+      'Rogue level 10',
+      'Dash level 2',
+    ]);
     expect(whirl.measure).toBe('damage');
   });
 });

@@ -255,3 +255,17 @@ describe('zooming to a school', () => {
     expect(empty.x + empty.w / 2).toBeCloseTo(0);
   });
 });
+
+describe('what a skill needs from another tree', () => {
+  it('names the class of a required skill that is not in the skill own tree', () => {
+    const names = (id: string) => id.replace('_', ' ');
+    const skill = { home: 'necromancer', requires: { skills: { fire_aura: 3, summon_x: 1 } } };
+    const out = missingFor(skill, names, {
+      level: 1,
+      skillLevels: {},
+      classLevel: () => 0,
+      homeOf: (id) => (id === 'fire_aura' ? 'mage' : 'necromancer'),
+    });
+    expect(out).toEqual(['fire aura (Mage) level 3 (have 0)', 'summon x level 1 (have 0)']);
+  });
+});
