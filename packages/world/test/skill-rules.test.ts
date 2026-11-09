@@ -34,6 +34,7 @@ import {
   treeProblems,
   type TreeNode,
 } from '../src/skill-tree.ts';
+import { SKILLS } from '../src/skills.ts';
 import type { ClassId } from '../src/types.ts';
 
 /** A tree of made-up skills, to test rules the thirty-two starters cannot show. */
@@ -62,9 +63,53 @@ describe('the class trees', () => {
   });
 });
 
+describe('the class starts', () => {
+  it('only hold skills of the class own tree, and every tree skill that is a starter is carried by its class', () => {
+    for (const [cls, ids] of Object.entries(CLASS_START_SKILLS)) {
+      for (const id of ids) expect(SKILL_TREE[id]!.home, `${cls}: ${id}`).toBe(cls);
+    }
+    // The shared starters became one copy per class, with names that fit the class.
+    const names = (ids: string[]) => ids.map((id) => SKILL_TREE[id]!.name);
+    expect(names(CLASS_START_SKILLS.paladin!)).toEqual([
+      'Holy Mace Mastery',
+      'Mace Two Handed Mastery',
+      'Righteous Strike',
+      'Lay on Hands',
+    ]);
+    expect(names(CLASS_START_SKILLS.shaman!)).toEqual([
+      'Spirit Focus',
+      'Spirit Flame',
+      'Gust',
+      'Storm Bolt',
+    ]);
+    const foci = ['staff_mastery', 'dark_focus', 'death_focus', 'spirit_focus', 'nature_focus'];
+    expect(foci.map((id) => SKILL_TREE[id]!.home).sort()).toEqual(
+      ['druid', 'mage', 'necromancer', 'shaman', 'warlock'].sort(),
+    );
+    expect(foci.every((id) => SKILL_TREE[id]!.trainedBy?.by === 'elemental')).toBe(true);
+    expect(new Set(foci.map((id) => SKILL_TREE[id]!.name)).size).toBe(5);
+    expect(SKILL_TREE.axe_slash!.name).toBe('Savage Chop');
+    expect(SKILL_TREE.dagger_slash!.name).toBe('Nick');
+  });
+
+  it('give every copy a combat definition that matches the skill it copies', () => {
+    for (const [copy, from] of [
+      ['righteous_strike', 'blunt_strike'],
+      ['lay_on_hands', 'heal'],
+      ['spirit_flame', 'ember'],
+      ['storm_bolt', 'staff_bolt'],
+    ] as const) {
+      const a = SKILLS[copy]!;
+      const b = SKILLS[from]!;
+      expect(a.name).not.toBe(b.name);
+      expect({ ...a, id: '', name: '' }).toEqual({ ...b, id: '', name: '' });
+    }
+  });
+});
+
 describe('the starting skills of the sheet', () => {
-  it('are thirty-two, and every class tree has a start', () => {
-    expect(STARTER_IDS).toHaveLength(32);
+  it('are forty-one (the thirty-two of the sheet and the nine themed copies), and every tree has a start', () => {
+    expect(STARTER_IDS).toHaveLength(41);
     for (const c of CLASS_IDS) expect(startersOf(c).length, c).toBeGreaterThan(0);
   });
 
@@ -443,5 +488,14 @@ describe('carried skills', () => {
   it('give masteries no slot: they are always on', () => {
     const s = newSkillState(['staff_mastery']);
     expect(equipProblem(s, 1, 'staff_mastery')).toMatch(/takes no slot/);
+  });
+});
+
+describe('names of the combat skills', () => {
+  it('match the names of the tree, so the log, the AI tab and the spellbook agree', () => {
+    for (const k of Object.values(SKILL_TREE)) {
+      const def = SKILLS[k.id];
+      if (def) expect(def.name, k.id).toBe(k.name);
+    }
   });
 });

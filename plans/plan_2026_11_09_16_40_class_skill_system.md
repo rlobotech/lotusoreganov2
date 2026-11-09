@@ -1,6 +1,6 @@
 # Class Skill System
 
-Status: in progress (phase 1 done, phase 2 next)
+Status: in progress (phases 1-2 done, phase 3 next)
 
 Replaces the 13 skill schools of `plan_2026_11_07_16_16_skill_schools_rebuild.md` (phases 1 to 7 of that plan built the framework this plan reuses: skill levels, level-up by use, requirements, equipped slots, masteries, summons, dual wield and the rest stay as they are).
 
@@ -92,3 +92,11 @@ Notes on the mapping:
 - **Web (provisional until phase 5):** the skill wheel keeps its layout with eleven sectors (one per class, Warrior at the top) and class names; the Attributes window lists class skills (all 11, highest first; hiding level 0 comes with phase 5); the Spellbook list shows the started trees; the away summary page is "Class skills that grew".
 - **Tests:** world (`skill-rules`, `learning`), server, web (`awaySummary`, `wheelLayout`) rewritten for classes: sums and cap, a level in a tree that is not the character's class, power from the home tree only, cross-tree requirements, books only for other classes, the feed event.
 - **Not done on purpose:** the copies with themed names, the Paladin/Priest/caster splits, class start skills of the own tree only, books for every start skill (phases 2 and 3).
+
+## Phase 2 notes (what exists now)
+
+- **Copies with themed names:** Paladin: Holy Mace Mastery (`paladin_mace_mastery`), Righteous Strike (`righteous_strike`, a copy of Blunt Strike), Lay on Hands (`lay_on_hands`, a copy of Less Heal); the Priest keeps Mace One Hand Mastery, Blunt Strike and Less Heal. Shaman: Spirit Flame (`spirit_flame`, a copy of Fire Bolt) and Storm Bolt (`storm_bolt`, a copy of Lightning Bolt) beside Gust. Staff Mastery is now the Mage's **Arcane Focus** (id kept), with Dark Focus (Warlock), Death Focus (Necromancer), Spirit Focus (Shaman) and Nature Focus (Druid): all passive, trained by any elemental spell. The Barbarian's Slash is **Savage Chop** and the Rogue's is **Nick** (ids kept; the Warrior's stays Slash). The combat copies are made in `skills.ts` (`copyOf`), so they start with the balance of the original.
+- **Class starts are the own tree only:** `CLASS_START_SKILLS` lists only skills whose home is that class (and `treeProblems` checks it). 41 starter skills now (the 32 of the sheet plus 9 copies). Crushing Blow now needs Righteous Strike 2 and Chain Lightning needs Storm Bolt 2; the Paladin and Shaman AI use their own skills.
+- **Names agree:** a test checks that a combat skill's name equals its tree name (two old mismatches fixed: Chop, Stunning Bash).
+- **Balance:** `balance:levels` after the remap gives about 88-100% wins from level 1 to 100 (92% at level 1, 90% at 10, 97% at 50), the same range as before. `balance:encounters` was not run.
+- **Still to do on content:** the new skills the user will send for each class (small trees: Warlock, Necromancer, Druid and Shaman have three to six skills).

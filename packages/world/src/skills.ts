@@ -41,7 +41,7 @@ const list: SkillDef[] = [
   }),
   skill({
     id: 'axe_slash',
-    name: 'Slash',
+    name: 'Savage Chop',
     attr: 'str',
     power: 17,
     range: 1,
@@ -52,7 +52,7 @@ const list: SkillDef[] = [
   }),
   skill({
     id: 'dagger_slash',
-    name: 'Slash',
+    name: 'Nick',
     attr: 'dex',
     power: 15,
     range: 1,
@@ -576,5 +576,19 @@ const list: SkillDef[] = [
     vfx: 'heal_big',
   }),
 ];
+
+/** A skill that is another class's own version of an existing one (same combat, new name). */
+const copyOf = (from: string, id: string, name: string): SkillDef => {
+  const base = list.find((s) => s.id === from);
+  if (!base) throw new Error(`No skill ${from} to copy`);
+  return { ...base, id, name };
+};
+
+list.push(
+  copyOf('blunt_strike', 'righteous_strike', 'Righteous Strike'),
+  copyOf('heal', 'lay_on_hands', 'Lay on Hands'),
+  copyOf('ember', 'spirit_flame', 'Spirit Flame'),
+  copyOf('staff_bolt', 'storm_bolt', 'Storm Bolt'),
+);
 
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(list.map((s) => [s.id, s]));

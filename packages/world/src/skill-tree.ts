@@ -122,7 +122,7 @@ const STARTERS: TreeNode[] = [
     kinds: ['axe'],
     hands: 2,
   }),
-  node('axe_slash', 'Slash', 'barbarian', { family: 'slash', measure: 'damage' }),
+  node('axe_slash', 'Savage Chop', 'barbarian', { family: 'slash', measure: 'damage' }),
   // Fire
   node('ember', 'Fire Bolt', 'mage', { measure: 'damage' }),
   node('summon_imp', 'Summon Imp', 'warlock', {
@@ -144,11 +144,30 @@ const STARTERS: TreeNode[] = [
   node('frost_shard', 'Ice Bolt', 'mage', { measure: 'damage' }),
   node('rain', 'Rain', 'mage', { proposed: true }),
   // Staff
-  node('staff_mastery', 'Staff Mastery', 'mage', {
+  node('staff_mastery', 'Arcane Focus', 'mage', {
     passive: true,
     trainedBy: { by: 'elemental' },
   }),
   node('staff_strike', 'Staff Strike', 'mage', { measure: 'damage', proposed: true }),
+  // The other casters have a focus of their own: the same mastery, trained by any elemental spell.
+  node('dark_focus', 'Dark Focus', 'warlock', { passive: true, trainedBy: { by: 'elemental' } }),
+  node('death_focus', 'Death Focus', 'necromancer', {
+    passive: true,
+    trainedBy: { by: 'elemental' },
+  }),
+  node('spirit_focus', 'Spirit Focus', 'shaman', { passive: true, trainedBy: { by: 'elemental' } }),
+  node('nature_focus', 'Nature Focus', 'druid', { passive: true, trainedBy: { by: 'elemental' } }),
+  // The Shaman's own versions of the elemental bolts.
+  node('spirit_flame', 'Spirit Flame', 'shaman', { measure: 'damage' }),
+  node('storm_bolt', 'Storm Bolt', 'shaman', { measure: 'damage' }),
+  // The Paladin's own mace skills (the Priest keeps the plain ones).
+  weaponMastery('paladin_mace_mastery', 'Holy Mace Mastery', 'paladin', {
+    by: 'weapon',
+    kinds: ['mace', 'hammer'],
+    hands: 1,
+  }),
+  node('righteous_strike', 'Righteous Strike', 'paladin', { measure: 'damage' }),
+  node('lay_on_hands', 'Lay on Hands', 'paladin', { measure: 'healing' }),
   // Mace
   weaponMastery('mace_one_hand_mastery', 'Mace One Hand Mastery', 'priest', {
     by: 'weapon',
@@ -172,7 +191,7 @@ const STARTERS: TreeNode[] = [
   node('fortify', 'Fortify', 'druid'),
   // Dagger
   weaponMastery('dagger_mastery', 'Dagger Mastery', 'rogue', { by: 'weapon', kinds: ['dagger'] }),
-  node('dagger_slash', 'Slash', 'rogue', { family: 'slash', measure: 'damage' }),
+  node('dagger_slash', 'Nick', 'rogue', { family: 'slash', measure: 'damage' }),
   // Dark
   node('demonology_mastery', 'Demonology Mastery', 'warlock', {
     passive: true,
@@ -208,7 +227,7 @@ const EARLIER: TreeNode[] = [
     requires: { classes: { warrior: 30 }, skills: { lunge: 3 } },
   }),
   // Axe
-  node('axe_chop', 'Axe Chop', 'barbarian', {
+  node('axe_chop', 'Chop', 'barbarian', {
     measure: 'damage',
     requires: { skills: { axe_slash: 2 } },
   }),
@@ -219,9 +238,9 @@ const EARLIER: TreeNode[] = [
   // Mace
   node('crushing_blow', 'Crushing Blow', 'paladin', {
     measure: 'damage',
-    requires: { skills: { blunt_strike: 2 } },
+    requires: { skills: { righteous_strike: 2 } },
   }),
-  node('stun_bash', 'Stun Bash', 'paladin', {
+  node('stun_bash', 'Stunning Bash', 'paladin', {
     measure: 'damage',
     requires: { classes: { paladin: 10 }, skills: { crushing_blow: 2 } },
   }),
@@ -272,7 +291,7 @@ const EARLIER: TreeNode[] = [
   node('chain_lightning', 'Chain Lightning', 'shaman', {
     measure: 'damage',
     bookOnly: true,
-    requires: { classes: { shaman: 20 }, skills: { staff_bolt: 2 } },
+    requires: { classes: { shaman: 20 }, skills: { storm_bolt: 2 } },
   }),
   node('stone_spike', 'Stone Spike', 'druid', {
     measure: 'damage',
@@ -317,13 +336,13 @@ export const CLASS_START_SKILLS: Record<string, string[]> = {
     'defensive_stance',
   ],
   barbarian: ['axe_dual_wield_mastery', 'axe_two_handed_mastery', 'axe_slash'],
-  paladin: ['mace_one_hand_mastery', 'mace_two_handed_mastery', 'blunt_strike', 'heal'],
+  paladin: ['paladin_mace_mastery', 'mace_two_handed_mastery', 'righteous_strike', 'lay_on_hands'],
   priest: ['mace_one_hand_mastery', 'blunt_strike', 'heal', 'smite'],
   mage: ['staff_mastery', 'ember', 'frost_shard', 'staff_bolt'],
-  warlock: ['staff_mastery', 'demonology_mastery', 'summon_imp', 'shadow_bolt'],
-  necromancer: ['staff_mastery', 'necromancy_mastery', 'summon_skeleton'],
-  shaman: ['staff_mastery', 'ember', 'gust', 'staff_bolt'],
-  druid: ['staff_mastery', 'poison_dart', 'fortify'],
+  warlock: ['dark_focus', 'demonology_mastery', 'summon_imp', 'shadow_bolt'],
+  necromancer: ['death_focus', 'necromancy_mastery', 'summon_skeleton'],
+  shaman: ['spirit_focus', 'spirit_flame', 'gust', 'storm_bolt'],
+  druid: ['nature_focus', 'poison_dart', 'fortify'],
   rogue: ['dagger_mastery', 'dagger_slash', 'dash'],
 };
 
@@ -370,6 +389,8 @@ export function treeProblems(
   for (const [cls, ids] of Object.entries(classStarts)) {
     for (const id of ids) {
       if (!tree[id]) out.push(`${cls}: starts with unknown skill ${id}`);
+      else if (tree[id]!.home !== cls)
+        out.push(`${cls}: ${id} is a skill of the ${tree[id]!.home}`);
       else if (
         !isStarter(tree[id]!) &&
         !Object.keys(tree[id]!.requires.skills ?? {}).every((d) => ids.includes(d))

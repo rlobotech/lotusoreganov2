@@ -143,7 +143,7 @@ const amountFor = (measure: Measure, damage: number, heal: number): number =>
 /**
  * The experience a use gives, as [skill id, amount] pairs. Only a skill the character carries
  * learns from being used (a skill that is not in its AI never fires, so never trains). Passive
- * masteries train on their own: weapon masteries from damage with that weapon, Staff Mastery from
+ * masteries train on their own: weapon masteries from damage with that weapon, the focus masteries from
  * any elemental spell, a shield from damage it stops, and the demon and undead masteries from
  * their own skills.
  */
