@@ -38,7 +38,7 @@ import {
   shopItem,
   SKILLS,
   unlockProblem,
-  type RingSchool,
+  SCHOOL_RING,
   spendableGold,
   tradeCity,
   xpToNext,
@@ -214,10 +214,11 @@ export function summarize(state: PartyState, world: WorldDef, viewer?: string): 
         gold: m.gold,
         mine: canControl(m, viewer),
         skills: m.skills,
-        schools: Object.entries(memberSchools(m)).map(([id, level]) => ({
+        // Every school, in ring order, with the level (0 for one the character has not started).
+        schools: SCHOOL_RING.map((id) => ({
           id,
-          name: RING_NAMES[id as RingSchool] ?? id,
-          level: level ?? 0,
+          name: RING_NAMES[id],
+          level: memberSchools(m)[id] ?? 0,
           max: MAX_RING_SCHOOL_LEVEL,
         })),
         skillLevels: Object.fromEntries(

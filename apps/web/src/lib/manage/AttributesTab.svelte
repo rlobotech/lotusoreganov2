@@ -29,7 +29,6 @@
   const PHYSICAL: DamageTypeName[] = ['piercing', 'smash', 'cut', 'blood'];
   const MAGICAL: DamageTypeName[] = ['fire', 'water', 'electric', 'earth', 'dark', 'light'];
 
-  const skill = (id: string) => session.skills.find((s) => s.id === id);
   const condition = $derived(
     !m.alive ? 'Fallen' : m.hp < m.maxHp * 0.5 ? 'Hurt' : m.hp < m.maxHp ? 'Scratched' : 'Healthy',
   );
@@ -151,42 +150,29 @@
     <div class="muted tiny">Resistance comes from worn armor. Points in brackets.</div>
   </section>
 
-  <section class="card">
-    <div class="label">Schools</div>
-    {#each m.schools as s (s.id)}
-      <div class="school">
-        <div class="row2">
-          <span>{s.name}</span>
-          <span class="muted small">
-            level {s.level}/{s.max}
-          </span>
-        </div>
-        <div
-          class="bar"
-          role="progressbar"
-          aria-label="{s.name} level"
-          aria-valuenow={s.level}
-          aria-valuemin={0}
-          aria-valuemax={s.max}
-        >
-          <div class="fill xp" style:width="{(s.level / s.max) * 100}%"></div>
-        </div>
-      </div>
-    {:else}
-      <div class="muted small">No school trained yet.</div>
-    {/each}
-  </section>
-
   <section class="card wide">
-    <div class="label">Skills</div>
-    <div class="chips">
-      {#each m.skills as id (id)}
-        <span class="chip" title={skill(id)?.schools.join(' + ') || 'basic'}
-          >{skill(id)?.name ?? id}</span
-        >
+    <div class="label">Schools</div>
+    <div class="squares">
+      {#each m.schools as s (s.id)}
+        <div class="square" class:none={s.level === 0} title="{s.name}: level {s.level} of {s.max}">
+          <div class="sname">{s.name}</div>
+          <div class="slevel">{s.level}</div>
+          <div
+            class="bar"
+            role="progressbar"
+            aria-label="{s.name} level"
+            aria-valuenow={s.level}
+            aria-valuemin={0}
+            aria-valuemax={s.max}
+          >
+            <div class="fill xp" style:width="{(s.level / s.max) * 100}%"></div>
+          </div>
+        </div>
       {/each}
     </div>
-    <div class="muted tiny">Details, locked skills and books are in the Spellbook tab.</div>
+    <div class="muted tiny">
+      A school grows as its skills are used. Skills and books are in the Spellbook tab.
+    </div>
   </section>
 </div>
 
@@ -309,17 +295,35 @@
     width: 20px;
     height: 20px;
   }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+  .squares {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
   }
-  .chip {
-    padding: 4px 10px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
+  .square {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 6px;
+    border: 1px solid var(--gold);
+    border-radius: 8px;
     background: var(--panel-2);
-    font-size: 13px;
+    text-align: center;
+  }
+  .square.none {
+    border-color: var(--line);
+    opacity: 0.6;
+  }
+  .sname {
+    font-size: 12px;
+  }
+  .slevel {
+    font-size: 22px;
+    font-weight: bold;
+  }
+  .square .bar {
+    width: 100%;
   }
   section {
     display: flex;

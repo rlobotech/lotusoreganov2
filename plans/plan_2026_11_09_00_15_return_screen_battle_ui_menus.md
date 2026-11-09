@@ -1,6 +1,6 @@
 # Return screen, battle HUD, menus and map popups
 
-Status: in progress (phases 1-5 done, phase 6 next)
+Status: done (all six phases)
 
 Source: the user's list of updates of 2026-11-09 (two screenshots: the current "While you were away" replay, and a turn-order bar from another game).
 
@@ -42,6 +42,8 @@ Source: the user's list of updates of 2026-11-09 (two screenshots: the current "
 - **Phase 4 (done):** tapping any hex on the world map opens a popup on the map (bottom left of the map, `WorldMap.svelte`; the card in the side panel is gone). It shows what the hex is (city, dungeon, boss dungeon or the terrain), the region and its levels, the dungeon details, about how long the walk takes, and a "Go there" button; tapping the same hex again (or the x) hides it. A hex the party cannot walk to (water, mountains, a region still closed) says "Not accessible" and has no button. The route the party would take is drawn as a gold line from the party while a hex is selected (`GET /parties/:id/path?col=&row=`, which also says if the hex is accessible and the walking time). New order kind `hunt` (`addHuntOrder` in the world, `POST /parties/:id/orders` now takes `{col,row}` as well as `{siteId}`): the party walks to the hex and hunts there; after one hunt the order is done if another order waits (a quest, say), otherwise it keeps hunting on that hex. Hunt hexes pulse on the map. Tests: world (`sim.test.ts`), server (`game.test.ts`), web (`mapHex.test.ts`). Checked in the browser: popup, line, Go there, and the party walked there and kept hunting. Not watched: the "not accessible" popup on a water hex (only the closed-region one) and the hunt order giving way to a quest.
 
 - **Phase 5 (done):** the carrier's shopping list is limited by the bag: `petShoppingRoom` (free slots in the shared bag once the sold items are gone, less the goods waiting with the pet, at most 20), checked in `sendPet` (`bag_too_small`) and in the Trade tab (the + buttons stop at the limit, a line shows the room left, Send is disabled over it; trading in a city also stops adding at the limit). The pet is drawn on the world map while a trip is out: it walks from where the party was to the city (out) and from the city to the party (back), placed from the trip's times (`from`, `sentAt`, `arriveAt`, `endsAt`, now sent by the API with the city's hex) with a small trail. Tests in `caravan.test.ts` and `mapHex.test.ts`. The pet was checked on the map with a hand-made trip in the database (older saved trips without `from`/`sentAt` fall back to the party's hex and a minute before arrival); the Trade tab limit was not clicked through in the browser.
+
+- **Phase 6 (done):** the Attributes window shows a square for every one of the 13 schools in ring order with its level (a number, a bar, dimmed at 0), and the Skills list is gone from it (skills live in the Spellbook tab). The API now lists every school for each character (level 0 for ones not started); the Spellbook tab still shows only the started ones. Checked in the browser and in a server test.
 
 ## Open items for later
 

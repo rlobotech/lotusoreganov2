@@ -115,7 +115,7 @@
 {:else}
   <div class="card">
     <div class="label">Schools</div>
-    {#each m.schools as s (s.id)}
+    {#each m.schools.filter((x) => x.level > 0) as s (s.id)}
       <div class="school">
         <div class="row">
           <span>{s.name}</span>

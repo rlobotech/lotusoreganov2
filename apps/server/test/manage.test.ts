@@ -229,6 +229,9 @@ describe('schools and skill books', () => {
     const warrior = party.members[0];
     // Three sword skills at level 1 (two masteries and Slash).
     expect(warrior.schools.find((x: { id: string }) => x.id === 'sword').level).toBe(3);
+    // Every school is listed, the ones not started at level 0.
+    expect(warrior.schools).toHaveLength(13);
+    expect(warrior.schools.find((x: { id: string }) => x.id === 'fire').level).toBe(0);
     expect(warrior.equipped).toContain('sword_slash');
     expect(warrior.equipLimit).toBe(6);
     expect(Array.isArray(warrior.locked)).toBe(true);
