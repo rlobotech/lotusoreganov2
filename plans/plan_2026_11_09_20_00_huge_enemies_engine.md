@@ -1,6 +1,6 @@
 # Huge enemies in the combat engine
 
-Status: in progress (phases 1-2 done, phase 3 next)
+Status: in progress (phases 1-3 done, phase 4 next)
 
 Source: the user's request for `docs/art/enemy_art.md`: some enemies (Goblin King, Ogre, Dragon...) are **huge**, take **4 tiles (2x2)** and have a **64x64** sprite. Today every unit takes exactly one tile, in the engine, the world and the battle scene. This plan makes the unit's footprint a property of the unit.
 
@@ -73,3 +73,14 @@ A unit has a `size` (default 1). Its position `(x, y)` is the **top-left tile of
 - **Occupancy:** `occupiedTiles` (now exported) counts every tile of every living unit; `reach` in the AI is given the unit's size, so units move as squares; `stepBeside` (the teleport) looks for a free square of the unit's size around the target; `summonTile` takes the free tile around the whole square of a big caster. Because `distance` takes boxes, every place that already calls `distance(unit, ...)` with a unit is now square-aware; the places that compare a candidate tile (`distance(tile, target)`), line of sight, opportunity attacks and area skills are phase 3.
 - **Tests:** `sizes.test.ts` (engine): thirty sample fights give exactly the logs recorded before this phase (hashes, engine version left out); a fight with a huge enemy runs to the end for 40 seeds and, at every step of the log, no two squares overlap, none is on a pillar or outside the arena; placement (edge, middle rows, two huge units, party side, bad sizes and no room); `occupiedTiles` and `summonTile` around a big unit. `golden.test.ts` (world): eight parties of mixed classes played for six hours (summons, dash, casters) hash to the values taken before the change.
 - **Also found and fixed on the way:** a type error in a server test from the class skill work (it had slipped past the test runner, which does not type-check): the type check (`pnpm -r exec tsc --noEmit`) is now part of my routine.
+
+## Phase 3 notes (what exists now)
+
+The rules of combat and the AI work on squares. The golden tests of phase 2 still pass: fights of single tiles are unchanged.
+- **Planning (`ai.ts`):** a candidate tile is now "the unit's own square with its top-left there": `canHitFrom` (range and line of sight), the safety score of a tile (`nearestEnemy` takes a box), the after-move and range checks (`planAfterMove`), kiting and retreat all judge squares, and `reach` was already given the unit's size. A huge melee unit walks up until its square touches its target (any side or corner); a hero can hit a huge unit from any of the 12 touching tiles; a ranged attacker's range counts to the edge of the square; a huge archer still shoots from range.
+- **Opportunity attacks (`provokers`):** the walker is judged as a square of its own size on the tile it leaves and on the tile it enters. Sliding along a unit while still touching it is free; backing off is not.
+- **Targeting and order keys (`nearest`, `farthest`, `crowded`, `enemyAdjacent`)** use the box distance already.
+- **Area skills and the ricochet** (`targetsOf`, `distance(u, primary)`): a unit is hit once when its square is within the radius of the target's square (the gap between the squares), so a huge unit is hit once, not once per tile, and one just out of range is not hit.
+- **Summons of any size:** `SummonDef.size`; `summonTile(grid, units, caster, size)` finds the free square of that size touching the caster's whole square, nearest to the enemy; `canSummon` asks for it; the log's `summon` event carries the size. Teleport (`stepBeside`) was done in phase 2.
+- **Tests:** `big-rules.test.ts` (hitting a huge unit from all 12 tiles, walking up, range to the edge, a huge archer, a huge walker never on an occupied or blocked square, opportunity attacks for squares, retreat/kite/after-move squares fit, a blast hits a huge unit once and misses one that is too far, summons of size 2) and a test that in 30 fights a huge enemy attacks and is hit in at least 27.
+- **Not yet:** the world side (monster sizes, placement checks in every arena), trample, immobile and pushing skills (phase 4 and 5), the battle scene (phase 6).

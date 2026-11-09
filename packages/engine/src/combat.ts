@@ -284,7 +284,7 @@ export function runCombat(input: CombatInput): CombatResult {
   /** A summon appears on the free tile beside its caster and acts in the turn it was called, last in line. */
   function callUp(caster: UnitState, skill: SkillDef) {
     const def = skill.summon!;
-    const tile = summonTile(grid, units, caster);
+    const tile = summonTile(grid, units, caster, def.size ?? 1);
     if (!tile) return;
     const n = (called.get(`${caster.id}~${def.group}`) ?? 0) + 1;
     called.set(`${caster.id}~${def.group}`, n);
@@ -306,6 +306,7 @@ export function runCombat(input: CombatInput): CombatResult {
       move: def.move,
       skills: def.skills,
       ai: def.ai,
+      ...(def.size ? { size: def.size } : {}),
       ...(def.sprite ? { sprite: def.sprite } : {}),
       ...(def.weapon
         ? { weapon: weaponRange(caster.def.level, def.weapon.type, def.weapon.quality) }

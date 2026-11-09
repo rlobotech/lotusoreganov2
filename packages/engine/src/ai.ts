@@ -6,6 +6,7 @@ import {
   hasLineOfSight,
   pathTo,
   reach,
+  type Box,
   type Grid,
   type Reach,
 } from './grid.ts';
@@ -42,16 +43,24 @@ export const skillCost = (unit: UnitState, skill: SkillDef): number =>
 export const summonLimit = (unit: UnitState, skill: SkillDef): number =>
   skill.summon ? (unit.def.summonLimits?.[skill.summon.group] ?? 1) : 0;
 
-/** The free tile beside `unit` that is closest to the enemy, where a summon appears (or null). */
-export function summonTile(grid: Grid, units: readonly UnitState[], unit: UnitState): Point | null {
+/**
+ * The free square (of `size`, one tile by default) beside `unit` that is closest to the enemy, where a
+ * summon appears (or null). Beside means touching any side of the unit's own square.
+ */
+export function summonTile(
+  grid: Grid,
+  units: readonly UnitState[],
+  unit: UnitState,
+  size = 1,
+): Point | null {
   // The summon takes one tile; every tile of the caster's own square is taken, too.
   const taken = occupiedTiles(grid, units, null);
   let best: Point | null = null;
   let bestScore = Infinity;
   {
-    for (const { x, y } of freeSquaresAround(grid, unit, 1, taken)) {
+    for (const { x, y } of freeSquaresAround(grid, unit, size, taken)) {
       const i = y * grid.width + x;
-      const score = nearestEnemy(units, unit, { x, y }) * 100 + i;
+      const score = nearestEnemy(units, unit, { x, y, size }) * 100 + i;
       if (score < bestScore) {
         bestScore = score;
         best = { x, y };
@@ -72,7 +81,9 @@ export function canSummon(
   const out = units.filter(
     (u) => u.alive && u.owner === unit.id && u.group === skill.summon!.group,
   ).length;
-  return out < summonLimit(unit, skill) && summonTile(grid, units, unit) !== null;
+  return (
+    out < summonLimit(unit, skill) && summonTile(grid, units, unit, skill.summon.size ?? 1) !== null
+  );
 }
 
 /** Does the unit hold the weapon the skill asks for (if it asks for one)? */
@@ -132,6 +143,9 @@ export function provokers(
   from: Point,
   to: Point,
 ): UnitState[] {
+  // The mover is judged as a square of its own size standing on `from` and on `to`.
+  const before = { x: from.x, y: from.y, size: mover.size };
+  const after = { x: to.x, y: to.y, size: mover.size };
   return units.filter(
     (e) =>
       e.alive &&
@@ -140,8 +154,8 @@ export function provokers(
       !mover.noProvoke &&
       !isHidden(mover) &&
       !isStunned(e) &&
-      adjacent(e, from) &&
-      !adjacent(e, to) &&
+      adjacent(e, before) &&
+      !adjacent(e, after) &&
       opportunitySkill(e, skills) !== null,
   );
 }
@@ -235,7 +249,8 @@ const SAFETY_CAP = 4;
 const THREAT_WEIGHT = 3;
 const MOVE_WEIGHT = 0.05;
 
-function nearestEnemy(units: readonly UnitState[], unit: UnitState, tile: Point): number {
+/** The distance from the nearest living enemy of `unit` to a box (a square of the size you give it). */
+function nearestEnemy(units: readonly UnitState[], unit: UnitState, tile: Box): number {
   let best = Infinity;
   for (const u of units) {
     if (u.alive && u.team !== unit.team) best = Math.min(best, distance(u, tile));
@@ -260,9 +275,13 @@ export function planTurn(
     holdsWeaponFor(unit, s) &&
     canSummon(grid, units, unit, s);
 
+  /** The unit's own square if it stood with its top-left on `tile`. */
+  const here = (tile: Point): Box => ({ x: tile.x, y: tile.y, size: unit.size });
+
   function canHitFrom(tile: Point, target: UnitState, skill: SkillDef): boolean {
-    if (distance(tile, target) > skill.range) return false;
-    return skill.range <= 1 || hasLineOfSight(grid, tile, target);
+    const box = here(tile);
+    if (distance(box, target) > skill.range) return false;
+    return skill.range <= 1 || hasLineOfSight(grid, box, target);
   }
 
   /** Opportunity attacks the walk along `path` would provoke. */
@@ -308,7 +327,7 @@ export function planTurn(
       const path = d === 0 ? [] : pathTo(grid, r, i);
       const threats = threatsOn(path);
       const score = ranged
-        ? Math.min(nearestEnemy(units, unit, tile), SAFETY_CAP) * SAFETY_WEIGHT -
+        ? Math.min(nearestEnemy(units, unit, here(tile)), SAFETY_CAP) * SAFETY_WEIGHT -
           threats * THREAT_WEIGHT -
           d * MOVE_WEIGHT
         : -d - threats * THREAT_WEIGHT;
@@ -396,7 +415,7 @@ export function planKite(
       threats += provokers(units, skills, unit, from, p).length;
       from = p;
     }
-    const tile = { x: i % grid.width, y: Math.floor(i / grid.width) };
+    const tile = { x: i % grid.width, y: Math.floor(i / grid.width), size: unit.size };
     const score =
       Math.min(nearestEnemy(units, unit, tile), SAFETY_CAP) * SAFETY_WEIGHT -
       threats * THREAT_WEIGHT -
@@ -423,7 +442,7 @@ export function planRetreat(
   for (let i = 0; i < r.dist.length; i++) {
     const d = r.dist[i]!;
     if (d < 1 || d > steps) continue;
-    const tile = { x: i % grid.width, y: Math.floor(i / grid.width) };
+    const tile = { x: i % grid.width, y: Math.floor(i / grid.width), size: unit.size };
     const away = nearestEnemy(units, unit, tile);
     if (away > bestDist || (away === bestDist && best >= 0 && d < bestCost)) {
       best = i;
@@ -450,7 +469,7 @@ export function planAfterMove(
 ): Point[] | null {
   if (mode === 'stay' || unit.movesLeft < 1) return null;
   const r = reach(grid, unit, occupiedTiles(grid, units, unit), unit.size);
-  const inReach = (tile: Point) =>
+  const inReach = (tile: Box) =>
     distance(tile, target) <= skill.range &&
     (skill.range <= 1 || hasLineOfSight(grid, tile, target));
   let best = -1;
@@ -461,7 +480,7 @@ export function planAfterMove(
   for (let i = 0; i < r.dist.length; i++) {
     const d = r.dist[i]!;
     if (d < 1 || d > unit.movesLeft) continue;
-    const tile = { x: i % grid.width, y: Math.floor(i / grid.width) };
+    const tile = { x: i % grid.width, y: Math.floor(i / grid.width), size: unit.size };
     if (mode === 'range' && target.alive && skill.side !== 'self' && !inReach(tile)) continue;
     const path = pathTo(grid, r, i);
     let score: number;

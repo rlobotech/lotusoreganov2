@@ -107,6 +107,8 @@ export interface SummonDef {
   ai: AIRule[];
   /** Its weapon, for weapon skills: the damage type and quality (1 = a normal weapon of its level). */
   weapon?: { type: DamageType; quality: number };
+  /** How many tiles wide and high it is (default 1). */
+  size?: number;
 }
 
 export interface SkillDef {

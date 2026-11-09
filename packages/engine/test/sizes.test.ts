@@ -205,3 +205,20 @@ describe('tiles taken by units', () => {
     expect(squareFits(g, tile.x, tile.y, 1, new Set())).toBe(true);
   });
 });
+
+describe('a huge enemy takes part in the fight', () => {
+  it('walks up and hits in nearly every fight, and is hit in return', () => {
+    let attacked = 0;
+    let wasHit = 0;
+    const seeds = 30;
+    for (let seed = 1; seed <= seeds; seed++) {
+      const input = hugeInput(seed);
+      const bossId = input.units.find((u) => u.size === 2)!.id;
+      const { events } = runCombat(input);
+      if (events.some((e) => e.t === 'damage' && e.source === bossId)) attacked++;
+      if (events.some((e) => e.t === 'damage' && e.target === bossId)) wasHit++;
+    }
+    expect(attacked).toBeGreaterThanOrEqual(seeds - 3);
+    expect(wasHit).toBeGreaterThanOrEqual(seeds - 3);
+  });
+});
