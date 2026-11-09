@@ -7,6 +7,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Skill schools rebuild](plans/plan_2026_11_07_16_16_skill_schools_rebuild.md) - phases 1-7 built; the schools are being replaced by the class skill system
 - [Class skill system](plans/plan_2026_11_09_16_40_class_skill_system.md) - in progress (phases 1-5 done)
 - [Huge enemies in the combat engine](plans/plan_2026_11_09_20_00_huge_enemies_engine.md) - done
+- [Quests, orders and hunting areas rebuild](plans/plan_2026_11_09_22_00_quests_orders_hunting_rebuild.md) - planned
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 
 
