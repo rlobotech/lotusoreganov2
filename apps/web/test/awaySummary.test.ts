@@ -30,6 +30,14 @@ describe('buildAwaySummary', () => {
     expect(o).toMatchObject({ finished: ['Pest control'], waiting: ['Pest control'] });
   });
 
+  it('does not list a handed-in quest as waiting', () => {
+    const [o] = buildAwaySummary([
+      entry('quest_done', { name: 'Pest control' }),
+      entry('quest_completed', { name: 'Pest control', xp: 10 }),
+    ]);
+    expect(o).toMatchObject({ quests: ['Pest control'], finished: [], waiting: [] });
+  });
+
   it('counts levels, experience, fights won and lost, and names the quests', () => {
     id = 0;
     const [o] = buildAwaySummary([

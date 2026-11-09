@@ -18,6 +18,7 @@
   /** Quests of the pet's city the player wants it to bring back. */
   let questBoard = $state.raw<QuestInfo[]>([]);
   let questPick = $state<Record<string, boolean>>({});
+  let boardLoaded = $state(false);
   const pickedQuests = $derived(questBoard.filter((q) => questPick[q.id]));
   const doneQuests = $derived(party.quests.active.filter((q) => q.done));
   let error = $state('');
@@ -37,6 +38,7 @@
         petShop = await api.petShop(party.id);
         const all = (await api.quests(party.id)).quests;
         questBoard = all.filter((q) => q.giver === petShop!.city.id && q.status === 'available');
+        boardLoaded = true;
         city = null;
       } else {
         city = null;
@@ -295,7 +297,11 @@
             <span>{q.name} <span class="muted">· level {q.minLevel}+</span></span>
           </label>
         {:else}
-          <div class="muted small">No new quests on the board of {cityName ?? 'that city'}.</div>
+          <div class="muted small">
+            {boardLoaded
+              ? `No new quests on the board of ${cityName ?? 'that city'}.`
+              : 'Loading...'}
+          </div>
         {/each}
         {#if pickedQuests.length > 0}
           <div class="muted small">They start when the carrier is back.</div>

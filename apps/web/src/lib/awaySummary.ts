@@ -116,6 +116,10 @@ export function buildAwaySummary(entries: FeedEntry[]): SummaryPage[] {
     }
   }
 
+  // A quest that was handed in is no longer waiting to be.
+  o.finished = o.finished.filter((n) => !o.quests.includes(n));
+  o.waiting = o.waiting.filter((n) => !o.quests.includes(n));
+
   const pages: SummaryPage[] = [];
   if (o.won + o.lost + o.draws + o.levels + o.quests.length + o.finished.length + o.waiting.length > 0 ||
     o.bagFull) pages.push(o);

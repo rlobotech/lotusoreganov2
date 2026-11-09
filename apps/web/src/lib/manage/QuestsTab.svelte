@@ -8,10 +8,13 @@
   let quests = $state.raw<QuestInfo[]>([]);
   let error = $state('');
   let showDone = $state(false);
+  /** False until the quest list has arrived, so the lists do not flash as empty. */
+  let loaded = $state(false);
 
   async function load() {
     try {
       quests = (await api.quests(party.id)).quests;
+      loaded = true;
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Could not load quests.';
     }
@@ -100,7 +103,9 @@
     </div>
   </div>
 {:else}
-  <div class="card muted small">No quests taken. Take one in a city.</div>
+  <div class="card muted small">
+    {loaded ? "No quests taken. Take one in a city." : "Loading..."}
+  </div>
 {/each}
 
 {#if waiting.length}
@@ -142,7 +147,7 @@
     </button>
   </div>
 {:else}
-  {#if city}
+  {#if city && loaded}
     <div class="card muted small">
       Nothing new in {city.name}. Level up and clear dungeons to unlock more.
     </div>
