@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { CombatEvent } from '@game/engine';
   import { onMount } from 'svelte';
+  import Portrait from './Portrait.svelte';
   import { Playback } from '../viewer/playback.ts';
   import { Scene } from '../viewer/scene.ts';
 
@@ -72,6 +73,11 @@
       rounds: p.totalRounds,
       atEnd: p.atEnd,
       outcome: p.atEnd ? final.outcome : null,
+      active: p.state.active,
+      turnOrder: p.state.turnOrder.map((id) => p.state.units[id]!).filter((u) => !u.hidden),
+      party: p.state.order
+        .map((id) => p.state.units[id]!)
+        .filter((u) => u.team === 'party' && !u.hidden),
       selected: selectedId ? (p.state.units[selectedId] ?? null) : null,
     };
   });
@@ -83,6 +89,31 @@
 <div class="replay">
   <div class="stage" bind:this={host}>
     {#if view}
+      <div class="turns" aria-label="Turn order">
+        {#each view.turnOrder as u (u.id)}
+          <div class="turn" class:active={u.id === view.active} class:dead={!u.alive}>
+            <Portrait name={u.name} sprite={u.sprite} team={u.team} size={30} />
+          </div>
+        {/each}
+      </div>
+      <div class="team" aria-label="Party">
+        {#each view.party as u (u.id)}
+          <div class="member" class:dead={!u.alive} class:active={u.id === view.active}>
+            <Portrait name={u.name} sprite={u.sprite} team="party" size={28} />
+            <div class="bars">
+              <div class="mname">{u.name}</div>
+              <div class="bar hp">
+                <div style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"></div>
+              </div>
+              {#if u.maxMana > 0}
+                <div class="bar mp">
+                  <div style="width:{Math.max(0, (u.mana / u.maxMana) * 100)}%"></div>
+                </div>
+              {/if}
+            </div>
+          </div>
+        {/each}
+      </div>
       <div class="chip">
         Round {Math.max(1, view.round)} / {view.rounds}
         {#if view.outcome}<span class="outcome {view.outcome}">{view.outcome}</span>{/if}
@@ -92,7 +123,11 @@
         <div class="unit-card" class:enemy={u.team === 'enemy'}>
           <strong>{u.name}</strong> <span class="muted">L{u.level}</span>
           <div class="hp">
-            <div class="hp-fill" style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"></div>
+            <div
+              class="hp-fill"
+              class:enemy={u.team === 'enemy'}
+              style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"
+            ></div>
           </div>
           <div class="muted">{u.hp} / {u.maxHp} HP{u.alive ? '' : ' (defeated)'}</div>
           {#if u.statuses.length}<div class="muted">{u.statuses.join(', ')}</div>{/if}
@@ -151,7 +186,7 @@
   }
   .chip {
     position: absolute;
-    top: 8px;
+    top: 52px;
     left: 8px;
     padding: 4px 10px;
     background: rgba(13, 11, 16, 0.8);
@@ -170,6 +205,80 @@
   }
   .outcome.defeat {
     color: #ff7a7a;
+  }
+  .turns {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .turn {
+    flex: none;
+    padding: 2px;
+    border-radius: 6px;
+    opacity: 0.85;
+  }
+  .turn.active {
+    background: var(--gold);
+    opacity: 1;
+    transform: translateY(2px);
+  }
+  .turn.dead,
+  .member.dead {
+    opacity: 0.35;
+    filter: grayscale(1);
+  }
+  .team {
+    position: absolute;
+    top: 84px;
+    right: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 96px;
+    pointer-events: none;
+  }
+  .member {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    padding: 3px;
+    background: rgba(13, 11, 16, 0.8);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+  .member.active {
+    border-color: var(--gold);
+  }
+  .bars {
+    flex: 1;
+    min-width: 0;
+  }
+  .mname {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar {
+    height: 4px;
+    margin-top: 2px;
+    background: #2a2a30;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .bar > div {
+    height: 100%;
+  }
+  .bar.hp > div {
+    background: var(--green);
+  }
+  .bar.mp > div {
+    background: #4a8ae0;
   }
   .unit-card {
     position: absolute;
@@ -196,6 +305,9 @@
   .hp-fill {
     height: 100%;
     background: var(--green);
+  }
+  .hp-fill.enemy {
+    background: var(--red);
   }
   .muted {
     color: var(--muted);

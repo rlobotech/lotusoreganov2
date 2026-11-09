@@ -330,7 +330,8 @@ export type CombatEvent =
       arena: { id: string; width: number; height: number; blocked: Point[] };
       units: UnitSnapshot[];
     }
-  | { t: 'round'; n: number; order: string[] }
+  /** `mana` is every living unit's mana at the start of the round (after regeneration). */
+  | { t: 'round'; n: number; order: string[]; mana?: Record<string, number> }
   | { t: 'turn'; unit: string }
   /** One stretch of walking. A walk is split where an opportunity attack interrupts it. */
   | { t: 'move'; unit: string; path: Point[]; retreat?: boolean; teleport?: boolean }
@@ -342,6 +343,8 @@ export type CombatEvent =
       x: number;
       y: number;
       vfx: string | null;
+      /** The caster's mana after paying for the skill. */
+      mana?: number;
       /** An opportunity attack, made with the reaction instead of the unit's turn. */
       reaction?: boolean;
     }

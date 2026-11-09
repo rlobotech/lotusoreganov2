@@ -11,6 +11,8 @@ export interface UnitView {
   y: number;
   hp: number;
   maxHp: number;
+  mana: number;
+  maxMana: number;
   alive: boolean;
   statuses: string[];
   /** A unit called up in the fight is built before it appears and stays hidden until its summon event. */
@@ -25,6 +27,8 @@ export interface ViewState {
   /** Stable unit order (same as the start event). */
   order: string[];
   round: number;
+  /** Who acts this round, in turn order (a unit called up in the round joins at the end). */
+  turnOrder: string[];
   active: string | null;
   outcome: Outcome | null;
 }
@@ -44,6 +48,8 @@ export const DURATION = {
   teleport: 500,
   death: 700,
   end: 1500,
+  /** A unit turns to face its target before it attacks. */
+  flip: 260,
 } as const;
 
 export function eventDuration(e: CombatEvent): number {
@@ -93,6 +99,8 @@ export function initialState(
       y: u.y,
       hp: u.hp,
       maxHp: u.maxHp,
+      mana: u.mana,
+      maxMana: u.maxMana,
       alive: true,
       statuses: [],
       // Parties start on the left of the screen facing right; enemies face left.
@@ -114,6 +122,8 @@ export function initialState(
       y: e.y,
       hp: e.hp,
       maxHp: e.maxHp,
+      mana: e.mana,
+      maxMana: e.maxMana,
       alive: true,
       statuses: [],
       hidden: true,
@@ -125,6 +135,7 @@ export function initialState(
     units,
     order: [...start.units.map((u) => u.id), ...later.map((e) => e.unit)],
     round: 0,
+    turnOrder: [],
     active: null,
     outcome: null,
   };
@@ -143,6 +154,11 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
   switch (e.t) {
     case 'round':
       next.round = e.n;
+      next.turnOrder = [...e.order];
+      if (e.mana) {
+        for (const [id, mana] of Object.entries(e.mana))
+          if (next.units[id]) next.units[id]!.mana = mana;
+      }
       break;
     case 'turn':
       next.active = e.unit;
@@ -160,6 +176,7 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       const u = unit(e.unit);
       const dx = screenDx(u, e);
       if (dx !== 0) u.faceLeft = dx < 0;
+      if (e.mana !== undefined) u.mana = e.mana;
       break;
     }
     case 'damage':
@@ -180,6 +197,8 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       u.x = e.x;
       u.y = e.y;
       u.hp = e.hp;
+      u.mana = e.mana;
+      next.turnOrder = [...next.turnOrder.filter((id) => id !== e.unit), e.unit];
       // It faces the way its side does: parties right, enemies left.
       u.faceLeft = e.team === 'enemy';
       break;
@@ -196,6 +215,19 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       break;
   }
   return next;
+}
+
+/** Whether step `i` is an attack whose caster has to turn around first (so the turn plays before the attack). */
+export function flipsBefore(
+  steps: readonly CombatEvent[],
+  states: readonly ViewState[],
+  i: number,
+): boolean {
+  const e = steps[i];
+  if (e?.t !== 'skill') return false;
+  const u = states[i]!.units[e.unit];
+  const after = states[i + 1]!.units[e.unit];
+  return !!u && !!after && u.faceLeft !== after.faceLeft;
 }
 
 /**

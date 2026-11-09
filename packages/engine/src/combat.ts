@@ -284,6 +284,7 @@ export function runCombat(input: CombatInput): CombatResult {
       x: primary.x,
       y: primary.y,
       vfx: skill.vfx ?? null,
+      mana: caster.mana,
       ...(reaction ? { reaction: true } : {}),
     });
 
@@ -660,7 +661,12 @@ export function runCombat(input: CombatInput): CombatResult {
       .map((u) => ({ u, speed: effectiveStat(u, 'speed'), tie: rng.next() }))
       .sort((a, b) => b.speed - a.speed || a.tie - b.tie)
       .map((e) => e.u);
-    events.push({ t: 'round', n: round, order: order.map((u) => u.id) });
+    events.push({
+      t: 'round',
+      n: round,
+      order: order.map((u) => u.id),
+      mana: Object.fromEntries(order.map((u) => [u.id, u.mana])),
+    });
     roundOrder = order;
 
     for (const unit of order) {

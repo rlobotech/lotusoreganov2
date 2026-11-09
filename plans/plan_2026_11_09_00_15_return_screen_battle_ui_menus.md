@@ -1,6 +1,6 @@
 # Return screen, battle HUD, menus and map popups
 
-Status: in progress (phases 1 and 2 done, phase 3 next)
+Status: in progress (phases 1-3 done, phase 4 next)
 
 Source: the user's list of updates of 2026-11-09 (two screenshots: the current "While you were away" replay, and a turn-order bar from another game).
 
@@ -34,6 +34,8 @@ Source: the user's list of updates of 2026-11-09 (two screenshots: the current "
 - **Phase 1 (done):** `apps/web/src/lib/awaySummary.ts` builds the overview, school and new-skill pages from the feed events (tests in `awaySummary.test.ts`). `skill_level` feed events now carry `from` (the skill level before) and `schoolLevels` (each of the skill's schools after), so the schools page can show the points gained and the level now; old events without them still work (gain 1, no level shown). The cards between fights no longer repeat level-ups, quests, skills or "bag full", and the routine-hunting card no longer counts left-behind items. `Slideshow.svelte` shows the summary pages first (8 s each, the bar fills by CSS and Pause freezes it), then the cards and fights; every page has Next, a small Skip all at the bottom right, and the summary pages and cards also have Pause. The top buttons and "Continue" are gone. Looked at in the browser with a test party and made-up events (a real replay was not watched on this screen).
 
 - **Phase 2 (done):** `MainMenu.svelte` (Play solo, Play in group greyed with "Coming soon", Log out) is the first screen after login; Play solo starts the news from the road (or party creation without a party). The top bar "Log out" is now "Options", opening `OptionsMenu.svelte` (Sound with music and effects sliders, Controls list, Exit to Main Menu). Settings and the controls list live in `settings.ts` (localStorage, tested). Checked in the browser.
+
+- **Phase 3 (done):** battle HUD in `ReplayView.svelte`: a turn-order bar of portraits along the top (from the round event's `order`; a summon joins at the end; the active unit is lit, the dead are greyed, party frames green, enemy frames red) and a team panel on the right with each hero's health and mana. The engine now logs mana (`mana` on `skill` events and on `round` events) so the panel can follow it; older replays show start mana. Portraits come from `Portrait.svelte` / `portrait.ts`: `public/portraits/<sprite>.png`, then a crop of the hero front sprite, then an initial badge. Mini bars in the arena are always green for the party and red for enemies. An attack on something behind the attacker now plays a 260 ms turn-around first (`DURATION.flip`, `Playback.flips/turning`); the attack animation and the damage wait for it. Looked at in the browser on the sample fight; the turn-around itself is covered by tests, not watched.
 
 ## Open items for later
 

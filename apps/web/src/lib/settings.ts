@@ -10,7 +10,9 @@ export const DEFAULT_SETTINGS: Settings = { music: 70, effects: 70 };
 const KEY = 'lotus.settings';
 
 const clamp = (v: unknown, fallback: number): number =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(0, Math.round(v))) : fallback;
+  typeof v === 'number' && Number.isFinite(v)
+    ? Math.min(100, Math.max(0, Math.round(v)))
+    : fallback;
 
 /** Reads what was stored (a bad or missing value falls back to the default). */
 export function parseSettings(raw: string | null): Settings {

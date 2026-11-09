@@ -400,6 +400,7 @@ export class Scene {
           const vx = target.x - pos.x;
           const vy = target.y - pos.y;
           const len = Math.hypot(vx, vy) || 1;
+          faceLeft = pb.states[pb.index + 1]!.units[id]!.faceLeft;
           const lunge = Math.sin(Math.PI * Math.min(1, p * 1.3)) * 5;
           dx = (vx / len) * lunge;
           dy = (vy / len) * lunge;
@@ -447,7 +448,8 @@ export class Scene {
       if (!dead) {
         const w = 18;
         const frac = Math.max(0, Math.min(1, hp / u.maxHp));
-        const color = frac > 0.5 ? 0x5ad05a : frac > 0.25 ? 0xe0c040 : 0xd04a4a;
+        // A party member's bar is always green and an enemy's always red.
+        const color = u.team === 'party' ? 0x5ad05a : 0xd04a4a;
         node.bars.rect(-w / 2 - 1, -37, w + 2, 4).fill(0x000000);
         node.bars.rect(-w / 2, -36, w, 2).fill(0x401818);
         node.bars.rect(-w / 2, -36, Math.max(frac > 0 ? 1 : 0, w * frac), 2).fill(color);
@@ -462,7 +464,7 @@ export class Scene {
       }
     }
 
-    if (ev) this.drawEventFx(ev, pb.state.units, p, used);
+    if (ev && !pb.turning) this.drawEventFx(ev, pb.state.units, p, used);
 
     // banners
     if (ev?.t === 'round') {

@@ -10,7 +10,7 @@ import {
   zoomAbout,
 } from '../src/viewer/camera.ts';
 import { Playback } from '../src/viewer/playback.ts';
-import { buildTimeline, eventDuration } from '../src/viewer/state.ts';
+import { buildTimeline, DURATION, eventDuration } from '../src/viewer/state.ts';
 
 const events = runCombat(samples.input(1)).events;
 
@@ -69,7 +69,7 @@ describe('timeline', () => {
 describe('playback', () => {
   it('plays to the end in the expected total time and stops', () => {
     const pb = new Playback(events);
-    const total = pb.steps.reduce((sum, e) => sum + eventDuration(e), 0);
+    const total = pb.steps.reduce((sum, _, i) => sum + pb.durationOf(i), 0);
     pb.play();
     let t = 0;
     while (pb.playing && t < total * 2) {
@@ -394,5 +394,52 @@ describe('where the art is', () => {
   it('the inventory and party creation use the front picture', async () => {
     const { characterSprite } = await import('../src/lib/inventory/layout.ts');
     expect(characterSprite('elf', 'mage')).toBe('/sprites/characters/elf_mage_front.png');
+  });
+});
+
+describe('battle HUD data', () => {
+  it("keeps the turn order of the round and each unit's mana", () => {
+    const { steps, states } = buildTimeline(events);
+    const round = steps.findIndex((e) => e.t === 'round');
+    const after = states[round + 1]!;
+    const logged = steps[round] as Extract<CombatEvent, { t: 'round' }>;
+    expect(after.turnOrder).toEqual(logged.order);
+    for (const id of after.order) {
+      const u = after.units[id]!;
+      expect(u.mana).toBeGreaterThanOrEqual(0);
+      expect(u.mana).toBeLessThanOrEqual(u.maxMana);
+    }
+  });
+});
+
+describe('turning before an attack', () => {
+  // Find a fight where somebody attacks something behind them.
+  const log = (() => {
+    for (let seed = 1; seed < 60; seed++) {
+      const ev = runCombat(samples.input(seed)).events;
+      if (new Playback(ev).flips.some(Boolean)) return ev;
+    }
+    throw new Error('no fight with a turn-around in 60 seeds');
+  })();
+
+  it('holds the attack back while the caster turns, only when it has to turn', () => {
+    const pb = new Playback(log);
+    for (let i = 0; i < pb.length; i++) {
+      const turns = pb.flips[i]!;
+      expect(pb.durationOf(i)).toBe(eventDuration(pb.steps[i]!) + (turns ? DURATION.flip : 0));
+      if (turns) expect(pb.steps[i]!.t).toBe('skill');
+    }
+  });
+
+  it('shows no attack progress and reports turning until the turn is done', () => {
+    const pb = new Playback(log);
+    const i = pb.flips.findIndex(Boolean);
+    pb.seek(i);
+    pb.elapsed = DURATION.flip / 2;
+    expect(pb.turning).toBe(true);
+    expect(pb.progress).toBe(0);
+    pb.elapsed = DURATION.flip + eventDuration(pb.steps[i]!) / 2;
+    expect(pb.turning).toBe(false);
+    expect(pb.progress).toBeCloseTo(0.5);
   });
 });

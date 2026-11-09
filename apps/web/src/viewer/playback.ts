@@ -1,5 +1,5 @@
 import type { CombatEvent } from '@game/engine';
-import { buildTimeline, eventDuration, type ViewState } from './state.ts';
+import { buildTimeline, DURATION, eventDuration, flipsBefore, type ViewState } from './state.ts';
 
 export type PlaybackListener = () => void;
 
@@ -13,6 +13,8 @@ export class Playback {
   readonly states: ViewState[];
   readonly turnMarks: number[];
   readonly roundMarks: number[];
+  /** Steps that start with the caster turning around; the attack itself waits for the turn. */
+  readonly flips: boolean[];
   index = 0;
   elapsed = 0;
   playing = false;
@@ -24,6 +26,7 @@ export class Playback {
     this.steps = steps;
     this.states = states;
     this.turnMarks = steps.flatMap((e, i) => (e.t === 'turn' ? [i] : []));
+    this.flips = steps.map((_, i) => flipsBefore(steps, states, i));
     this.roundMarks = steps.flatMap((e, i) => (e.t === 'round' ? [i] : []));
   }
 
@@ -40,11 +43,21 @@ export class Playback {
   get event(): CombatEvent | null {
     return this.steps[this.index] ?? null;
   }
+  /** How long a step plays, counting the turn-around that comes before an attack. */
+  durationOf(i: number): number {
+    return eventDuration(this.steps[i]!) + (this.flips[i] ? DURATION.flip : 0);
+  }
+  /** True while the caster of the current attack is still turning to face its target. */
+  get turning(): boolean {
+    return !!this.flips[this.index] && this.elapsed < DURATION.flip;
+  }
+  /** How far (0..1) the current step has played; for an attack, after the turn-around. */
   get progress(): number {
     const e = this.event;
     if (!e) return 1;
+    const lead = this.flips[this.index] ? DURATION.flip : 0;
     const d = eventDuration(e);
-    return d > 0 ? Math.min(1, this.elapsed / d) : 1;
+    return d > 0 ? Math.max(0, Math.min(1, (this.elapsed - lead) / d)) : 1;
   }
   get round(): number {
     return this.state.round;
@@ -67,7 +80,7 @@ export class Playback {
     this.elapsed += dtMs * this.speed;
     let changed = false;
     while (this.index < this.steps.length) {
-      const d = eventDuration(this.steps[this.index]!);
+      const d = this.durationOf(this.index);
       if (this.elapsed < d) break;
       this.elapsed -= d;
       this.index++;
