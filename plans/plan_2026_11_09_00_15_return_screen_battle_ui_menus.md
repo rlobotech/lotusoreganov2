@@ -1,0 +1,36 @@
+# Return screen, battle HUD, menus and map popups
+
+Status: planned (nothing started)
+
+Source: the user's list of updates of 2026-11-09 (two screenshots: the current "While you were away" replay, and a turn-order bar from another game).
+
+## Decisions (from the user)
+
+- **Group play:** the main menu shows "Play in group" greyed out, "Coming soon". Play solo is the current game.
+- **Go to a hex:** on a hex that is not a city or dungeon the party walks there and stays to hunt. If there are quests taken it goes after one hunt to do the quests; with no quests taken it keeps hunting there.
+- **Portraits:** a crop of the hero's `_front.png` for now. Units without art get a coloured badge with their initial. The user will later draw one 32x32 portrait per character (it may be shrunk), so portraits get one place in the code and one folder (`apps/web/public/portraits/<sprite id>.png`, falling back to the crop, then the badge).
+- **Away flow:** summary pages first, then the fight replays.
+
+## Decisions I made (say if you disagree)
+
+- **Options menu:** Sound has a music and an effects volume slider saved in the browser (there is no audio yet, the sliders are ready for it). Controls is a read-only list of the keys and taps the game uses. Exit to Main Menu goes to the main menu.
+- **Main menu:** Play solo (continue or create the party), Play in group (greyed out), Log out. It is the first screen after login.
+- **The summary pages** are built from the feed events of the time away, with no new server data: levels and XP, wins and losses, quests completed (names), skill-school level-ups, new skills. A page that has nothing to show is skipped.
+- **Next / Pause / speed:** every page and every replay has Pause and Next. The automatic advance is slower (about 6 s per summary page). "Skip all" is a small link at the bottom right. The top "Skip this / Skip all" buttons and the "Continue" button go away (Next replaces Continue).
+- **Pet shopping and the bag:** the shopping list can hold at most as many things as the shared bag will have room for once the sold goods are gone (and goods that wait with the pet count). The shop UI shows the limit and blocks adding more.
+- **Bars:** party mini bars are always green, enemy mini bars always red (not by percentage).
+
+## Phases
+
+1. **Away summary pages.** A function that turns the feed events into the summary (levels gained, XP, fights won and lost, quests with names, "Bag is full" as a plain line instead of a count of left-behind items, school level-ups per character, skills learned per character). New Svelte pages in the return flow, with Pause, Next, slower auto-advance, a small Skip all. The replay page loses the top buttons, "Continue" becomes "Next". Tests for the summary function.
+2. **Main menu, Options and top bar.** Main menu screen (Play solo, Play in group disabled, Log out). "Log out" in the top bar becomes "Options" with a popup: Sound, Controls, Exit to Main Menu. Settings kept in localStorage.
+3. **Battle HUD.** Turn-order bar at the top (portraits left to right in turn order, the active unit highlighted, dead units greyed, enemies marked with a red frame and the party with a green one), a team panel on the right (portrait, health and mana of each party member), mini bars green for the party and red for enemies. Portrait helper with the three fallbacks. Fix the facing: when a unit attacks something behind it, it turns first, and only then do the attack animation and the damage play.
+4. **World map: pick any hex.** Tap any hex: a popup on the map (not the side menu) with the area's name and level and a "Go there" button; tapping the same hex again hides it. Hexes that cannot be crossed show "Not accessible" with no button. The path the party would take is drawn as a line on the map while a hex is selected. World: a new order "go to this hex and hunt there" (quests first, one hunt then the quest, as decided above), with tests; server and API route for it.
+5. **Carrier pet.** Shopping list limited by free bag space (world rule plus server check plus UI limit). The pet is drawn on the world map moving between the party and the city while a trip is out, from the trip's times (outward and back).
+6. **Attributes window.** The school squares show every school with its level; the skills list is removed from the window (skills live in the Spellbook tab).
+
+## Open items for later
+
+- Real 32x32 portraits for every hero, monster and summon (the user will draw them).
+- Sound effects and music (the options menu is ready for them).
+- Group play.
