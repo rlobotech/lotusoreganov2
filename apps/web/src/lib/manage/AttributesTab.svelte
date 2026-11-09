@@ -150,28 +150,19 @@
     <div class="muted tiny">Resistance comes from worn armor. Points in brackets.</div>
   </section>
 
-  <section class="card wide">
+  <section class="card">
     <div class="label">Schools</div>
-    <div class="squares">
-      {#each m.schools as s (s.id)}
-        <div class="square" class:none={s.level === 0} title="{s.name}: level {s.level} of {s.max}">
-          <div class="sname">{s.name}</div>
-          <div class="slevel">{s.level}</div>
-          <div
-            class="bar"
-            role="progressbar"
-            aria-label="{s.name} level"
-            aria-valuenow={s.level}
-            aria-valuemin={0}
-            aria-valuemax={s.max}
-          >
-            <div class="fill xp" style:width="{(s.level / s.max) * 100}%"></div>
-          </div>
-        </div>
-      {/each}
-    </div>
+    {#each m.schools as s (s.id)}
+      <div class="row2" class:muted={s.level === 0} title="Level {s.level} of {s.max}">
+        <span>{s.name}</span>
+        <span>
+          {#if s.level > 0}<strong>{s.level}</strong>{:else}0{/if}
+          <span class="muted tiny">/ {s.max}</span>
+        </span>
+      </div>
+    {/each}
     <div class="muted tiny">
-      A school grows as its skills are used. Skills and books are in the Spellbook tab.
+      A school grows as its skills are used. Skills are in the Spellbook tab.
     </div>
   </section>
 </div>
@@ -243,9 +234,6 @@
     .cols {
       grid-template-columns: 1fr 1fr;
     }
-    .wide {
-      grid-column: 1 / -1;
-    }
   }
   .attr {
     display: grid;
@@ -294,36 +282,6 @@
   input[type='checkbox'] {
     width: 20px;
     height: 20px;
-  }
-  .squares {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-    gap: 8px;
-  }
-  .square {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 8px 6px;
-    border: 1px solid var(--gold);
-    border-radius: 8px;
-    background: var(--panel-2);
-    text-align: center;
-  }
-  .square.none {
-    border-color: var(--line);
-    opacity: 0.6;
-  }
-  .sname {
-    font-size: 12px;
-  }
-  .slevel {
-    font-size: 22px;
-    font-weight: bold;
-  }
-  .square .bar {
-    width: 100%;
   }
   section {
     display: flex;
