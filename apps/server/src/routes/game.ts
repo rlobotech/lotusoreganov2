@@ -1,6 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import {
-  addOrderSchema,
   destinationSchema,
   huntAreaSchema,
   aiSchema,
@@ -78,7 +77,7 @@ import { z } from 'zod';
 import { authenticate } from '../auth/guard.ts';
 import type { Pool } from '../db/pool.ts';
 import { decompressEvents } from '../game/replays.ts';
-import { orderInfo, publicWorld, questInfo, skillCatalog, summarize } from '../game/summary.ts';
+import { publicWorld, questInfo, skillCatalog, summarize } from '../game/summary.ts';
 import { HttpError } from '../http-error.ts';
 
 interface Deps {
@@ -324,19 +323,6 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
     };
   });
 
-  // ---- orders ----
-
-  app.post('/parties/:id/orders', { preHandler: auth }, async (req, reply) => {
-    const body = addOrderSchema.parse(req.body);
-    // A place is a destination; a hex is a hunting area of one hex (the area of several comes in phase 4).
-    const state = await mutateParty(req, (s) =>
-      body.siteId !== undefined
-        ? setDestination(s, world, body.siteId, Date.now())
-        : setHuntArea(s, world, [{ col: body.col!, row: body.row! }], cfg, Date.now()),
-    );
-    return reply.code(201).send({ orders: orderInfo(state, world) });
-  });
-
   /** Sets the hunting area: up to ten hexes that touch each other (one hex: hunt in place). */
   app.put('/parties/:id/hunt', { preHandler: auth }, async (req) => {
     const { tiles } = huntAreaSchema.parse(req.body);
@@ -373,18 +359,7 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
     };
   });
 
-  app.delete('/parties/:id/orders/:orderId', { preHandler: auth }, async (req) => {
-    const { orderId } = z.object({ orderId: z.string().min(1) }).parse(req.params);
-    const state = await mutateParty(req, (s) => {
-      if (orderId === 'destination' && s.destination) return clearDestination(s);
-      if (orderId === 'hunt' && s.hunt) return clearHuntArea(s);
-      const quest = orderId.startsWith('quest:') ? orderId.slice(6) : '';
-      if (quest && s.quests.active.some((q) => q.id === quest))
-        return setQuestEnabled(s, quest, false);
-      throw new HttpError(404, 'not_found', 'Order not found');
-    });
-    return { orders: orderInfo(state, world) };
-  });
+  // ---- hunting area and destination ----
 
   // ---- quests ----
 
@@ -415,11 +390,6 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
   /** Hands in the finished quests at the city the party is in or beside (as far as the items fit). */
   app.post('/parties/:id/quests/handin', { preHandler: auth }, async (req) => {
     return act(req, (s) => handInAtCity(s, world, cfg, Date.now()));
-  });
-
-  /** Kept for old clients: the order list has no order any more. */
-  app.post('/parties/:id/orders/:orderId/move', { preHandler: auth }, async (req) => {
-    return act(req, () => ({ ok: true as const }));
   });
 
   // ---- gear ----

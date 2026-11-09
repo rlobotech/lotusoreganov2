@@ -9,7 +9,7 @@ import {
 } from './skill-levels.ts';
 import { SKILL_TREE } from './skill-tree.ts';
 import { trainFromFight, learnUnlocked } from './learning.ts';
-import { makeCaravanItem, mountSpeed, tentHealing } from './caravan-data.ts';
+import { mountSpeed, tentHealing } from './caravan-data.ts';
 import { deliverPetGoods, recallPet, settlePet, type PetEmit } from './caravan.ts';
 import { createRng, runCombat, weaponRange, type Rng, type UnitDef } from '@game/engine';
 import { ARENAS } from './arenas.ts';
@@ -28,7 +28,7 @@ import {
   type PathStep,
   type PathTree,
 } from './hex.ts';
-import { addToBag, bagCapacity, gearOf, rollDrop, shopItem } from './loot.ts';
+import { addToBag, bagCapacity, rollDrop } from './loot.ts';
 import { MONSTERS, monsterUnit } from './monsters.ts';
 import {
   activeQuest,

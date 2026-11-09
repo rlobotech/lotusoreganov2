@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partyGold } from '../src/gold.ts';
 import { grantQuest, setDestination } from '../src/actions.ts';
-import { hexDistance, isPassable, siteAt } from '../src/hex.ts';
 import { advance, createParty, defaultConfig } from '../src/sim.ts';
 import { STARTER_WORLD as W } from '../src/starter-world.ts';
 import { memberDerived } from '../src/progression.ts';

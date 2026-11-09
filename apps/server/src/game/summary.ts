@@ -1,5 +1,5 @@
 import { resistPct, type DamageType } from '@game/engine';
-import type { OrderInfo, PartySummary, QuestInfo, SkillInfo, WorldInfo } from '@game/shared';
+import type { PartySummary, QuestInfo, SkillInfo, WorldInfo } from '@game/shared';
 import {
   activeQuest,
   type SiteDef,
@@ -37,14 +37,12 @@ import {
   PERSONAL_BAG_SIZE,
   questAvailability,
   worldFor,
-  questTargetSite,
   shopItem,
   SKILLS,
   unlockProblem,
   spendableGold,
   tradeCity,
   xpToNext,
-  zoneAt,
   type PartyState,
   type QuestDef,
   type WorldDef,
@@ -99,49 +97,6 @@ export function questInfo(state: PartyState, world: WorldDef, def: QuestDef): Qu
     },
     ...(opens ? { opens: opens.name } : {}),
   };
-}
-
-/**
- * What the party is doing by choice, as a short list for the screen: the destination, the quests it is
- * working on (enabled and not done) and the hunting area.
- */
-export function orderInfo(state: PartyState, baseWorld: WorldDef): OrderInfo[] {
-  const world = worldFor(baseWorld, state);
-  const out: OrderInfo[] = [];
-  if (state.destination) {
-    const site = world.sites[state.destination.siteId];
-    out.push({
-      id: 'destination',
-      kind: 'goto',
-      siteId: state.destination.siteId,
-      label: `Go to ${site?.name ?? state.destination.siteId}`,
-      targetSiteId: state.destination.siteId,
-    });
-  }
-  for (const prog of state.quests.active) {
-    if (prog.enabled === false || prog.doneAt !== undefined) continue;
-    const q = world.quests[prog.id];
-    out.push({
-      id: `quest:${prog.id}`,
-      kind: 'quest',
-      questId: prog.id,
-      label: `Quest: ${q?.name ?? prog.id}`,
-      targetSiteId: questTargetSite(world, state, prog.id),
-    });
-  }
-  if (state.hunt) {
-    const first = state.hunt.tiles[0]!;
-    const zone = world.zones[zoneAt(world, first)];
-    const n = state.hunt.tiles.length;
-    out.push({
-      id: 'hunt',
-      kind: 'hunt',
-      hex: first,
-      label: `Hunt in ${zone?.name ?? 'the wild'} (${n} ${n === 1 ? 'hex' : 'hexes'})`,
-      targetSiteId: null,
-    });
-  }
-  return out;
 }
 
 function petInfo(state: PartyState, world: WorldDef): PartySummary['pet'] {
@@ -291,7 +246,6 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
       petSpeed: [...PET_SPEED],
     },
     pet: petInfo(state, world),
-    orders: orderInfo(state, world),
     destination: state.destination
       ? {
           siteId: state.destination.siteId,

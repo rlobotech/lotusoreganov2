@@ -1,6 +1,6 @@
 # Lotus Oregano
 
-An idle party RPG for the web. A party of 2 to 6 adventurers explores a hex world, hunts monsters, clears dungeons and does quests on its own, around the clock. Players check in once or a few times a day to watch what happened, adjust their characters and give the party new orders.
+An idle party RPG for the web. A party of 2 to 6 adventurers explores a hex world, hunts monsters, clears dungeons and does quests on its own, around the clock. Players check in once or a few times a day to watch what happened, adjust their characters and give the party a destination, a hunting area or quests.
 
 All combat is calculated on the backend server. The client only plays it back as a replay.
 
@@ -8,7 +8,7 @@ All combat is calculated on the backend server. The client only plays it back as
 
 - Idle, asynchronous and always running: the world keeps going whether or not anyone is logged in.
 - Solo or multiplayer. The party always acts together.
-- Players manage their characters in the UI: equipment, attributes, skills, combat AI, orders and quests.
+- Players manage their characters in the UI: equipment, attributes, skills, combat AI, quests, a destination and the hunting area.
 - Dark, D&D-flavoured pixel art, playable on desktop and on a phone browser.
 - A user account is required to play.
 
@@ -24,11 +24,11 @@ All combat is calculated on the backend server. The client only plays it back as
 
 ### The idle loop
 
-The party goes through the world exploring, hunting and doing quests. When it has no orders and no quests queued, it hunts automatically.
+The party goes through the world exploring, hunting and doing quests. When it has no destination, quest or hunting area, it hunts automatically.
 
 The server advances every party in small time steps. These show where the party is in the world, whether it is travelling, fighting or resting, and whether an event happens.
 
-Players are expected to log in once a day or a few times a day. They watch the replays of everything that happened, adjust their AI, equip new items, spend attribute points, pick new quests or send the party somewhere. The idea is that a set of orders keeps the party busy for hours (around 10), and when the players come back the party is stronger and they set new orders.
+Players are expected to log in once a day or a few times a day. They watch the replays of everything that happened, adjust their AI, equip new items, spend attribute points, pick new quests or send the party somewhere. The idea is that a few quests and a hunting area keep the party busy for hours (around 10), and when the players come back the party is stronger and they set new goals.
 
 ### The world
 
@@ -39,13 +39,17 @@ Players are expected to log in once a day or a few times a day. They watch the r
 - Regions are unlocked by defeating boss dungeons, which the party does by taking the boss quests.
 - The world will be huge, with many monsters, encounters, skills and events.
 
-### Orders and quests
+### Quests, destination and hunting area
 
-- The player (or, in multiplayer, the group) gives orders to the party. An order is either a quest or a trip to a specific place on the map.
-- When an order is given, the party finishes what it is doing and then goes to the order.
-- Players can queue several orders or quests. The party finishes one before moving on to the next.
-- The quests available are the same for the whole party.
-- Multiplayer: orders are voted on. Each vote moves an order up in priority. For example, if two players want quest 1 first and one wants quest 2 first, the party does quest 1, and when it is finished it moves on to the next order. When players give different orders, the party goes to the one with the most votes. A player can also vote to cancel an order.
+- Quests are taken in cities. Each city has its own board; a quest unlocks when its conditions are met (level, earlier quests, dungeons cleared). A carrier pet can also take quests from the board of the city it goes to.
+- Up to 5 quests can be taken. Each can be switched off (the party then ignores it). A new quest from the carrier starts switched on.
+- A finished quest pays nothing yet: it waits ("done") until it is handed in at any city, or by the carrier when it reaches one. A quest is handed in whole: gold, XP and items together, and only if its items fit in the bag that receives them. A quest that does not fit just waits.
+- Some quests point at a spot on the map (reach it), or make a dungeon appear for the party while the quest is taken.
+- What the party does, in order: rest when it has to, finish the dungeon it is in, go to the **destination** if one is set (a single place that beats everything), work on the switched-on quests (the closest objective first, by walking time), hunt in the **hunting area**, and otherwise hunt on its own.
+- The hunting area is up to 10 hexes that touch each other. With one hex the party stays and fights there; with several it walks a loop through them and may fight on each step.
+- Fights start on the way: rarely on roads, more in the wild and most when hunting (see `pnpm --filter @game/world balance:rates`).
+- When the party is defeated it is taken to the last city it visited, rests to full, and then goes back to its last goal. If the hunting area is too strong for it, it keeps dying: the player has to pick another one.
+- Multiplayer: the group shares the quests, destination and hunting area.
 
 ### Resting, defeat and survival
 
@@ -210,12 +214,13 @@ Watch it run for real: set `TIME_SCALE=60` in `.env` (dev only, one tick per sec
 API (needs the login cookie from `/auth/login`, except `/world`):
 - `GET /world` map, zones and sites
 - `POST /parties` create your party `{name, mode, members:[{name, race, cls}]}` (races human/elf/dwarf/orc, classes warrior/mage/priest/ranger, 2-6 members)
-- `GET /parties/me`, `GET /parties/:id` status, members, bag, orders
+- `GET /parties/me`, `GET /parties/:id` status, members, bag, quests, destination, hunting area
 - `GET /parties/:id/feed` events since you last watched (`?after=` to choose), `POST /parties/:id/feed/seen {upTo}`
 - `GET /parties/:id/replays`, `GET /replays/:id` stored fight logs (last 100 plus 20 pinned boss/defeat/epic fights)
-- `POST /parties/:id/orders {siteId}`, `DELETE /parties/:id/orders/:orderId`, `POST /parties/:id/orders/:orderId/move {dir}` send the party to a city or dungeon and order the queue
+- `PUT /parties/:id/destination {siteId}`, `DELETE /parties/:id/destination` send the party to a city or dungeon
+- `PUT /parties/:id/hunt {tiles}` (1-10 touching hexes), `DELETE /parties/:id/hunt` set or clear the hunting area
 - Management (every call answers with the fresh party): `POST /parties/:id/equip`, `/unequip`, `/items/:itemId/favorite`, `DELETE /items/:itemId`, `POST /members/:memberId/allocate`, `/auto-alloc`, `/reset-points`, `PUT /members/:memberId/ai`, `POST /members/:memberId/ai/reset`
-- Quests: `GET /parties/:id/quests` (all quests with status, objectives, progress and rewards), `POST /parties/:id/quests/:questId/accept`, `DELETE /parties/:id/quests/:questId`
+- Quests: `GET /parties/:id/quests` (all quests with status, objectives, progress and rewards), `POST /parties/:id/quests/:questId/accept` (in the giver city), `POST /parties/:id/quests/:questId/enabled {enabled}`, `POST /parties/:id/quests/handin` (in a city), `DELETE /parties/:id/quests/:questId`; `POST /parties/:id/pet/send` takes `questIds`
 - City (only while the party is in one): `GET /parties/:id/city`, `POST /parties/:id/city/sell`, `/city/buy`, `/city/teleport`, `POST /parties/:id/town/leave`
 - `GET /content/skills` skill definitions (public)
 
@@ -239,15 +244,14 @@ Open http://127.0.0.1:5173. Create an invite code first (see above), then **Crea
 
 What you get:
 - **Return slideshow:** whenever you come back, the fights and events since your last visit play one at a time (skip this / skip all). Long absences roll routine victories into summaries and keep the notable fights (bosses, defeats, rare loot, anyone falling). What you watched or skipped is remembered on the server, so it works across devices.
-- **Party screen:** the hex world map (pan and zoom, tap a place to send the party there), what the party is doing and when it finishes, members' health, the bag, orders and a list of stored replays to rewatch.
+- **Party screen:** the hex world map (pan and zoom, tap a place to send the party there, tap touching hexes to pick a hunting area), what the party is doing and when it finishes, members' health, the bag, the destination and hunting area, and a list of stored replays to rewatch.
 - **Manage party menu** (button on the party screen):
   - **Character:** attributes with where each point comes from (class, race, level, points you spent, gear), spend unspent points or let them auto-spend, equip and remove gear, see the member's skills.
   - **AI:** edit each member's combat rules (skill, target order, target and self conditions), reorder them, save, or reset to the class default. Rules are checked on the server.
   - **Party:** every member's stats and gear side by side.
   - **Bag:** the shared 40-slot bag, favorite stars, equip for any member, discard.
-  - **Quests:** active quests with progress bars, available quests (with rewards), quests that are not open yet and why, and the completed list. Taking a quest adds it to the order queue; the party then travels to the right place, hunts the target monster in a region where it lives, or clears the dungeon, and is paid when done (gold, xp, sometimes an item). Kills count for every active quest that wants them. Boss dungeons only open to a party that has taken their quest.
-  - **Orders:** the order queue with reordering, and add a destination from a list.
-  - **City:** only while the party stands in a city. A party you send to a city waits there for an hour (or until you give new orders) so you have time to sell, buy from the shop, teleport to cities you have visited (for gold) or send it on its way.
+  - **Quests:** the quests taken (on/off switch, progress, "done, paid when handed in"), a hand-in button in cities, and the board of the city the party is in, with quests that are not open yet and why. The party goes to the objective, hunts the target monster or clears the dungeon, and is paid at hand-in (gold, xp, sometimes an item). Kills count for every taken quest that wants them. Boss dungeons only open to a party that has taken their quest.
+  - **City:** only while the party stands in a city. A party you send to a city waits there for an hour (or until you give it a new goal) so you have time to sell, buy from the shop, teleport to cities you have visited (for gold) or send it on its way.
 - **Replay lab:** a developer tool that runs any seed of the sample fight, or loads a log made with `simulate --json`, without needing the API.
 
 Replay controls: play/pause, 1x/2x/4x, previous/next turn, scrub bar, End. Camera: drag to pan, mouse wheel or pinch or the +/- buttons to zoom (whole-number steps), Fit to see the whole arena. Tap a unit to see its HP and statuses.

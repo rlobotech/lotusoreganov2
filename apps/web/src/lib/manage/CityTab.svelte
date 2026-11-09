@@ -42,7 +42,7 @@
   {#if party.inTown}
     <div class="card">
       <div class="muted small">
-        The party is resting in town. It will set off when you give it orders, or after a while.
+        The party is resting in town. It will set off when you give it a destination or a hunting area, or after a while.
       </div>
       <button onclick={() => run(() => api.leaveTown(party.id))}>Send the party on its way</button>
     </div>
@@ -68,7 +68,7 @@
   </div>
 {:else}
   <div class="card muted">
-    Teleporting and resting orders are only open while the party is waiting in a city. Shopping is
+    Teleporting and resting are only open while the party is waiting in a city. Shopping is
     in the Trade tab and works anywhere close to a city.
   </div>
 {/if}

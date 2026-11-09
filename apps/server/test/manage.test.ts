@@ -422,35 +422,24 @@ describe('points and combat AI', () => {
   });
 });
 
-describe('destination, hunting area and quests on the list', () => {
-  it('a destination replaces the one before and is cancelled by its id; a quest can be switched off', async () => {
+describe('destination and quests', () => {
+  it('a destination replaces the one before and is cancelled; a quest can be switched off', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
-    await call(cookie, 'POST', `/parties/${id}/orders`, { siteId: 'goblin_warren' });
-    await call(cookie, 'POST', `/parties/${id}/orders`, { siteId: 'oakhaven' });
-    const listOf = async () =>
-      ((await call(cookie, 'GET', '/parties/me')).json().party.orders ?? []) as Array<{
-        id: string;
-        siteId?: string;
-      }>;
-    let orders = await listOf();
-    expect(orders.map((o) => o.siteId)).toEqual(['oakhaven']);
-    expect(orders[0]!.id).toBe('destination');
+    await call(cookie, 'PUT', `/parties/${id}/destination`, { siteId: 'goblin_warren' });
+    await call(cookie, 'PUT', `/parties/${id}/destination`, { siteId: 'oakhaven' });
+    const mine = async () => (await call(cookie, 'GET', '/parties/me')).json().party;
+    expect((await mine()).destination).toMatchObject({ siteId: 'oakhaven' });
     await call(cookie, 'POST', `/parties/${id}/quests/pest_control/accept`);
-    orders = await listOf();
-    expect(orders.map((o) => o.id)).toEqual(['destination', 'quest:pest_control']);
-    // Switching the quest off takes it off the list but keeps it taken.
+    expect((await mine()).quests.active[0]).toMatchObject({ id: 'pest_control', enabled: true });
+    // Switching the quest off keeps it taken.
     const off = await call(cookie, 'POST', `/parties/${id}/quests/pest_control/enabled`, {
       enabled: false,
     });
     expect(off.statusCode).toBe(200);
-    expect((await listOf()).length).toBe(1);
-    const me = (await call(cookie, 'GET', '/parties/me')).json().party;
-    expect(me.quests.active[0]).toMatchObject({ id: 'pest_control' });
-    expect((await call(cookie, 'DELETE', `/parties/${id}/orders/destination`)).statusCode).toBe(
-      200,
-    );
-    expect((await call(cookie, 'DELETE', `/parties/${id}/orders/nothing`)).statusCode).toBe(404);
+    expect((await mine()).quests.active[0]).toMatchObject({ id: 'pest_control', enabled: false });
+    expect((await call(cookie, 'DELETE', `/parties/${id}/destination`)).statusCode).toBe(200);
+    expect((await mine()).destination).toBeNull();
   });
 });
 
@@ -567,7 +556,7 @@ describe('city', () => {
       .rows[0].next_tick_at;
     expect(new Date(before).getTime()).toBeGreaterThan(Date.now() + 1800_000);
 
-    await call(cookie, 'POST', `/parties/${id}/orders`, { siteId: 'goblin_warren' });
+    await call(cookie, 'PUT', `/parties/${id}/destination`, { siteId: 'goblin_warren' });
     const after = (await pool.query('SELECT next_tick_at FROM parties WHERE id = $1', [id])).rows[0]
       .next_tick_at;
     expect(new Date(after).getTime()).toBeLessThanOrEqual(Date.now() + 1000);

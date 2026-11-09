@@ -89,7 +89,7 @@ describe('quest log', () => {
     expect(by('wolves_at_the_door').reward.item).toMatchObject({ rarity: 'uncommon' });
   });
 
-  it('accepting puts the quest in the summary and in the order list', async () => {
+  it('accepting puts the quest in the summary, switched on', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     const res = await call(cookie, 'POST', `/parties/${id}/quests/pest_control/accept`);
@@ -97,12 +97,7 @@ describe('quest log', () => {
     const party = res.json().party;
     expect(party.quests.active).toHaveLength(1);
     expect(party.quests.active[0]).toMatchObject({ id: 'pest_control', status: 'active' });
-    expect(party.orders[0]).toMatchObject({
-      kind: 'quest',
-      questId: 'pest_control',
-      label: 'Quest: Pest control',
-      targetSiteId: null,
-    });
+    expect(party.quests.active[0]).toMatchObject({ enabled: true, done: false });
 
     expect(
       (await call(cookie, 'POST', `/parties/${id}/quests/pest_control/accept`)).statusCode,
@@ -115,13 +110,12 @@ describe('quest log', () => {
     );
   });
 
-  it('abandoning removes the quest and its order', async () => {
+  it('abandoning removes the quest', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     await call(cookie, 'POST', `/parties/${id}/quests/pest_control/accept`);
     const res = await call(cookie, 'DELETE', `/parties/${id}/quests/pest_control`);
     expect(res.json().party.quests.active).toEqual([]);
-    expect(res.json().party.orders).toEqual([]);
     expect((await call(cookie, 'DELETE', `/parties/${id}/quests/pest_control`)).statusCode).toBe(
       404,
     );
@@ -138,7 +132,7 @@ describe('quest log', () => {
     expect((await call(owner, 'GET', `/parties/${id}/quests`)).statusCode).toBe(200);
   });
 
-  it('shows quest orders pointing at a place, for the map', async () => {
+  it('tells the map where a quest objective is', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     await patch(id, (s) => {
@@ -147,19 +141,24 @@ describe('quest log', () => {
     });
     const res = await call(cookie, 'POST', `/parties/${id}/quests/clear_the_warren/accept`);
     expect(res.statusCode).toBe(200);
-    expect(res.json().party.orders[0].targetSiteId).toBe('goblin_warren');
+    expect(res.json().party.quests.active[0].objectives[0]).toMatchObject({
+      siteId: 'goblin_warren',
+      hex: expect.any(Object),
+    });
   });
 });
 
 describe('boss dungeons', () => {
-  it('are public with the quest they need, and refuse a plain order without it', async () => {
+  it('are public with the quest they need, and refuse a destination without it', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     const world = (await app.inject({ method: 'GET', url: '/world' })).json();
     const keep = world.sites.find((s: { id: string }) => s.id === 'goblin_keep');
     expect(keep.requiresQuest).toEqual({ id: 'goblin_king', name: 'The Goblin King' });
 
-    const refused = await call(cookie, 'POST', `/parties/${id}/orders`, { siteId: 'goblin_keep' });
+    const refused = await call(cookie, 'PUT', `/parties/${id}/destination`, {
+      siteId: 'goblin_keep',
+    });
     expect(refused.statusCode).toBe(409);
     expect(refused.json().error).toBe('quest_required');
 
@@ -171,8 +170,9 @@ describe('boss dungeons', () => {
       (await call(cookie, 'POST', `/parties/${id}/quests/goblin_king/accept`)).statusCode,
     ).toBe(200);
     expect(
-      (await call(cookie, 'POST', `/parties/${id}/orders`, { siteId: 'goblin_keep' })).statusCode,
-    ).toBe(201);
+      (await call(cookie, 'PUT', `/parties/${id}/destination`, { siteId: 'goblin_keep' }))
+        .statusCode,
+    ).toBe(200);
   });
 });
 

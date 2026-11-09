@@ -132,3 +132,11 @@ Unchanged in the rules and kept in the new flow: a defeated party is teleported 
 - Trade tab (carrier mode): the board of the pet's city as checkboxes, a note when it will hand in done quests, and the send request carries `questIds`.
 - Feed and away summary: texts for `quest_done`, `quest_waiting`, `quest_taken`, `quest_missed` and pet hand-ins; the overview page lists quests finished (waiting to be handed in) and quests with no room for the reward.
 - Not checked in the running app. The old server `/orders` routes and `orders` summary field are no longer used by the web; they go in phase 6 with their tests.
+
+## Phase 6 notes (cleanup, done)
+
+- Removed the old order API: `POST/DELETE /orders`, `/orders/:id/move`, the `orders` field of the party summary, `OrderInfo`, `orderInfo()`, `addOrderSchema` and `questTargetSite`. The server tests that used them now use `PUT/DELETE /destination` and `PUT/DELETE /hunt`.
+- README: the "Orders and quests" section is now "Quests, destination and hunting area"; the API list and the screen descriptions follow the new routes and tabs.
+- Unused imports (lint) cleaned up in the files touched.
+- The feed event `order_failed` keeps its name so stored feeds still read; it now means "could not follow the destination".
+- Still open: the huge-boss stat multiplier question; nothing in this rebuild has been played in the running app.

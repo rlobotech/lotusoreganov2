@@ -11,11 +11,9 @@ import {
 import { CameraController } from './cameraController.ts';
 import {
   arenaBounds,
-  depth,
   gridToScreen,
   TILE_H,
   TILE_W,
-  UNIT_H,
   type Bounds,
   type Vec,
 } from './iso.ts';

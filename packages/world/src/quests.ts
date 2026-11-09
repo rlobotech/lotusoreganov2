@@ -163,15 +163,6 @@ export function questAvailability(
   return { status: 'available' };
 }
 
-/** The place an active quest is currently sending the party to, if its objective is a place. */
-export function questTargetSite(world: WorldDef, p: PartyState, questId: string): string | null {
-  const def = world.quests[questId];
-  const prog = activeQuest(p, questId);
-  if (!def || !prog) return null;
-  const o = def.objectives[currentObjectiveIndex(def, prog)];
-  return o && (o.type === 'visit' || o.type === 'clear') ? o.siteId : null;
-}
-
 /** Is the party already standing on this site (used to finish a visit right away)? */
 export function standingAt(world: WorldDef, p: PartyState, siteId: string): boolean {
   return siteAt(world, p.pos)?.id === siteId;

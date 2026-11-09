@@ -296,8 +296,8 @@ describe('ownership', () => {
       expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
     }
     const order = await app.inject({
-      method: 'POST',
-      url: `/parties/${party.id}/orders`,
+      method: 'PUT',
+      url: `/parties/${party.id}/destination`,
       headers: { cookie: intruder },
       payload: { siteId: 'goblin_warren' },
     });
@@ -305,61 +305,34 @@ describe('ownership', () => {
   });
 });
 
-describe('orders', () => {
-  it('queues, rejects bad and duplicate orders, and removes them', async () => {
+describe('destination', () => {
+  it('is set, replaced, rejected when bad, and cleared', async () => {
     const cookie = await signUp();
     const { party } = (await createPartyFor(cookie)).json();
-    const url = `/parties/${party.id}/orders`;
+    const url = `/parties/${party.id}/destination`;
+    const put = (payload: object) =>
+      app.inject({ method: 'PUT', url, headers: { cookie }, payload });
 
-    const ok = await app.inject({
-      method: 'POST',
-      url,
-      headers: { cookie },
-      payload: { siteId: 'goblin_warren' },
-    });
-    expect(ok.statusCode).toBe(201);
-    expect(ok.json().orders).toHaveLength(1);
-    expect(
-      (
-        await app.inject({
-          method: 'POST',
-          url,
-          headers: { cookie },
-          payload: { siteId: 'goblin_warren' },
-        })
-      ).statusCode,
-    ).toBe(409);
-    expect(
-      (
-        await app.inject({
-          method: 'POST',
-          url,
-          headers: { cookie },
-          payload: { siteId: 'nowhere' },
-        })
-      ).statusCode,
-    ).toBe(404);
-    expect(
-      (await app.inject({ method: 'POST', url, headers: { cookie }, payload: {} })).statusCode,
-    ).toBe(400);
+    const ok = await put({ siteId: 'goblin_warren' });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().party.destination).toMatchObject({ siteId: 'goblin_warren' });
+    // A new destination replaces the old one.
+    expect((await put({ siteId: 'oakhaven' })).json().party.destination.siteId).toBe('oakhaven');
+    expect((await put({ siteId: 'nowhere' })).statusCode).toBe(404);
+    expect((await put({})).statusCode).toBe(400);
 
     const me = await app.inject({ method: 'GET', url: '/parties/me', headers: { cookie } });
-    expect(me.json().party.orders).toHaveLength(1);
-
-    const id = ok.json().orders[0].id;
-    expect(
-      (await app.inject({ method: 'DELETE', url: `${url}/nope`, headers: { cookie } })).statusCode,
-    ).toBe(404);
-    const del = await app.inject({ method: 'DELETE', url: `${url}/${id}`, headers: { cookie } });
-    expect(del.json().orders).toEqual([]);
+    expect(me.json().party.destination).toMatchObject({ siteId: 'oakhaven' });
+    const del = await app.inject({ method: 'DELETE', url, headers: { cookie } });
+    expect(del.json().party.destination).toBeNull();
   });
 
   it('the worker follows a queued order and enters the dungeon', async () => {
     const cookie = await signUp();
     const { party } = (await createPartyFor(cookie)).json();
     await app.inject({
-      method: 'POST',
-      url: `/parties/${party.id}/orders`,
+      method: 'PUT',
+      url: `/parties/${party.id}/destination`,
       headers: { cookie },
       payload: { siteId: 'goblin_warren' },
     });
@@ -375,15 +348,15 @@ describe('orders', () => {
     const { party } = (await createPartyFor(cookie)).json();
     const post = () =>
       app.inject({
-        method: 'POST',
-        url: `/parties/${party.id}/orders`,
+        method: 'PUT',
+        url: `/parties/${party.id}/destination`,
         headers: { cookie },
         payload: { siteId: 'goblin_warren' },
       });
     const [, res] = await Promise.all([processDueParties(worker(1)), post()]);
-    expect([201, 409]).toContain(res.statusCode);
+    expect([200, 409]).toContain(res.statusCode);
     const me = await app.inject({ method: 'GET', url: '/parties/me', headers: { cookie } });
-    const hasOrder = me.json().party.orders.length === 1 || me.json().party.dungeon !== null;
+    const hasOrder = me.json().party.destination !== null || me.json().party.dungeon !== null;
     expect(hasOrder || me.json().party.cleared.includes('goblin_warren')).toBe(true);
   });
 });
@@ -504,14 +477,14 @@ describe('hunting on any hex', () => {
     expect(route.travelMs).toBeGreaterThan(0);
     expect((await get(water!)).json()).toEqual({ accessible: false, path: [], travelMs: 0 });
 
-    const url = `/parties/${party.id}/orders`;
-    const post = (payload: object) =>
-      app.inject({ method: 'POST', url, headers: { cookie }, payload });
-    const ok = await post(target!);
-    expect(ok.statusCode).toBe(201);
-    expect(ok.json().orders[0]).toMatchObject({ kind: 'hunt', hex: target });
+    const url = `/parties/${party.id}/hunt`;
+    const put = (tiles: object[]) =>
+      app.inject({ method: 'PUT', url, headers: { cookie }, payload: { tiles } });
+    const ok = await put([target!]);
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().party.hunt.tiles).toEqual([target]);
     // A new area replaces the old one, so the same hex again is accepted; the sea is refused.
-    expect((await post(target!)).statusCode).toBe(201);
-    expect((await post(water!)).statusCode).toBe(409);
+    expect((await put([target!])).statusCode).toBe(200);
+    expect((await put([water!])).statusCode).toBe(409);
   });
 });
