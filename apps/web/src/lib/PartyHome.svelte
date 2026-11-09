@@ -142,23 +142,44 @@
       {#if error}<p class="bad">{error}</p>{/if}
 
       <div class="card">
-        <div class="label">Orders</div>
-        {#each party.orders as o, i}
+        <div class="label">Doing</div>
+        {#if party.destination}
           <div class="row">
-            <span>{i + 1}. {o.label}</span>
+            <span>Going to {party.destination.name}</span>
             <button
               class="small-btn"
-              onclick={() => act(() => api.removeOrder(party.id, o.id))}
-              aria-label="Cancel order"
+              onclick={() => act(() => api.clearDestination(party.id))}
+              aria-label="Cancel destination"
             >
               &times;
             </button>
           </div>
-        {:else}
-          <div class="muted small">
-            None. The party hunts on its own. Tap a hex on the map to send it somewhere.
+        {/if}
+        {#if party.hunt}
+          <div class="row">
+            <span>
+              Hunting {party.hunt.tiles.length === 1 ? 'on one hex' : `on ${party.hunt.tiles.length} hexes`}
+            </span>
+            <button
+              class="small-btn"
+              onclick={() => act(() => api.clearHunt(party.id))}
+              aria-label="Stop hunting"
+            >
+              &times;
+            </button>
           </div>
-        {/each}
+          {#if party.defeatsHere >= 2}
+            <div class="bad small">
+              Defeated {party.defeatsHere} times here. This area may be too strong: pick another.
+            </div>
+          {/if}
+        {/if}
+        {#if !party.destination && !party.hunt}
+          <div class="muted small">
+            Working on its quests, or hunting on its own. Tap the map to send it somewhere or to pick
+            a hunting area.
+          </div>
+        {/if}
       </div>
 
       <div class="card">

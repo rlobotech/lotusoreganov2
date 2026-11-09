@@ -7,7 +7,7 @@
   import CityTab from './CityTab.svelte';
   import TradeTab from './TradeTab.svelte';
   import InventoryTab from './InventoryTab.svelte';
-  import QuestsOrdersTab from './QuestsOrdersTab.svelte';
+  import QuestsTab from './QuestsTab.svelte';
   import SpellbookTab from './SpellbookTab.svelte';
 
   type Tab =
@@ -78,7 +78,7 @@
     {:else if tab === 'spellbook'}
       <SpellbookTab bind:memberId />
     {:else if tab === 'quests'}
-      <QuestsOrdersTab />
+      <QuestsTab />
     {:else if tab === 'ai'}
       <AiTab bind:memberId />
     {:else if tab === 'caravan'}

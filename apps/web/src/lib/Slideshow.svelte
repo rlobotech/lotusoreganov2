@@ -122,6 +122,17 @@
                     none
                   {/if}
                 </dd>
+                {#if page.finished.length > 0}
+                  <dt>Quests finished</dt>
+                  <dd>
+                    {page.finished.join(', ')}
+                    <span class="muted">· waiting to be handed in at a city</span>
+                  </dd>
+                {/if}
+                {#if page.waiting.length > 0}
+                  <dt>No room for the reward</dt>
+                  <dd>{page.waiting.join(', ')}</dd>
+                {/if}
               </dl>
               {#if page.bagFull}
                 <p class="warn">Bag is full</p>

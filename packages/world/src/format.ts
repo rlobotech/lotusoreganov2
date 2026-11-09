@@ -66,7 +66,18 @@ export function formatFeedEvent(e: FeedEvent): string {
         : '';
       return `DEFEATED. Back at ${p.city}, lost ${p.goldLost} gold${lost}.`;
     }
+    case 'quest_done':
+      return `Quest finished: ${p.name}. It is paid when handed in at a city.`;
+    case 'quest_waiting':
+      return `Quest "${p.name}" is done but its reward does not fit in the bag yet.`;
+    case 'quest_taken':
+      return `New quest: ${p.name}.`;
+    case 'quest_missed':
+      return `The quest "${p.name}" could not be taken any more.`;
     case 'quest_completed': {
+      if (Array.isArray(p.items) && p.items.length > 0) {
+        return `Quest handed in by the pet: ${p.name}! +${p.gold} gold, +${p.xp} xp, ${(p.items as string[]).join(', ')}.`;
+      }
       const item = p.item ? `, ${p.item}${p.waiting ? ' (waiting for bag space)' : ''}` : '';
       const acc = p.caravan ? `, ${p.caravan}` : '';
       return `Quest complete: ${p.name}! +${p.gold} gold, +${p.xp} xp${item}${acc}.`;

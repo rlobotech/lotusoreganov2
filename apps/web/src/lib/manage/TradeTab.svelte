@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CityInfo, ItemInfo, PetShopInfo, ShopEntry } from '@game/shared';
+  import type { CityInfo, ItemInfo, PetShopInfo, QuestInfo, ShopEntry } from '@game/shared';
   import { api, ApiError } from '../api.ts';
   import { caravanEffect } from '../caravanText.ts';
   import ItemIcon from '../inventory/ItemIcon.svelte';
@@ -15,6 +15,11 @@
 
   let city = $state.raw<CityInfo | null>(null);
   let petShop = $state.raw<PetShopInfo | null>(null);
+  /** Quests of the pet's city the player wants it to bring back. */
+  let questBoard = $state.raw<QuestInfo[]>([]);
+  let questPick = $state<Record<string, boolean>>({});
+  const pickedQuests = $derived(questBoard.filter((q) => questPick[q.id]));
+  const doneQuests = $derived(party.quests.active.filter((q) => q.done));
   let error = $state('');
   let offered = $state<Record<string, boolean>>({});
   let wanted = $state<Record<string, number>>({});
@@ -30,6 +35,8 @@
         petShop = null;
       } else if (pet.equipped) {
         petShop = await api.petShop(party.id);
+        const all = (await api.quests(party.id)).quests;
+        questBoard = all.filter((q) => q.giver === petShop!.city.id && q.status === 'available');
         city = null;
       } else {
         city = null;
@@ -86,7 +93,8 @@
     !near &&
       pet.equipped &&
       !pet.trip &&
-      (chosen.length > 0 || cart.length > 0) &&
+      (chosen.length > 0 || cart.length > 0 || pickedQuests.length > 0 || doneQuests.length > 0) &&
+      party.quests.active.length + pickedQuests.length <= 5 &&
       chosen.length <= pet.capacity &&
       cart.length <= room &&
       affordable,
@@ -139,6 +147,7 @@
         party.id,
         chosen.map((i) => i.id),
         cart.map((s) => s.id),
+        pickedQuests.map((q) => q.id),
       ),
     );
 
@@ -270,6 +279,29 @@
         </div>
       </section>
     </div>
+
+    {#if !near && pet.equipped}
+      <section class="card" aria-label="Quests">
+        <div class="label">Quests for the carrier</div>
+        {#if doneQuests.length > 0}
+          <div class="small good">
+            It hands in {doneQuests.length} finished {doneQuests.length === 1 ? 'quest' : 'quests'} at the
+            city (if the items fit in its bag). The rewards arrive when it is back.
+          </div>
+        {/if}
+        {#each questBoard as q (q.id)}
+          <label class="small check">
+            <input type="checkbox" bind:checked={questPick[q.id]} />
+            <span>{q.name} <span class="muted">· level {q.minLevel}+</span></span>
+          </label>
+        {:else}
+          <div class="muted small">No new quests on the board of {cityName ?? 'that city'}.</div>
+        {/each}
+        {#if pickedQuests.length > 0}
+          <div class="muted small">They start when the carrier is back.</div>
+        {/if}
+      </section>
+    {/if}
 
     <div class="bar2">
       <span class="muted small">

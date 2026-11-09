@@ -16,6 +16,9 @@ export interface AwayOverview {
   lost: number;
   draws: number;
   quests: string[];
+  /** Quests whose objectives got done, and quests that could not be handed in for lack of room. */
+  finished: string[];
+  waiting: string[];
   bagFull: boolean;
 }
 
@@ -52,6 +55,8 @@ export function buildAwaySummary(entries: FeedEntry[]): SummaryPage[] {
     lost: 0,
     draws: 0,
     quests: [],
+    finished: [],
+    waiting: [],
     bagFull: false,
   };
   const classes = new Map<string, Map<string, { gained: number; level: number | null }>>();
@@ -77,6 +82,12 @@ export function buildAwaySummary(entries: FeedEntry[]): SummaryPage[] {
       case 'quest_completed':
         o.xp += num(p.xp);
         if (typeof p.name === 'string') o.quests.push(p.name);
+        break;
+      case 'quest_done':
+        if (typeof p.name === 'string') o.finished.push(p.name);
+        break;
+      case 'quest_waiting':
+        if (typeof p.name === 'string' && !o.waiting.includes(p.name)) o.waiting.push(p.name);
         break;
       case 'dungeon_cleared':
         o.xp += num(p.xp);
@@ -106,7 +117,8 @@ export function buildAwaySummary(entries: FeedEntry[]): SummaryPage[] {
   }
 
   const pages: SummaryPage[] = [];
-  if (o.won + o.lost + o.draws + o.levels + o.quests.length > 0 || o.bagFull) pages.push(o);
+  if (o.won + o.lost + o.draws + o.levels + o.quests.length + o.finished.length + o.waiting.length > 0 ||
+    o.bagFull) pages.push(o);
   if (classes.size > 0) {
     pages.push({
       kind: 'classes',

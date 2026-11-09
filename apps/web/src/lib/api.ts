@@ -5,7 +5,6 @@ import type {
   CityInfo,
   FeedPage,
   LoginInput,
-  OrderInfo,
   PathInfo,
   PetShopInfo,
   PartySummary,
@@ -102,8 +101,12 @@ export const api = {
   unequipCaravan: (partyId: string, kind: CaravanKindName) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/caravan/unequip`, { kind }),
   petShop: (partyId: string) => request<PetShopInfo>('GET', `/parties/${partyId}/pet/shop`),
-  sendPet: (partyId: string, itemIds: string[], stockIds: string[]) =>
-    request<{ party: PartySummary }>('POST', `/parties/${partyId}/pet/send`, { itemIds, stockIds }),
+  sendPet: (partyId: string, itemIds: string[], stockIds: string[], questIds: string[] = []) =>
+    request<{ party: PartySummary }>('POST', `/parties/${partyId}/pet/send`, {
+      itemIds,
+      stockIds,
+      questIds,
+    }),
   carrySkill: (partyId: string, memberId: string, skillId: string) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/skills/carry`, {
       memberId,
@@ -159,8 +162,6 @@ export const api = {
     }),
   resetAi: (partyId: string, memberId: string) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/members/${memberId}/ai/reset`),
-  moveOrder: (partyId: string, orderId: string, dir: -1 | 1) =>
-    request<{ party: PartySummary }>('POST', `/parties/${partyId}/orders/${orderId}/move`, { dir }),
 
   city: (partyId: string) => request<CityInfo>('GET', `/parties/${partyId}/city`),
   sell: (partyId: string, itemIds: string[]) =>
@@ -177,12 +178,20 @@ export const api = {
   leaveTown: (partyId: string) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/town/leave`),
 
-  addOrder: (partyId: string, siteId: string) =>
-    request<{ orders: OrderInfo[] }>('POST', `/parties/${partyId}/orders`, { siteId }),
-  addHuntOrder: (partyId: string, hex: { col: number; row: number }) =>
-    request<{ orders: OrderInfo[] }>('POST', `/parties/${partyId}/orders`, hex),
+  setDestination: (partyId: string, siteId: string) =>
+    request<{ party: PartySummary }>('PUT', `/parties/${partyId}/destination`, { siteId }),
+  clearDestination: (partyId: string) =>
+    request<{ party: PartySummary }>('DELETE', `/parties/${partyId}/destination`),
+  setHunt: (partyId: string, tiles: Array<{ col: number; row: number }>) =>
+    request<{ party: PartySummary }>('PUT', `/parties/${partyId}/hunt`, { tiles }),
+  clearHunt: (partyId: string) =>
+    request<{ party: PartySummary }>('DELETE', `/parties/${partyId}/hunt`),
+  setQuestEnabled: (partyId: string, questId: string, enabled: boolean) =>
+    request<{ party: PartySummary }>('POST', `/parties/${partyId}/quests/${questId}/enabled`, {
+      enabled,
+    }),
+  handInQuests: (partyId: string) =>
+    request<{ party: PartySummary }>('POST', `/parties/${partyId}/quests/handin`),
   path: (partyId: string, hex: { col: number; row: number }) =>
     request<PathInfo>('GET', `/parties/${partyId}/path?col=${hex.col}&row=${hex.row}`),
-  removeOrder: (partyId: string, orderId: string) =>
-    request<{ orders: OrderInfo[] }>('DELETE', `/parties/${partyId}/orders/${orderId}`),
 };

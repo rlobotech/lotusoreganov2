@@ -100,7 +100,8 @@ export class MapScene {
   private info: WorldInfo | null = null;
   private party: PartySummary | null = null;
   private bounds: Bounds = { minX: 0, minY: 0, maxX: 1, maxY: 1 };
-  private selected: { col: number; row: number } | null = null;
+  /** The hexes picked on the map (one for a place or a route, up to ten for a hunting area). */
+  private selection: Array<{ col: number; row: number }> = [];
   /** The route the party would walk to the selected hex (from the party, excluded). */
   private route: Array<{ col: number; row: number }> = [];
   /** Show the whole continent instead of the part around the party. */
@@ -177,7 +178,11 @@ export class MapScene {
   }
 
   setSelected(hex: { col: number; row: number } | null) {
-    this.selected = hex;
+    this.selection = hex ? [hex] : [];
+  }
+
+  setSelection(hexes: Array<{ col: number; row: number }>) {
+    this.selection = hexes;
   }
 
   setRoute(path: Array<{ col: number; row: number }>) {
@@ -401,9 +406,13 @@ export class MapScene {
     const m = this.marks;
     m.clear();
     const ordered = new Map<string, number>();
-    (this.party?.orders ?? []).forEach((o, i) => {
-      if (o.targetSiteId && !ordered.has(o.targetSiteId)) ordered.set(o.targetSiteId, i + 1);
-    });
+    if (this.party?.destination) ordered.set(this.party.destination.siteId, 1);
+    // Places that taken quests are about.
+    const questTargets = new Set<string>();
+    for (const q of this.party?.quests.active ?? []) {
+      if (q.enabled === false || q.done) continue;
+      for (const o of q.objectives) if (o.siteId && !o.done) questTargets.add(o.siteId);
+    }
 
     // The way the party would walk to the selected hex.
     const from = this.party ? hexCenter(this.party.pos.col, this.party.pos.row) : null;
@@ -420,22 +429,32 @@ export class MapScene {
       );
       m.circle(end.x, end.y, 3.5).fill(0xf2d04a);
     }
-    // Hexes the party was ordered to hunt on.
-    for (const o of this.party?.orders ?? []) {
-      if (o.kind !== 'hunt' || !o.hex) continue;
-      const c = hexCenter(o.hex.col, o.hex.row);
-      m.poly(hexPoints(c.x, c.y, S - 2)).stroke({
-        width: 1.5,
-        color: 0xf2d04a,
-        alpha: 0.5 + 0.5 * Math.sin(this.time / 250),
-      });
+    // The hunting area, and the loop the party walks in it.
+    const hunt = this.party?.hunt;
+    if (hunt) {
+      for (const h of hunt.tiles) {
+        const c = hexCenter(h.col, h.row);
+        m.poly(hexPoints(c.x, c.y, S - 2))
+          .fill({ color: 0xf2d04a, alpha: 0.12 })
+          .stroke({ width: 1.5, color: 0xf2d04a, alpha: 0.5 + 0.5 * Math.sin(this.time / 250) });
+      }
+      if (hunt.loop.length > 1) {
+        const first = hexCenter(hunt.loop[0]!.col, hunt.loop[0]!.row);
+        m.moveTo(first.x, first.y);
+        for (const h of hunt.loop.slice(1)) {
+          const c = hexCenter(h.col, h.row);
+          m.lineTo(c.x, c.y);
+        }
+        m.lineTo(first.x, first.y);
+        m.stroke({ width: 1.5, color: 0xf2d04a, alpha: 0.35 });
+      }
     }
-    if (this.selected) {
-      const c = hexCenter(this.selected.col, this.selected.row);
+    for (const h of this.selection) {
+      const c = hexCenter(h.col, h.row);
       m.poly(hexPoints(c.x, c.y, S - 1)).stroke({ width: 2, color: 0xffffff });
     }
 
-    for (const s of info.sites) {
+    for (const s of [...info.sites, ...(this.party?.questSites ?? [])]) {
       const c = hexCenter(s.col, s.row);
       const color = SITE_COLORS[s.kind];
       if (s.kind === 'city') {
@@ -470,7 +489,7 @@ export class MapScene {
         m.circle(c.x + 3.5, c.y - 4, 2).fill(color);
         m.rect(c.x - 3, c.y + 2, 6, 2).fill(color);
       }
-      if (ordered.has(s.id)) {
+      if (ordered.has(s.id) || questTargets.has(s.id)) {
         m.circle(c.x, c.y, 14).stroke({
           width: 1.5,
           color: 0xf2d04a,
@@ -483,6 +502,20 @@ export class MapScene {
       // Places in a region that is still closed are shown dimmed, like the fog over them.
       const closed = this.zoneLocked(info.zoneOf[s.row * info.width + s.col]!);
       this.label(`s-${s.id}`, n ? `${n}. ${s.name}` : s.name, below, used, closed ? 0.45 : 1, true);
+    }
+
+    // Points that quests ask the party to reach.
+    for (const q of this.party?.quests.active ?? []) {
+      if (q.enabled === false || q.done) continue;
+      for (const o of q.objectives) {
+        if (o.done || !o.hex || o.siteId) continue;
+        const c = hexCenter(o.hex.col, o.hex.row);
+        m.poly([c.x, c.y - 9, c.x + 6, c.y - 3, c.x, c.y + 3, c.x - 6, c.y - 3])
+          .fill(0xf2d04a)
+          .stroke({ width: 1, color: 0x2a2010 });
+        const pos = this.camera.toScreen({ x: c.x, y: c.y + 8 });
+        this.label(`q-${q.id}`, q.name, pos, used, 1, true);
+      }
     }
 
     // The name of every region (with its levels), written over the middle of its land.

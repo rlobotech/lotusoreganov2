@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PartySummary, PathInfo, WorldInfo } from '@game/shared';
+  import { hexDistance } from '@game/world';
   import { onMount } from 'svelte';
   import { MapScene } from '../viewer/mapScene.ts';
   import { api, ApiError } from './api.ts';
@@ -17,7 +18,55 @@
   let scene = $state.raw<MapScene | null>(null);
   let zoom = $state(1);
   let whole = $state(false);
-  let hex = $state<Hex | null>(null);
+  /** The hexes picked: one (a place, or a hex to hunt on) or up to ten touching ones for a hunting area. */
+  let picked = $state<Hex[]>([]);
+  const hex = $derived(picked.length === 1 ? picked[0]! : null);
+  const MAX_AREA = 10;
+  const same = (a: Hex, b: Hex) => a.col === b.col && a.row === b.row;
+  const siteAt = (h: Hex) =>
+    [...world.sites, ...(party?.questSites ?? [])].find((x) => x.col === h.col && x.row === h.row) ??
+    null;
+  /** Whether every picked hex still touches the others. */
+  function connected(hexes: Hex[]): boolean {
+    if (hexes.length <= 1) return true;
+    const seen = new Set([0]);
+    const stack = [0];
+    while (stack.length > 0) {
+      const i = stack.pop()!;
+      hexes.forEach((h, j) => {
+        if (!seen.has(j) && hexDistance(hexes[i]!, h) === 1) {
+          seen.add(j);
+          stack.push(j);
+        }
+      });
+    }
+    return seen.size === hexes.length;
+  }
+  function tap(h: Hex) {
+    error = '';
+    if (picked.some((p) => same(p, h))) {
+      const rest = picked.filter((p) => !same(p, h));
+      if (!connected(rest)) {
+        error = 'Remove a hex at the edge of the area first.';
+        return;
+      }
+      picked = rest;
+      return;
+    }
+    if (siteAt(h) || picked.length === 0 || siteAt(picked[0]!)) {
+      picked = [h];
+      return;
+    }
+    if (!picked.some((p) => hexDistance(p, h) === 1)) {
+      picked = [h]; // not touching the area: start a new one
+      return;
+    }
+    if (picked.length >= MAX_AREA) {
+      error = `At most ${MAX_AREA} hexes.`;
+      return;
+    }
+    picked = [...picked, h];
+  }
   /** The route answered for the hex it was asked for (so a stale answer is never shown for another hex). */
   let answer = $state<{ key: string; info: PathInfo } | null>(null);
   const route = $derived(hex && answer?.key === `${hex.col},${hex.row}` ? answer.info : null);
@@ -27,10 +76,7 @@
     let alive = true;
     MapScene.create(host, {
       // Tapping the hex that is already open closes the popup.
-      onTap: (h) => {
-        error = '';
-        hex = hex && hex.col === h.col && hex.row === h.row ? null : h;
-      },
+      onTap: (h) => tap(h),
       onZoom: (z) => (zoom = z),
     }).then((s) => {
       if (!alive) return s.destroy();
@@ -52,6 +98,9 @@
   $effect(() => {
     scene?.setWhole(whole);
   });
+  $effect(() => {
+    scene?.setSelection(picked);
+  });
 
   // The route to the selected hex, asked again when the party moves or a region opens.
   $effect(() => {
@@ -59,7 +108,6 @@
     void party?.pos.col;
     void party?.pos.row;
     void party?.cleared.length;
-    scene?.setSelected(target);
     if (!target || !party) {
       answer = null;
       scene?.setRoute([]);
@@ -84,8 +132,18 @@
   });
 
   const index = $derived(hex ? hex.row * world.width + hex.col : -1);
-  const site = $derived(
-    hex ? (world.sites.find((s) => s.col === hex!.col && s.row === hex!.row) ?? null) : null,
+  const site = $derived(hex ? siteAt(hex) : null);
+  /** The regions the picked hexes lie in, as a level range. */
+  const areaZones = $derived(
+    [...new Set(picked.map((h) => world.zoneOf[h.row * world.width + h.col]))]
+      .map((id) => world.zones.find((z) => z.id === id))
+      .filter((z): z is NonNullable<typeof z> => !!z),
+  );
+  const areaLocked = $derived(
+    areaZones.some((z) => !!z.unlockedBy && !(party?.cleared ?? []).includes(z.unlockedBy)),
+  );
+  const hunting = $derived(
+    !!party?.hunt && picked.length > 0 && picked.every((h) => party!.hunt!.tiles.some((t) => same(t, h))),
   );
   const zone = $derived(
     index >= 0 ? (world.zones.find((z) => z.id === world.zoneOf[index]) ?? null) : null,
@@ -93,14 +151,7 @@
   const terrain = $derived(index >= 0 ? (world.terrain[index] ?? '').replace('_', ' ') : '');
   const locked = $derived(!!zone?.unlockedBy && !(party?.cleared ?? []).includes(zone.unlockedBy));
   const here = $derived(!!hex && party?.pos.col === hex.col && party.pos.row === hex.row);
-  const ordered = $derived(
-    !!hex &&
-      !!party?.orders.some((o) =>
-        site
-          ? o.targetSiteId === site.id
-          : o.kind === 'hunt' && o.hex?.col === hex!.col && o.hex?.row === hex!.row,
-      ),
-  );
+  const ordered = $derived(!!site && party?.destination?.siteId === site.id);
   const gate = $derived(site?.requiresQuest ?? null);
   const questActive = $derived(gate ? !!party?.quests.active.some((q) => q.id === gate.id) : false);
   const cleared = $derived(site ? !!party?.cleared.includes(site.id) : false);
@@ -126,11 +177,44 @@
   }
 
   async function go() {
-    if (!party || !hex) return;
+    if (!party || !site) return;
     error = '';
     try {
-      if (site) await api.addOrder(party.id, site.id);
-      else await api.addHuntOrder(party.id, hex);
+      await api.setDestination(party.id, site.id);
+      await refreshParty();
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Something went wrong.';
+    }
+  }
+
+  async function hunt() {
+    if (!party || picked.length === 0) return;
+    error = '';
+    try {
+      await api.setHunt(party.id, picked);
+      await refreshParty();
+      picked = [];
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Something went wrong.';
+    }
+  }
+
+  async function stopHunting() {
+    if (!party) return;
+    error = '';
+    try {
+      await api.clearHunt(party.id);
+      await refreshParty();
+    } catch (err) {
+      error = err instanceof ApiError ? err.message : 'Something went wrong.';
+    }
+  }
+
+  async function cancelDestination() {
+    if (!party) return;
+    error = '';
+    try {
+      await api.clearDestination(party.id);
       await refreshParty();
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Something went wrong.';
@@ -155,14 +239,41 @@
     >
   </div>
 
-  {#if hex && zone}
+  {#if picked.length > 1}
+    <div class="popup" role="dialog" aria-label="Hunting area">
+      <div class="head">
+        <div>
+          <div class="kind">Hunting area</div>
+          <h3>{picked.length} hexes</h3>
+        </div>
+        <button class="close" aria-label="Close" onclick={() => (picked = [])}>&times;</button>
+      </div>
+      <div class="muted">
+        {areaZones.map((z) => z.name).join(', ')} · level
+        {Math.min(...areaZones.map((z) => z.minLevel))}-{Math.max(...areaZones.map((z) => z.maxLevel))}
+      </div>
+      <div class="muted small">
+        The party walks a loop through the hexes and fights on the way. Tap a hex to add or remove
+        it (up to {MAX_AREA}, touching each other).
+      </div>
+      {#if areaLocked}
+        <div class="bad">Not accessible: a region here is closed until its guardian falls.</div>
+      {:else if hunting}
+        <div class="muted">The party is hunting here.</div>
+        <button onclick={stopHunting}>Stop hunting</button>
+      {:else if party?.status === 'active'}
+        <button class="primary" onclick={hunt}>Hunt</button>
+      {/if}
+      {#if error}<div class="bad">{error}</div>{/if}
+    </div>
+  {:else if hex && zone}
     <div class="popup" role="dialog" aria-label="Area">
       <div class="head">
         <div>
           <div class="kind">{kind}</div>
           <h3>{title}</h3>
         </div>
-        <button class="close" aria-label="Close" onclick={() => (hex = null)}>&times;</button>
+        <button class="close" aria-label="Close" onclick={() => (picked = [])}>&times;</button>
       </div>
       <div class="muted">{zone.name} · level {zone.minLevel}-{zone.maxLevel}</div>
       {#if site?.dungeon}
@@ -188,10 +299,18 @@
         {:else if gate && questActive && !cleared}
           <div class="muted">The quest "{gate.name}" is active. The party is on it.</div>
         {:else if ordered}
-          <div class="muted">Already in the order list.</div>
+          <div class="muted">The party is going there.</div>
+          <button onclick={cancelDestination}>Cancel</button>
         {:else if party?.status === 'active'}
-          <button class="primary" disabled={!accessible || !route} onclick={go}>Go there</button>
-          {#if !site}<div class="muted small">The party will hunt there.</div>{/if}
+          {#if site}
+            <button class="primary" disabled={!accessible || !route} onclick={go}>Go there</button>
+          {:else if hunting}
+            <div class="muted">The party is hunting here.</div>
+            <button onclick={stopHunting}>Stop hunting</button>
+          {:else}
+            <button class="primary" disabled={!accessible || !route} onclick={hunt}>Hunt here</button>
+            <div class="muted small">Tap touching hexes to hunt on an area (up to {MAX_AREA}).</div>
+          {/if}
         {/if}
       {/if}
       {#if error}<div class="bad">{error}</div>{/if}

@@ -123,3 +123,12 @@ Unchanged in the rules and kept in the new flow: a defeated party is teleported 
 - Party summary: `destination`, `hunt` (tiles, loop, position), `questSites` (the dungeons the quests made appear), `defeatsHere`; quest objectives carry `hex`/`siteId` for map markers; quests carry `giver`/`giverName`. `siteInfo()` is shared by the public world and the quest sites.
 - Saved parties need no SQL migration: loading drops the old `orders` and quests default to enabled.
 - The old `/orders` routes and the `orders` summary field stay until the web is moved to the new ones in phase 5; they are removed in phase 6.
+
+## Phase 5 notes (what exists now)
+
+- Map: tapping a place selects it (popup: Go there / Cancel). Tapping wild hexes builds a hunting area: a tapped hex touching the picked ones is added (up to 10), a tapped picked hex is removed (only if the rest still touches), a hex that does not touch starts a new pick. The popup shows the regions and level range, and **Hunt** sets the area (`PUT /hunt`). The active area is drawn with a faint fill and its patrol loop; places that taken quests are about get a ring, reach points get a gold marker with the quest name, and quest dungeons are drawn like others (they come from `party.questSites`).
+- Quests tab: the "Orders" tab is gone. The tab shows the taken quests (On switch, objectives, "Done, paid when handed in at a city", Abandon), a hand-in button when a city is near, and the board of the city the party is in or beside (available and locked quests with their reasons). Elsewhere it says to go to a city.
+- Home: the Orders card became "Doing" (destination, hunting area with cancel buttons, and a note after two or more defeats in the same area).
+- Trade tab (carrier mode): the board of the pet's city as checkboxes, a note when it will hand in done quests, and the send request carries `questIds`.
+- Feed and away summary: texts for `quest_done`, `quest_waiting`, `quest_taken`, `quest_missed` and pet hand-ins; the overview page lists quests finished (waiting to be handed in) and quests with no room for the reward.
+- Not checked in the running app. The old server `/orders` routes and `orders` summary field are no longer used by the web; they go in phase 6 with their tests.

@@ -21,6 +21,15 @@ describe('buildAwaySummary', () => {
     );
   });
 
+  it('lists the quests that got done or could not be handed in', () => {
+    const [o] = buildAwaySummary([
+      entry('quest_done', { name: 'Pest control' }),
+      entry('quest_waiting', { name: 'Pest control' }),
+      entry('quest_waiting', { name: 'Pest control' }),
+    ]);
+    expect(o).toMatchObject({ finished: ['Pest control'], waiting: ['Pest control'] });
+  });
+
   it('counts levels, experience, fights won and lost, and names the quests', () => {
     id = 0;
     const [o] = buildAwaySummary([
@@ -43,6 +52,8 @@ describe('buildAwaySummary', () => {
       lost: 1,
       draws: 1,
       quests: ['Wolves of Greenwood', 'Lost Ring'],
+      finished: [],
+      waiting: [],
       bagFull: false,
     });
   });
