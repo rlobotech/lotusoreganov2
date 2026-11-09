@@ -3,6 +3,7 @@ import {
   type AIRule,
   type Attributes,
   type DamageType,
+  type StatusDef,
   type UnitDef,
   type WeaponKind,
 } from '@game/engine';
@@ -27,7 +28,16 @@ export interface MonsterTemplate {
   weapon: DamageType;
   /** Armor as shares of a full set of resistances; negative shares are weaknesses. */
   armor?: Partial<Record<DamageType, number>>;
+  /** How many tiles wide and high it is (default 1; huge monsters are 2: four tiles, a 64x64 sprite). */
+  size?: number;
+  /** Statuses it has for the whole fight (a huge monster tramples and cannot be moved). */
+  statuses?: StatusDef[];
 }
+
+/** It walks through units in its way, moving them aside. */
+export const TRAMPLE: StatusDef = { id: 'trample', kind: 'trample', duration: 1 };
+/** It cannot be moved by anyone else. */
+export const IMMOBILE: StatusDef = { id: 'immobile', kind: 'immobile', duration: 1 };
 
 const a = (str: number, dex: number, int: number, vit: number, wis: number): Attributes => ({
   str,
@@ -629,6 +639,26 @@ const HIGH: MonsterTemplate[] = [
 for (const t of HIGH) MONSTERS[t.id] = t;
 
 /**
+ * The huge monsters: they take 2 by 2 tiles. Most trample and cannot be moved; the slow or throned
+ * ones cannot be moved but do not trample, and the Void Lord floats, so heroes can push it.
+ */
+const HUGE: Record<string, { size: number; statuses: StatusDef[] }> = {
+  goblin_king: { size: 2, statuses: [TRAMPLE, IMMOBILE] },
+  elder_treant: { size: 2, statuses: [TRAMPLE, IMMOBILE] },
+  frost_giant: { size: 2, statuses: [TRAMPLE, IMMOBILE] },
+  dragon_wyrm: { size: 2, statuses: [TRAMPLE, IMMOBILE] },
+  ancient_guardian: { size: 2, statuses: [IMMOBILE] },
+  the_eternal: { size: 2, statuses: [IMMOBILE] },
+  void_lord: { size: 2, statuses: [] },
+};
+for (const [id, h] of Object.entries(HUGE)) {
+  const t = MONSTERS[id];
+  if (!t) throw new Error(`Unknown huge monster ${id}`);
+  t.size = h.size;
+  if (h.statuses.length > 0) t.statuses = h.statuses;
+}
+
+/**
  * Global difficulty knob for monsters, tuned with `pnpm --filter @game/world balance:levels`. It
  * rises a little with level because characters gain more from gear, class skills and skills than the
  * plain attribute growth of monsters does; the curve flattens near level 100.
@@ -657,5 +687,7 @@ export function monsterUnit(t: MonsterTemplate, id: string, level: number): Unit
     weapon: weaponRange(level, t.weapon),
     weaponKind: naturalKind(t),
     resist: armorResist(t.armor ?? {}, level),
+    ...(t.size && t.size > 1 ? { size: t.size } : {}),
+    ...(t.statuses?.length ? { statuses: t.statuses } : {}),
   };
 }

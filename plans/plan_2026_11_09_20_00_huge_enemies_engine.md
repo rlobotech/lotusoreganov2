@@ -1,6 +1,6 @@
 # Huge enemies in the combat engine
 
-Status: in progress (phases 1-4 done, phase 5 next)
+Status: in progress (phases 1-5 done, phase 6 next)
 
 Source: the user's request for `docs/art/enemy_art.md`: some enemies (Goblin King, Ogre, Dragon...) are **huge**, take **4 tiles (2x2)** and have a **64x64** sprite. Today every unit takes exactly one tile, in the engine, the world and the battle scene. This plan makes the unit's footprint a property of the unit.
 
@@ -95,3 +95,11 @@ The rules of combat and the AI work on squares. The golden tests of phase 2 stil
 - **Viewer:** a forced move does not turn the unit around (the slide animation itself is phase 6).
 - **Tests:** engine `forced.test.ts` (permanent statuses logged at the start and never ending; not refreshed by a skill; `canBeMoved`; who counts as a wall; 40 seeds of a huge trampler, of a trampling single tile and of an Immobile unit in its way: no overlaps, pillars or edges at any step of the log; an Immobile unit is never moved; pushed units still act; determinism; pushing skills slide the expected tiles, stop at a pillar, another unit and the edge, ignore Immobile targets, push a big unit as a block and push the other targets of an area skill away from the impact point) and world `stand-firm.test.ts` (a warrior in a one-tile corridor with Immobile stops a trampling boar, without it the boar pushes through). Engine and world golden tests: the engine fights are unchanged; two of the eight world hashes changed only because the Warrior learns the new skill (checked by running the golden test without the new content: it passes).
 - **Still to do:** monster sizes and permanent Trample and Immobile on the huge monsters, with the arena checks (phase 5); the battle scene (phase 6).
+
+## Phase 5 notes (what exists now)
+
+- **Monsters:** `MonsterTemplate.size` and `MonsterTemplate.statuses` (permanent), `monsterUnit` passes them to the unit (left out for ordinary monsters); `TRAMPLE` and `IMMOBILE` are exported. The huge monsters in the game today (the others in `enemy_art.md` do not exist yet): **Goblin King, Elder Treant, Frost Giant, Dragon Wyrm** (2x2, permanent Trample and Immobile), **Ancient Guardian, The Eternal** (2x2, Immobile only), **Void Lord** (2x2, neither: heroes can push it). Ogre, Dragon, King Slime and Wyvern join this table when they are added.
+- **Arenas:** a test starts every encounter of the world (zones and dungeon stages, 86 of them) with six heroes against the biggest group each can field and checks that nobody overlaps or stands on a pillar; a second test checks that each huge monster can walk out of its start pocket to the middle of its arena using only the pillars (units do not count: a trampler pushes them). Four of the five boss arenas passed; the **ice arena** (Frost Giant) failed, so its two outer pillars moved to the edge rows (`[7,1]` and `[7,6]` became `[7,0]` and `[7,7]`). No single-tile fight can tell, and the golden tests did not change.
+- **Fights with a huge monster** (the five boss encounters, six seeds each): they all end, no two squares overlap or hit a pillar at any step of the log, and the huge monster attacks in at least four of the six.
+- **Balance, to look at (not tuned):** the five boss fights played as huge versus as before (40 fights each, a party of the dungeon's level): Goblin Keep 10% defeats against 45% before, Northern Woods 3% against 0%, Western Highlands 10% against 18%, Frozen North 0% against 3%, Ashen Volcano 0% against 8%. The huge bosses are a little easier (all six heroes can hit one at once, and the Goblin King's escorts are squeezed), the Goblin King most of all. If you want them back to the old difficulty it is a matter of the bosses' stats (a multiplier for huge monsters), not of the rules. The wild encounter table has no huge monsters, so `balance:encounters` is unchanged.
+- **Tests:** world `huge-monsters.test.ts`.
