@@ -109,3 +109,10 @@ Unchanged in the rules and kept in the new flow: a defeated party is teleported 
 - Content: every quest has a giver (Oakhaven or Stonebridge; high regions use their city); new quests `the_old_well` (reach) and `smoke_on_the_hill` (needs the Goblin Warren cleared, spawns Smoke Hollow).
 - `pnpm --filter @game/world balance:rates`: fights per hour on roads, in the wild and hunting.
 - Server: `QuestInfo` has `giver`/`giverName`; the objective label handles `reach`. Still to do in phase 4: expose `questSites` and reach points in the public data for the map.
+
+## Phase 3 notes (what exists now)
+
+- `sendPet(..., viewer, questIds)`: the pet can take quests from the board of the city it goes to (checked when sent: giver, availability, the 5-quest limit). A trip with only quests or only done quests to hand in is allowed.
+- On reaching the city the pet hands in the quests that are done at that moment, in the order they were taken, as long as their items fit in the carrier's bag (its size minus the shopping); the others wait (`quest_waiting`). Handed-in quests leave the list at once.
+- Gold, XP (with level-up points) and items arrive when the pet is back (`quest_completed` with `by: 'pet'`; items wait for room in the shared bag like other goods). New quests start enabled then (`quest_taken`, or `quest_missed` if no longer possible). Quest dungeons are synced both times.
+- `PetTrip.takeQuests` and `PetTrip.delivered` hold this. The API/route for sending quests comes in phase 4.

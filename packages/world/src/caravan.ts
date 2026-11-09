@@ -8,7 +8,10 @@ import {
   petSpeed,
   petTier,
 } from './caravan-data.ts';
-import { payWithShares } from './gold.ts';
+import { rewardItems, doneQuests } from './delivery.ts';
+import { payWithShares, splitGold } from './gold.ts';
+import { addXp, grantPoints } from './progression.ts';
+import { MAX_ACTIVE_QUESTS, newProgress, questAvailability, syncQuestSites } from './quests.ts';
 import { cityStock } from './stock.ts';
 import { hexDistance } from './hex.ts';
 import { addToBag, bagCapacity, itemFromStock, rollDrop } from './loot.ts';
@@ -155,6 +158,7 @@ export function sendPet(
   stockIds: string[],
   now: number,
   viewer?: string,
+  questIds: string[] = [],
 ): ActionResult {
   const tier = petTier(p);
   if (!tier) return fail('no_pet', 'The party has no carrier pet');
@@ -181,7 +185,24 @@ export function sendPet(
     if (!stock) return fail('no_stock', 'The shop does not sell that');
     wanted.push(stock);
   }
-  if (items.length === 0 && wanted.length === 0) return fail('nothing', 'Nothing to sell or buy');
+  // Quests from the board of the city it goes to.
+  if (new Set(questIds).size !== questIds.length) return fail('quest_twice', 'A quest was chosen twice');
+  for (const id of questIds) {
+    const def = world.quests[id];
+    if (!def) return fail('no_quest', 'No such quest');
+    if (def.giver !== quote.cityId) {
+      return fail('wrong_city', `That quest is given in ${world.sites[def.giver]?.name ?? def.giver}`);
+    }
+    const a = questAvailability(p, world, def);
+    if (a.status !== 'available') return fail('quest_locked', a.reason ?? 'Not available');
+  }
+  if (p.quests.active.length + questIds.length > MAX_ACTIVE_QUESTS) {
+    return fail('too_many_quests', `At most ${MAX_ACTIVE_QUESTS} quests at a time`);
+  }
+  const handsIn = doneQuests(p, world).length > 0;
+  if (items.length === 0 && wanted.length === 0 && questIds.length === 0 && !handsIn) {
+    return fail('nothing', 'Nothing to sell, buy, take or hand in');
+  }
 
   const sold = items.reduce((s, i) => s + petSalePrice(i, tier), 0);
   const cost = wanted.reduce((s, w) => s + w.price, 0);
@@ -203,6 +224,8 @@ export function sendPet(
     shares: Object.fromEntries(p.members.map((m, i) => [m.id, shares[i]!])),
     sold,
     spent: cost,
+    takeQuests: [...questIds],
+    delivered: [],
   };
   trip.returnAt = trip.arriveAt + returnTicks(p, quote.ticks) * cfg.tickMs;
   p.pet = { trip, waiting: p.pet?.waiting ?? [] };
@@ -212,7 +235,12 @@ export function sendPet(
       {
         at: now,
         kind: 'pet_sent',
-        payload: { city: quote.cityId, items: items.length, buying: wanted.length },
+        payload: {
+          city: quote.cityId,
+          items: items.length,
+          buying: wanted.length,
+          quests: questIds.length,
+        },
       },
     ],
   };
@@ -274,11 +302,59 @@ export function settlePet(
       bought: bought.map((i) => i.name),
     });
     trip.items = bought;
+    // The quests that are done now are handed in, as far as the pet's bag has room for their items.
+    const tier = petTier(p);
+    let room = Math.max(0, (tier ? petBag(tier) : 0) - bought.length);
+    trip.delivered = [];
+    for (const def of doneQuests(p, world)) {
+      const rewards = rewardItems(def, trip.arriveAt);
+      if (rewards.length > room) {
+        emit(trip.arriveAt, 'quest_waiting', { questId: def.id, name: def.name, reason: 'no_room' });
+        continue;
+      }
+      room -= rewards.length;
+      trip.items.push(...rewards);
+      p.quests.active = p.quests.active.filter((q) => q.id !== def.id);
+      if (!p.quests.completed.includes(def.id)) p.quests.completed.push(def.id);
+      trip.delivered.push({
+        questId: def.id,
+        name: def.name,
+        gold: def.reward.gold,
+        xp: def.reward.xp,
+        items: rewards.map((i) => i.name),
+      });
+    }
+    syncQuestSites(p, world);
     trip.phase = 'back';
   }
   if (trip.phase === 'back' && now >= trip.returnAt) {
     const pet = p.pet!;
     pet.waiting.push(...trip.items);
+    for (const d of trip.delivered ?? []) {
+      splitGold(p.members, d.gold);
+      const gained = addXp(p, d.xp);
+      if (gained > 0) for (const m of p.members) grantPoints(m, gained * cfg.pointsPerLevel);
+      emit(trip.returnAt, 'quest_completed', {
+        questId: d.questId,
+        name: d.name,
+        gold: d.gold,
+        xp: d.xp,
+        ...(d.items.length ? { items: d.items } : {}),
+        by: 'pet',
+      });
+      if (gained > 0) emit(trip.returnAt, 'level_up', { level: p.level, gained });
+    }
+    for (const id of trip.takeQuests ?? []) {
+      const def = world.quests[id];
+      const a = def ? questAvailability(p, world, def) : null;
+      if (!def || a?.status !== 'available' || p.quests.active.length >= MAX_ACTIVE_QUESTS) {
+        emit(trip.returnAt, 'quest_missed', { questId: id, name: def?.name ?? id });
+        continue;
+      }
+      p.quests.active.push({ ...newProgress(def), enabled: true });
+      emit(trip.returnAt, 'quest_taken', { questId: id, name: def.name, by: 'pet' });
+    }
+    syncQuestSites(p, world);
     const found: string[] = [];
     if (p.caravan?.pet?.caravan?.abilities?.includes('scavenger')) {
       p.counter += 1;

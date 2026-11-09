@@ -253,6 +253,10 @@ export interface PetTrip {
   /** What the items sold for, and what the shopping cost, for the feed. */
   sold: number;
   spent: number;
+  /** Quests (ids) the pet takes from the city's board; they start, enabled, when it is back. */
+  takeQuests?: string[];
+  /** Quests it handed in at the city; their gold and XP are paid and their items arrive when it is back. */
+  delivered?: Array<{ questId: string; name: string; gold: number; xp: number; items: string[] }>;
 }
 
 export interface PetState {
