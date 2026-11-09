@@ -2,6 +2,7 @@ import { resistPct, type DamageType } from '@game/engine';
 import type { OrderInfo, PartySummary, QuestInfo, SkillInfo, WorldInfo } from '@game/shared';
 import {
   activeQuest,
+  type SiteDef,
   canControl,
   DEFAULT_BAG_SIZE,
   memberBreakdown,
@@ -81,7 +82,15 @@ export function questInfo(state: PartyState, world: WorldDef, def: QuestDef): Qu
     objectives: def.objectives.map((o, i) => {
       const target = objectiveTarget(o);
       const progress = Math.min(target, prog?.progress[i] ?? 0);
-      return { label: objectiveLabel(o, world), progress, target, done: progress >= target };
+      const at = o.type === 'reach' ? o.hex : o.type === 'kill' ? null : world.sites[o.siteId];
+      return {
+        label: objectiveLabel(o, world),
+        progress,
+        target,
+        done: progress >= target,
+        ...(at ? { hex: { col: at.col, row: at.row } } : {}),
+        ...(o.type === 'visit' || o.type === 'clear' ? { siteId: o.siteId } : {}),
+      };
     }),
     reward: {
       gold: def.reward.gold,
@@ -283,6 +292,21 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
     },
     pet: petInfo(state, world),
     orders: orderInfo(state, world),
+    destination: state.destination
+      ? {
+          siteId: state.destination.siteId,
+          name: world.sites[state.destination.siteId]?.name ?? state.destination.siteId,
+        }
+      : null,
+    hunt: state.hunt
+      ? {
+          tiles: state.hunt.tiles.map((h) => ({ col: h.col, row: h.row })),
+          loop: state.hunt.patrol.map((h) => ({ col: h.col, row: h.row })),
+          at: state.hunt.at,
+        }
+      : null,
+    questSites: (state.questSites ?? []).map((s) => siteInfo(s, world)),
+    defeatsHere: state.defeatsHere ?? 0,
     quests: {
       active: state.quests.active.flatMap((q) => {
         const def = world.quests[q.id];
@@ -383,7 +407,13 @@ export function publicWorld(world: WorldDef): WorldInfo {
       maxLevel: z.maxLevel,
       unlockedBy: z.unlockedBy ?? null,
     })),
-    sites: Object.values(world.sites).map((s) => ({
+    sites: Object.values(world.sites).map((s) => siteInfo(s, world)),
+  };
+}
+
+/** A place as the map sees it. */
+export function siteInfo(s: SiteDef, world: WorldDef): WorldInfo['sites'][number] {
+  return {
       id: s.id,
       name: s.name,
       kind: s.kind,
@@ -406,6 +436,5 @@ export function publicWorld(world: WorldDef): WorldInfo {
             },
           }
         : {}),
-    })),
   };
 }

@@ -253,6 +253,9 @@ export interface PathInfo {
 
 export interface QuestObjectiveInfo {
   label: string;
+  /** Where the objective is on the map (a reach point, a place to visit or clear). */
+  hex?: { col: number; row: number };
+  siteId?: string;
   progress: number;
   target: number;
   done: boolean;
@@ -300,6 +303,18 @@ export interface PartySummary {
   bagSize: number;
   personalBagSize: number;
   orders: OrderInfo[];
+  /** The one place the party is going to, which beats quests and hunting. */
+  destination: { siteId: string; name: string } | null;
+  /** The hunting area and the loop the party walks in it (`at` is its place in the loop). */
+  hunt: {
+    tiles: Array<{ col: number; row: number }>;
+    loop: Array<{ col: number; row: number }>;
+    at: number;
+  } | null;
+  /** Dungeons the party's quests made appear on its map. */
+  questSites: WorldInfo['sites'];
+  /** Times the party was defeated since its area or destination was last set. */
+  defeatsHere: number;
   cleared: string[];
   dungeon: {
     siteId: string;

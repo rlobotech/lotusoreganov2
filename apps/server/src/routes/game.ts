@@ -1,6 +1,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import {
   addOrderSchema,
+  destinationSchema,
+  huntAreaSchema,
   aiSchema,
   allocSchema,
   autoAllocSchema,
@@ -335,6 +337,26 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
     return reply.code(201).send({ orders: orderInfo(state, world) });
   });
 
+  /** Sets the hunting area: up to ten hexes that touch each other (one hex: hunt in place). */
+  app.put('/parties/:id/hunt', { preHandler: auth }, async (req) => {
+    const { tiles } = huntAreaSchema.parse(req.body);
+    return act(req, (s) => setHuntArea(s, world, tiles, cfg, Date.now()));
+  });
+
+  app.delete('/parties/:id/hunt', { preHandler: auth }, async (req) => {
+    return act(req, (s) => clearHuntArea(s));
+  });
+
+  /** Sets the one destination, which beats quests and hunting. */
+  app.put('/parties/:id/destination', { preHandler: auth }, async (req) => {
+    const { siteId } = destinationSchema.parse(req.body);
+    return act(req, (s) => setDestination(s, world, siteId, Date.now()));
+  });
+
+  app.delete('/parties/:id/destination', { preHandler: auth }, async (req) => {
+    return act(req, (s) => clearDestination(s));
+  });
+
   /** The route the party would take to a hex (for the line on the map), or that it cannot go. */
   app.get('/parties/:id/path', { preHandler: auth }, async (req): Promise<PathInfo> => {
     const { state } = await ownedParty(req);
@@ -432,8 +454,10 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
   });
 
   app.post('/parties/:id/pet/send', { preHandler: auth }, async (req) => {
-    const { itemIds, stockIds } = petSendSchema.parse(req.body);
-    return act(req, (s) => sendPet(s, world, cfg, itemIds, stockIds, Date.now(), req.user!.id));
+    const { itemIds, stockIds, questIds } = petSendSchema.parse(req.body);
+    return act(req, (s) =>
+      sendPet(s, world, cfg, itemIds, stockIds, Date.now(), req.user!.id, questIds),
+    );
   });
 
   app.post('/parties/:id/skills/carry', { preHandler: auth }, async (req) => {

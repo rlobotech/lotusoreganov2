@@ -42,6 +42,15 @@ export const addOrderSchema = z
     message: 'Give a place or a hex',
   });
 
+/** The hunting area: up to ten hexes that touch each other. */
+export const huntAreaSchema = z.object({
+  tiles: z
+    .array(z.object({ col: z.number().int().min(0).max(1000), row: z.number().int().min(0).max(1000) }))
+    .min(1)
+    .max(10),
+});
+export const destinationSchema = z.object({ siteId: z.string().min(1).max(64) });
+
 export const questEnabledSchema = z.object({ enabled: z.boolean() });
 
 export const pathQuerySchema = z.object({
@@ -60,6 +69,8 @@ export const caravanUnequipSchema = z.object({ kind: z.enum(['mount', 'pet', 'ba
 export const petSendSchema = z.object({
   itemIds: z.array(idStr).max(40),
   stockIds: z.array(idStr).max(20),
+  /** Quests to take from the board of the city the pet goes to. */
+  questIds: z.array(idStr).max(5).default([]),
 });
 export const learnSchema = z.object({ memberId: idStr, itemId: idStr });
 export const carrySchema = z.object({ memberId: idStr, skillId: idStr });

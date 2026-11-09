@@ -46,7 +46,7 @@ async function newParty(cookie: string): Promise<string> {
   return res.json().party.id;
 }
 
-const call = (cookie: string, method: 'POST' | 'DELETE' | 'GET', url: string, payload?: object) =>
+const call = (cookie: string, method: 'POST' | 'DELETE' | 'GET' | 'PUT', url: string, payload?: object) =>
   app.inject({ method, url, headers: { cookie }, payload });
 
 async function patch(id: string, fn: (s: PartyState) => void) {
@@ -212,5 +212,62 @@ describe('playing', () => {
     me = hand.json().party;
     expect(me.quests.completedCount).toBe(1);
     expect(me.quests.active).toEqual([]);
+  });
+
+  it('a quest is only taken at its giver city; the list tells who gives it', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    const res = await call(cookie, 'POST', `/parties/${id}/quests/orc_menace/accept`);
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe('wrong_city');
+    const list = (await call(cookie, 'GET', `/parties/${id}/quests`)).json().quests;
+    expect(list.find((q: { id: string }) => q.id === 'orc_menace')).toMatchObject({
+      giver: 'stonebridge',
+      giverName: expect.any(String),
+    });
+  });
+
+  it('sets and clears the hunting area and the destination, and shows them in the summary', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    const bad = await call(cookie, 'PUT', `/parties/${id}/hunt`, {
+      tiles: [
+        { col: 5, row: 5 },
+        { col: 20, row: 20 },
+      ],
+    });
+    expect(bad.statusCode).toBe(409);
+    expect(bad.json().error).toBe('invalid_area');
+    const tooMany = await call(cookie, 'PUT', `/parties/${id}/hunt`, {
+      tiles: Array.from({ length: 11 }, (_, i) => ({ col: i, row: 0 })),
+    });
+    expect(tooMany.statusCode).toBe(400);
+
+    const dest = await call(cookie, 'PUT', `/parties/${id}/destination`, {
+      siteId: 'goblin_warren',
+    });
+    expect(dest.statusCode).toBe(200);
+    expect(dest.json().party.destination).toMatchObject({ siteId: 'goblin_warren' });
+    const gone = await call(cookie, 'DELETE', `/parties/${id}/destination`);
+    expect(gone.json().party.destination).toBeNull();
+    const huntGone = await call(cookie, 'DELETE', `/parties/${id}/hunt`);
+    expect(huntGone.json().party.hunt).toBeNull();
+  });
+
+  it('a quest dungeon shows in the summary while its quest is taken', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    await patch(id, (s) => {
+      s.cleared.push('goblin_warren');
+      s.level = 3;
+    });
+    const res = await call(cookie, 'POST', `/parties/${id}/quests/smoke_on_the_hill/accept`);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().party.questSites.map((x: { id: string }) => x.id)).toEqual([
+      'bandit_hideout',
+    ]);
+    await call(cookie, 'DELETE', `/parties/${id}/quests/smoke_on_the_hill`);
+    const me = (await call(cookie, 'GET', `/parties/${id}`)).json().party;
+    expect(me.questSites).toEqual([]);
   });
 });

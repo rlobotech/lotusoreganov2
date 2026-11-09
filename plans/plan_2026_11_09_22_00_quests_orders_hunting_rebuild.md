@@ -116,3 +116,10 @@ Unchanged in the rules and kept in the new flow: a defeated party is teleported 
 - On reaching the city the pet hands in the quests that are done at that moment, in the order they were taken, as long as their items fit in the carrier's bag (its size minus the shopping); the others wait (`quest_waiting`). Handed-in quests leave the list at once.
 - Gold, XP (with level-up points) and items arrive when the pet is back (`quest_completed` with `by: 'pet'`; items wait for room in the shared bag like other goods). New quests start enabled then (`quest_taken`, or `quest_missed` if no longer possible). Quest dungeons are synced both times.
 - `PetTrip.takeQuests` and `PetTrip.delivered` hold this. The API/route for sending quests comes in phase 4.
+
+## Phase 4 notes (what exists now)
+
+- New routes: `PUT/DELETE /parties/:id/hunt` (body `{ tiles }`, 1-10 hexes; a bad area is 409 `invalid_area`), `PUT/DELETE /parties/:id/destination` (`{ siteId }`). `POST /pet/send` takes `questIds`. Taking a quest at the wrong city is 409 `wrong_city`.
+- Party summary: `destination`, `hunt` (tiles, loop, position), `questSites` (the dungeons the quests made appear), `defeatsHere`; quest objectives carry `hex`/`siteId` for map markers; quests carry `giver`/`giverName`. `siteInfo()` is shared by the public world and the quest sites.
+- Saved parties need no SQL migration: loading drops the old `orders` and quests default to enabled.
+- The old `/orders` routes and the `orders` summary field stay until the web is moved to the new ones in phase 5; they are removed in phase 6.
