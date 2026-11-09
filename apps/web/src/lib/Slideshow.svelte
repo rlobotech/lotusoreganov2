@@ -10,7 +10,7 @@
     onseen,
     onfinish,
   }: {
-    /** The summary pages shown before the fights (overview, school level-ups, new skills). */
+    /** The summary pages shown before the fights (overview, class skill level-ups, new skills). */
     pages?: SummaryPage[];
     items: FeedItem[];
     /** The id of the last feed entry of the time away: finishing the pages marks it as seen. */
@@ -126,14 +126,14 @@
               {#if page.bagFull}
                 <p class="warn">Bag is full</p>
               {/if}
-            {:else if page.kind === 'schools'}
-              <h3>Schools that grew</h3>
+            {:else if page.kind === 'classes'}
+              <h3>Class skills that grew</h3>
               {#each page.members as m}
                 <div class="member">
                   <div class="who">{m.member}</div>
-                  {#each m.schools as s}
+                  {#each m.classes as s}
                     <div class="row">
-                      <span>{s.school}</span>
+                      <span>{s.name}</span>
                       <span
                         ><strong>+{s.gained}</strong>{s.level !== null
                           ? ` · level ${s.level}`

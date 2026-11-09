@@ -1,7 +1,7 @@
 import type { SkillInfo } from '@game/shared';
 
 /**
- * Layout of the skill wheel: thirteen sectors (the schools, in ring order, Bow at the top), the
+ * Layout of the skill wheel: eleven sectors (the class trees, Warrior at the top), the
  * skills of each school as nodes along a branch from the centre outward. A skill's distance from the
  * centre grows with what it asks for (other skills first, then the school level), so starters sit
  * near the middle and the most advanced skills near the rim. A skill of two schools sits in the first
@@ -9,54 +9,50 @@ import type { SkillInfo } from '@game/shared';
  * bend around the skills in their way. Pure maths, so it can be tested without a screen.
  */
 
-/** The schools in ring order (the same order as the game's rules). */
+/** The class trees around the wheel, in the order of the game's classes (Warrior at the top). */
 export const RING = [
-  'bow',
-  'electric',
-  'axe',
-  'fire',
-  'sword',
-  'water',
-  'staff',
-  'mace',
-  'light',
-  'shield',
-  'earth',
-  'dagger',
-  'dark',
+  'warrior',
+  'barbarian',
+  'paladin',
+  'priest',
+  'mage',
+  'warlock',
+  'necromancer',
+  'shaman',
+  'druid',
+  'ranger',
+  'rogue',
 ] as const;
+// Phase 1 of the class skill system keeps this wheel working with the eleven trees; the tabbed
+// skill screen (phase 5) replaces it. "School" below means a class tree.
 export type School = (typeof RING)[number];
 
 export const SCHOOL_COLORS: Record<School, string> = {
-  bow: '#e0b860',
-  electric: '#8cd0f0',
-  axe: '#d08040',
-  fire: '#e8683a',
-  sword: '#c8a868',
-  water: '#50a8d8',
-  staff: '#a888d8',
-  mace: '#b89870',
-  light: '#e8d870',
-  shield: '#8ca4b4',
-  earth: '#8ca858',
-  dagger: '#a890c8',
-  dark: '#9068b8',
+  warrior: '#c8a868',
+  barbarian: '#d08040',
+  paladin: '#e8d870',
+  priest: '#f0e8b0',
+  mage: '#50a8d8',
+  warlock: '#9068b8',
+  necromancer: '#7a8a70',
+  shaman: '#8cd0f0',
+  druid: '#8ca858',
+  ranger: '#e0b860',
+  rogue: '#a890c8',
 };
 
 export const SCHOOL_LABELS: Record<School, string> = {
-  bow: 'Bow',
-  electric: 'Air / Electric',
-  axe: 'Axe',
-  fire: 'Fire',
-  sword: 'Sword',
-  water: 'Water',
-  staff: 'Staff',
-  mace: 'Mace',
-  light: 'Light',
-  shield: 'Shield',
-  earth: 'Earth',
-  dagger: 'Dagger',
-  dark: 'Dark',
+  warrior: 'Warrior',
+  barbarian: 'Barbarian',
+  paladin: 'Paladin',
+  priest: 'Priest',
+  mage: 'Mage',
+  warlock: 'Warlock',
+  necromancer: 'Necromancer',
+  shaman: 'Shaman',
+  druid: 'Druid',
+  ranger: 'Ranger',
+  rogue: 'Rogue',
 };
 
 /** Geometry of the wheel in its own units (the picture is drawn in a square around the origin). */
@@ -124,7 +120,7 @@ export interface WheelLayout {
   edges: Edge[];
 }
 
-type LayoutSkill = Pick<SkillInfo, 'id' | 'schools' | 'requires'>;
+type LayoutSkill = Pick<SkillInfo, 'id' | 'home' | 'requires'>;
 
 const isSchool = (s: string): s is School => (RING as readonly string[]).includes(s);
 
@@ -143,7 +139,7 @@ function ringOf(
     if (parent) ring = Math.max(ring, ringOf(parent, byId, memo) + 1);
   }
   // Without a skill to follow, the school level it asks for decides: 0 = first ring, 80 = fifth.
-  const levels = Object.values(skill.requires.schools ?? {});
+  const levels = Object.values(skill.requires.classes ?? {});
   const band = levels.length ? Math.ceil(Math.max(...levels) / 20) : 0;
   ring = Math.max(ring, band);
   memo.set(skill.id, ring);
@@ -224,7 +220,7 @@ export function wheelLayout(skills: readonly LayoutSkill[]): WheelLayout {
   const memo = new Map<string, number>();
   const base = new Map(skills.map((s) => [s.id, ringOf(s, byId, memo)]));
   const order = new Map(skills.map((s, i) => [s.id, i]));
-  const home = (s: LayoutSkill): School | undefined => s.schools.find(isSchool);
+  const home = (s: LayoutSkill): School | undefined => (isSchool(s.home) ? s.home : undefined);
 
   const nodes: Placed[] = [];
   for (const school of RING) {
@@ -306,7 +302,7 @@ export function missingFor(
   state: {
     level: number;
     skillLevels: Record<string, { level: number }>;
-    schoolLevel: (school: string) => number;
+    classLevel: (school: string) => number;
   },
 ): string[] {
   const out: string[] = [];
@@ -314,8 +310,8 @@ export function missingFor(
   if (r.charLevel && state.level < r.charLevel) {
     out.push(`character level ${r.charLevel} (have ${state.level})`);
   }
-  for (const [school, need] of Object.entries(r.schools ?? {})) {
-    const have = state.schoolLevel(school);
+  for (const [school, need] of Object.entries(r.classes ?? {})) {
+    const have = state.classLevel(school);
     if (have < need) {
       out.push(`${SCHOOL_LABELS[school as School] ?? school} level ${need} (have ${have})`);
     }

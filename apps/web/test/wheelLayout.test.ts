@@ -15,24 +15,25 @@ import {
 
 const sk = (
   id: string,
-  schools: string[],
+  home: string,
   requires: {
     charLevel?: number;
-    schools?: Record<string, number>;
+    classes?: Record<string, number>;
     skills?: Record<string, number>;
   } = {},
-) => ({ id, schools, requires });
+) => ({ id, home, requires });
 
 const skills = [
-  sk('bow_mastery', ['bow']),
-  sk('ricochet_arrow', ['bow']),
-  sk('shoot', ['bow'], { skills: { ricochet_arrow: 2 } }),
-  sk('volley', ['bow'], { schools: { bow: 25 }, skills: { shoot: 2 } }),
-  sk('ember', ['fire']),
-  sk('fireball', ['fire'], { schools: { fire: 10 }, skills: { ember: 2 } }),
-  sk('demonology_mastery', ['dark']),
-  sk('summon_imp', ['fire', 'dark'], { skills: { demonology_mastery: 1 } }),
-  sk('late', ['axe'], { schools: { axe: 80 } }),
+  sk('bow_mastery', 'ranger'),
+  sk('ricochet_arrow', 'ranger'),
+  sk('shoot', 'ranger', { skills: { ricochet_arrow: 2 } }),
+  sk('volley', 'ranger', { classes: { ranger: 25 }, skills: { shoot: 2 } }),
+  sk('ember', 'mage'),
+  sk('fireball', 'mage', { classes: { mage: 10 }, skills: { ember: 2 } }),
+  sk('demonology_mastery', 'warlock'),
+  sk('summon_imp', 'warlock', { skills: { demonology_mastery: 1 } }),
+  sk('fire_imp', 'mage', { skills: { summon_imp: 1 } }),
+  sk('late', 'barbarian', { classes: { barbarian: 80 } }),
 ];
 
 const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
@@ -53,14 +54,14 @@ function insideSectors(layout: WheelLayout): void {
 }
 
 describe('the ring of sectors', () => {
-  it('has thirteen sectors with Bow at the top and Dark beside it', () => {
-    expect(RING).toHaveLength(13);
-    expect(SECTOR).toBeCloseTo(360 / 13);
-    const bow = badgePoint('bow');
-    expect(bow.x).toBeCloseTo(0);
-    expect(bow.y).toBeLessThan(0);
-    expect(dist(badgePoint('dark'), badgePoint('bow'))).toBeLessThan(
-      dist(badgePoint('dark'), badgePoint('shield')),
+  it('has eleven sectors with the Warrior at the top and the Rogue beside it', () => {
+    expect(RING).toHaveLength(11);
+    expect(SECTOR).toBeCloseTo(360 / 11);
+    const top = badgePoint('warrior');
+    expect(top.x).toBeCloseTo(0);
+    expect(top.y).toBeLessThan(0);
+    expect(dist(badgePoint('rogue'), badgePoint('warrior'))).toBeLessThan(
+      dist(badgePoint('rogue'), badgePoint('paladin')),
     );
   });
 });
@@ -74,7 +75,7 @@ describe('where skills go', () => {
     expect(at('ricochet_arrow').ring).toBe(0);
     expect(at('shoot').ring).toBe(1);
     expect(at('volley').ring).toBe(2);
-    expect(at('late').ring).toBe(4); // school level 80
+    expect(at('late').ring).toBe(4); // class level 80
     const r = (id: string) => Math.hypot(at(id).x, at(id).y);
     expect(r('shoot')).toBeGreaterThan(r('ricochet_arrow'));
     expect(r('volley')).toBeGreaterThan(r('shoot'));
@@ -85,17 +86,17 @@ describe('where skills go', () => {
     insideSectors(layout);
   });
 
-  it('puts a skill of two schools in one sector only, the first of its schools', () => {
+  it('puts every skill in one sector only, the one of its home class', () => {
     const imps = layout.nodes.filter((n) => n.id === 'summon_imp');
     expect(imps).toHaveLength(1);
-    expect(imps[0]!.school).toBe('fire');
+    expect(imps[0]!.school).toBe('warlock');
     expect(layout.nodes).toHaveLength(skills.length);
     expect(new Set(layout.nodes.map((n) => n.id)).size).toBe(skills.length);
   });
 
   it('keeps nodes well apart, even in a crowded school', () => {
     // Fourteen skills with nothing to follow all want the first ring.
-    const crowded = wheelLayout(Array.from({ length: 14 }, (_, i) => sk(`k${i}`, ['dark'])));
+    const crowded = wheelLayout(Array.from({ length: 14 }, (_, i) => sk(`k${i}`, 'warlock')));
     insideSectors(crowded);
     for (let i = 0; i < crowded.nodes.length; i++) {
       for (let j = i + 1; j < crowded.nodes.length; j++) {
@@ -108,12 +109,12 @@ describe('where skills go', () => {
 
   it('keeps nodes apart across the whole wheel with a realistic tree', () => {
     const many = [
-      ...Array.from({ length: 6 }, (_, i) => sk(`d${i}`, ['dark'])),
-      sk('dd', ['dark'], { skills: { d0: 2, d1: 2 } }),
-      sk('de', ['dark'], { skills: { d2: 2 } }),
-      sk('df', ['dark'], { schools: { dark: 40 }, skills: { dd: 3 } }),
-      ...Array.from({ length: 5 }, (_, i) => sk(`s${i}`, ['sword'])),
-      sk('s_up', ['sword'], { skills: { s0: 2 } }),
+      ...Array.from({ length: 6 }, (_, i) => sk(`d${i}`, 'warlock')),
+      sk('dd', 'warlock', { skills: { d0: 2, d1: 2 } }),
+      sk('de', 'warlock', { skills: { d2: 2 } }),
+      sk('df', 'warlock', { classes: { warlock: 40 }, skills: { dd: 3 } }),
+      ...Array.from({ length: 5 }, (_, i) => sk(`s${i}`, 'warrior')),
+      sk('s_up', 'warrior', { skills: { s0: 2 } }),
     ];
     const lay = wheelLayout(many);
     insideSectors(lay);
@@ -129,8 +130,8 @@ describe('where skills go', () => {
 
   it('places a skill in line with the skill it needs, so branches run straight out', () => {
     const lay = wheelLayout([
-      sk('root', ['sword']),
-      sk('child', ['sword'], { skills: { root: 1 } }),
+      sk('root', 'warrior'),
+      sk('child', 'warrior', { skills: { root: 1 } }),
     ]);
     const root = lay.nodes.find((n) => n.id === 'root')!;
     const child = lay.nodes.find((n) => n.id === 'child')!;
@@ -139,23 +140,21 @@ describe('where skills go', () => {
     expect(lay.edges[0]!.d).toMatch(/^M [-\d.]+ [-\d.]+ L /); // straight
   });
 
-  it('joins a skill to the skills it needs, dashed when they are in another school', () => {
+  it('joins a skill to the skills it needs, dashed when they are in another tree', () => {
     const byPair = (a: string, b: string) => layout.edges.find((e) => e.from === a && e.to === b);
-    expect(byPair('ricochet_arrow', 'shoot')).toMatchObject({ cross: false, school: 'bow' });
+    expect(byPair('ricochet_arrow', 'shoot')).toMatchObject({ cross: false, school: 'ranger' });
     expect(byPair('ember', 'fireball')?.cross).toBe(false);
-    // Summon Imp sits in Fire, its parent in Dark: a line across schools.
-    expect(byPair('demonology_mastery', 'summon_imp')).toMatchObject({
-      cross: true,
-      school: 'fire',
-    });
-    expect(layout.edges).toHaveLength(4);
+    // Fire Imp sits in the Mage tree, the skill it needs in the Warlock tree: a line across trees.
+    expect(byPair('summon_imp', 'fire_imp')).toMatchObject({ cross: true, school: 'mage' });
+    expect(byPair('demonology_mastery', 'summon_imp')?.cross).toBe(false);
+    expect(layout.edges).toHaveLength(5);
   });
 
   it('survives a requirement loop and unknown requirements', () => {
     const odd = wheelLayout([
-      sk('a', ['fire'], { skills: { b: 1 } }),
-      sk('b', ['fire'], { skills: { a: 1 } }),
-      sk('c', ['fire'], { skills: { missing: 1 } }),
+      sk('a', 'mage', { skills: { b: 1 } }),
+      sk('b', 'mage', { skills: { a: 1 } }),
+      sk('c', 'mage', { skills: { missing: 1 } }),
     ]);
     expect(odd.nodes).toHaveLength(3);
     insideSectors(odd);
@@ -183,10 +182,10 @@ describe('lines that keep clear of other skills', () => {
   it('never run over a node in a laid out wheel', () => {
     // A skill that needs one two rings out, with another skill in between on the straight line.
     const lay = wheelLayout([
-      sk('r0', ['sword']),
-      sk('r1', ['sword'], { skills: { r0: 1 } }),
-      sk('r2', ['sword'], { skills: { r1: 1 } }),
-      sk('far', ['sword'], { skills: { r0: 1 }, schools: { sword: 60 } }),
+      sk('r0', 'warrior'),
+      sk('r1', 'warrior', { skills: { r0: 1 } }),
+      sk('r2', 'warrior', { skills: { r1: 1 } }),
+      sk('far', 'warrior', { skills: { r0: 1 }, classes: { warrior: 60 } }),
     ]);
     const nodes = Object.fromEntries(lay.nodes.map((n) => [n.id, n]));
     const edge = lay.edges.find((e) => e.from === 'r0' && e.to === 'far')!;
@@ -215,21 +214,21 @@ describe('lines that keep clear of other skills', () => {
 
 describe('what a skill still needs', () => {
   const names = (id: string) => id.replace('_', ' ');
-  const state = (level: number, levels: Record<string, number>, school = 0) => ({
+  const state = (level: number, levels: Record<string, number>, classLevel = 0) => ({
     level,
     skillLevels: Object.fromEntries(Object.entries(levels).map(([k, v]) => [k, { level: v }])),
-    schoolLevel: () => school,
+    classLevel: () => classLevel,
   });
-  const wall = sk('ice_wall', ['water'], {
+  const wall = sk('ice_wall', 'mage', {
     charLevel: 15,
-    schools: { water: 20 },
+    classes: { mage: 20 },
     skills: { ice_shard: 5, rain: 3 },
   });
 
   it('lists everything missing, and nothing once it is met', () => {
     expect(missingFor(wall, names, state(10, { ice_shard: 2 }, 8))).toEqual([
       'character level 15 (have 10)',
-      'Water level 20 (have 8)',
+      'Mage level 20 (have 8)',
       'ice shard level 5 (have 2)',
       'rain level 3 (have 0)',
     ]);
@@ -242,17 +241,17 @@ describe('zooming to a school', () => {
     const whole = sectorBox(null);
     expect(whole.w).toBe(WHEEL.size * 2);
     const lay = wheelLayout(skills);
-    const bow = sectorBox('bow', lay);
+    const bow = sectorBox('ranger', lay);
     expect(bow.w).toBeLessThan(whole.w / 2);
     expect(bow.w).toBe(bow.h);
-    for (const n of lay.nodes.filter((x) => x.school === 'bow')) {
+    for (const n of lay.nodes.filter((x) => x.school === 'ranger')) {
       expect(n.x).toBeGreaterThan(bow.x);
       expect(n.x).toBeLessThan(bow.x + bow.w);
       expect(n.y).toBeGreaterThan(bow.y);
       expect(n.y).toBeLessThan(bow.y + bow.h);
     }
     // With no skills, the middle of the sector.
-    const empty = sectorBox('bow');
+    const empty = sectorBox('warrior');
     expect(empty.x + empty.w / 2).toBeCloseTo(0);
   });
 });

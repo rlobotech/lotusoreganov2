@@ -34,7 +34,8 @@
   const layout = $derived(wheelLayout(skills));
   const byId = $derived(new Map(skills.map((s) => [s.id, s])));
   const nameOf = (id: string) => byId.get(id)?.name ?? id;
-  const schoolLevel = (school: string) => member.schools.find((s) => s.id === school)?.level ?? 0;
+  const classLevel = (school: string) =>
+    member.classSkills.find((s) => s.id === school)?.level ?? 0;
 
   let selected = $state<string | null>(null);
   let box = $state(sectorBox(null));
@@ -43,7 +44,7 @@
   const info = $derived(selected ? byId.get(selected) : undefined);
   const known = (id: string) => member.skills.includes(id);
   const missing = (s: SkillInfo) =>
-    missingFor(s, nameOf, { level, skillLevels: member.skillLevels, schoolLevel });
+    missingFor(s, nameOf, { level, skillLevels: member.skillLevels, classLevel });
 
   type Status = 'known' | 'ready' | 'book' | 'locked';
   /** Learned, ready to learn by itself (requirements met), a starting skill (a class or a book), or locked. */
@@ -51,7 +52,7 @@
     if (known(s.id)) return 'known';
     const hasReq =
       !!s.requires.charLevel ||
-      Object.keys(s.requires.schools ?? {}).length > 0 ||
+      Object.keys(s.requires.classes ?? {}).length > 0 ||
       Object.keys(s.requires.skills ?? {}).length > 0;
     if (!hasReq || s.bookOnly) return 'book';
     return missing(s).length === 0 ? 'ready' : 'locked';
@@ -264,12 +265,12 @@
         transform="translate({b.x} {b.y})"
         role="button"
         tabindex="0"
-        aria-label="{SCHOOL_LABELS[school]}, level {schoolLevel(school)}. Zoom to this school"
+        aria-label="{SCHOOL_LABELS[school]}, level {classLevel(school)}. Zoom to this class"
         onclick={() => (zoomedSchool === school ? whole() : focus(school))}
         onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && focus(school)}
       >
         <circle r="38" fill="#1a1722" stroke={colorOf(school)} stroke-width="5" />
-        <text class="lvl" y="9">{schoolLevel(school)}</text>
+        <text class="lvl" y="9">{classLevel(school)}</text>
         <text class="school" fill={colorOf(school)} y="-52">{SCHOOL_LABELS[school]}</text>
       </g>
     {/each}
@@ -297,9 +298,7 @@
     {@const lv = member.skillLevels[info.id]}
     <div class="row">
       <h4>{info.name}{info.proposed ? ' †' : ''}</h4>
-      <span class="muted small"
-        >{info.schools.map((s) => SCHOOL_LABELS[s as School] ?? s).join(' + ')}</span
-      >
+      <span class="muted small">{SCHOOL_LABELS[info.home as School] ?? info.home}</span>
     </div>
     {#if st === 'known' && lv}
       <div class="small">
@@ -323,13 +322,13 @@
             ✓ Requirements met: it is learned on its own.
           </div>{/if}
       {/each}
-    {:else if info.requires.charLevel || Object.keys(info.requires.schools ?? {}).length || Object.keys(info.requires.skills ?? {}).length}
+    {:else if info.requires.charLevel || Object.keys(info.requires.classes ?? {}).length || Object.keys(info.requires.skills ?? {}).length}
       <div class="muted small">Requirements met.</div>
     {/if}
     {#if member.skillIssues[info.id]}
       <div class="small bad">Cannot be used now: {member.skillIssues[info.id]}</div>
     {/if}
-    {#if member.mine && st === 'known' && info.usable && !info.passive && info.schools.length}
+    {#if member.mine && st === 'known' && info.usable && !info.passive && info.home}
       {#if member.equipped.includes(info.id)}
         <button onclick={() => onPutDown(info.id)}>Put down</button>
       {:else}

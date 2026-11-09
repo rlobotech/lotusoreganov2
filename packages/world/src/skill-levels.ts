@@ -1,17 +1,17 @@
 import type { DamageType, WeaponKind } from '@game/engine';
 import {
-  MAX_RING_SCHOOL_LEVEL,
+  CLASS_NAMES,
+  MAX_CLASS_SKILL_LEVEL,
   MAX_SKILL_LEVEL,
-  RING_NAMES,
   SKILL_TREE,
   type Measure,
-  type RingSchool,
   type TreeNode,
 } from './skill-tree.ts';
+import type { ClassId } from './types.ts';
 
 /**
- * The rules of skill levels, school levels, requirements and equipped skills (see the design in
- * docs/skill_schools_sheet.csv). Everything here is pure: it works on a small `SkillState` and the
+ * The rules of skill levels, class skill levels, requirements and equipped skills (see the design in
+ * plans/plan_2026_11_09_16_40_class_skill_system.md). Everything here is pure: it works on a small `SkillState` and the
  * tree, not on a whole party member, so it can be tested alone and wired into the game later.
  */
 
@@ -33,39 +33,35 @@ export const newSkillState = (known: string[] = []): SkillState => ({
 export const skillLevelOf = (s: Pick<SkillState, 'skillLevels'>, id: string): number =>
   s.skillLevels[id] ?? 0;
 
-// ---------- school levels and power ----------
+// ---------- class skill levels and power ----------
 
 /**
- * A school's level: the sum of the levels of its skills, capped at 100. A dual skill belongs to
- * both of its schools, so its level counts for both.
+ * A class skill level: the sum of the levels of the skills of that class's tree the character
+ * knows, capped at 100. Every character has a level in every class tree, not only its own.
  */
-export function schoolLevelOf(
+export function classLevelOf(
   s: Pick<SkillState, 'skillLevels'>,
-  school: RingSchool,
+  cls: ClassId,
   tree: Record<string, TreeNode> = SKILL_TREE,
 ): number {
   let sum = 0;
   for (const n of Object.values(tree)) {
-    if ((n.schools as RingSchool[]).includes(school)) sum += skillLevelOf(s, n.id);
+    if (n.home === cls) sum += skillLevelOf(s, n.id);
   }
-  return Math.min(MAX_RING_SCHOOL_LEVEL, sum);
+  return Math.min(MAX_CLASS_SKILL_LEVEL, sum);
 }
 
-/** Each school point gives 1% power to the skills of the school. */
-export const POWER_PER_SCHOOL_POINT = 0.01;
-export const schoolPower = (level: number): number => 1 + level * POWER_PER_SCHOOL_POINT;
+/** Each class skill point gives 1% power to the skills of the tree. */
+export const POWER_PER_CLASS_POINT = 0.01;
+export const classPower = (level: number): number => 1 + level * POWER_PER_CLASS_POINT;
 
-/**
- * The power a skill gets from its schools: a dual skill uses the better of its two schools, so a
- * character strong in either one gets the benefit.
- */
-export function skillSchoolPower(
+/** The power a skill gets from its home tree. */
+export function skillClassPower(
   s: Pick<SkillState, 'skillLevels'>,
-  node: Pick<TreeNode, 'schools'>,
+  node: Pick<TreeNode, 'home'>,
   tree: Record<string, TreeNode> = SKILL_TREE,
 ): number {
-  const best = Math.max(...node.schools.map((sc) => schoolLevelOf(s, sc, tree)));
-  return schoolPower(best);
+  return classPower(classLevelOf(s, node.home, tree));
 }
 
 /** Each level of a skill makes it 5% stronger than at level 1 (level 10 is +45%). */
@@ -75,8 +71,8 @@ export const skillLevelPower = (level: number): number =>
 
 /** Power can also stretch a status instead of a number: one more round every 20 points. */
 export const STATUS_POINTS_PER_ROUND = 20;
-export const statusBonusRounds = (schoolLevel: number): number =>
-  Math.floor(schoolLevel / STATUS_POINTS_PER_ROUND);
+export const statusBonusRounds = (classLevel: number): number =>
+  Math.floor(classLevel / STATUS_POINTS_PER_ROUND);
 
 // ---------- raising a skill's level ----------
 
@@ -88,13 +84,13 @@ export const COST_GROWTH = 1.5;
 export const COST_PER_UNLOCK_LEVEL = 1 / 10;
 
 /**
- * How hard a skill is to come by, from its requirements: the highest school level or character
+ * How hard a skill is to come by, from its requirements: the highest class skill level or character
  * level it asks for (a starter asks for none). It scales the cost of every one of its levels, so a
- * skill that unlocks at school level 50 needs far more for its first level-up than a starter.
+ * skill that unlocks at class level 50 needs far more for its first level-up than a starter.
  */
 export function unlockLevel(node: Pick<TreeNode, 'requires'>): number {
   const r = node.requires;
-  return Math.max(0, r.charLevel ?? 0, ...Object.values(r.schools ?? {}));
+  return Math.max(0, r.charLevel ?? 0, ...Object.values(r.classes ?? {}));
 }
 
 /** What it takes to go from `level` to `level + 1` (in the skill's measure), or 0 at the top. */
@@ -214,9 +210,9 @@ export function unmetSkillRequirements(
   if (r.charLevel && charLevel < r.charLevel) {
     out.push(`character level ${r.charLevel} (have ${charLevel})`);
   }
-  for (const [school, need] of Object.entries(r.schools ?? {}) as Array<[RingSchool, number]>) {
-    const have = schoolLevelOf(s, school, tree);
-    if (have < need) out.push(`${RING_NAMES[school]} level ${need} (have ${have})`);
+  for (const [cls, need] of Object.entries(r.classes ?? {}) as Array<[ClassId, number]>) {
+    const have = classLevelOf(s, cls, tree);
+    if (have < need) out.push(`${CLASS_NAMES[cls]} level ${need} (have ${have})`);
   }
   for (const [id, need] of Object.entries(r.skills ?? {})) {
     const have = skillLevelOf(s, id);

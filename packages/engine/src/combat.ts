@@ -306,7 +306,7 @@ export function runCombat(input: CombatInput): CombatResult {
     }
 
     const attr = caster.def.attributes[skill.attr];
-    // The unit's own skill and school levels make the skill stronger.
+    // The unit's own skill and class skill levels make the skill stronger.
     const strength = caster.def.skillMods?.[skill.id]?.power ?? 1;
     // Hiding is broken by a damaging skill, and the first hit out of it is an ambush.
     const ambush = skill.kind === 'damage' && isHidden(caster);

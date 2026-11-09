@@ -221,17 +221,18 @@ describe('gear and bag', () => {
   });
 });
 
-describe('schools and skill books', () => {
-  it('shows schools and locked skills, and a book teaches a skill through the API', async () => {
+describe('class skills and skill books', () => {
+  it('shows class skills and locked skills, and a book teaches a skill through the API', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     const { party } = (await call(cookie, 'GET', '/parties/me')).json();
     const warrior = party.members[0];
     // Three sword skills at level 1 (two masteries and Slash).
-    expect(warrior.schools.find((x: { id: string }) => x.id === 'sword').level).toBe(3);
-    // Every school is listed, the ones not started at level 0.
-    expect(warrior.schools).toHaveLength(13);
-    expect(warrior.schools.find((x: { id: string }) => x.id === 'fire').level).toBe(0);
+    // The Warrior starts with five skills of its own tree at level 1.
+    expect(warrior.classSkills.find((x: { id: string }) => x.id === 'warrior').level).toBe(5);
+    // Every class tree is listed, the ones without skills at level 0.
+    expect(warrior.classSkills).toHaveLength(11);
+    expect(warrior.classSkills.find((x: { id: string }) => x.id === 'mage').level).toBe(0);
     expect(warrior.equipped).toContain('sword_slash');
     expect(warrior.equipLimit).toBe(6);
     expect(Array.isArray(warrior.locked)).toBe(true);
@@ -291,11 +292,11 @@ describe('carrying skills', () => {
     const body2 = (await call(cookie, 'GET', '/content/skills')).json();
     const catalog = (Array.isArray(body2) ? body2 : body2.skills) as Array<{
       id: string;
-      requires: { schools?: Record<string, number> };
+      requires: { classes?: Record<string, number> };
       measure: string;
     }>;
     const whirl = catalog.find((s) => s.id === 'whirlwind')!;
-    expect(whirl.requires.schools).toEqual({ sword: 30 });
+    expect(whirl.requires.classes).toEqual({ warrior: 30 });
     expect(whirl.measure).toBe('damage');
   });
 });

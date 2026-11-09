@@ -6,13 +6,13 @@ import {
   DEFAULT_BAG_SIZE,
   memberBreakdown,
   memberDerived,
-  MAX_RING_SCHOOL_LEVEL,
+  MAX_CLASS_SKILL_LEVEL,
   equippedLimit,
   weaponProblem,
   levelUpCost,
-  memberSchools,
-  memberSchoolLevel,
-  RING_NAMES,
+  memberClassLevel,
+  CLASS_IDS,
+  CLASS_NAMES,
   SKILL_TREE,
   BAG_SLOTS,
   bagCapacity,
@@ -38,7 +38,6 @@ import {
   shopItem,
   SKILLS,
   unlockProblem,
-  SCHOOL_RING,
   spendableGold,
   tradeCity,
   xpToNext,
@@ -214,12 +213,12 @@ export function summarize(state: PartyState, world: WorldDef, viewer?: string): 
         gold: m.gold,
         mine: canControl(m, viewer),
         skills: m.skills,
-        // Every school, in ring order, with the level (0 for one the character has not started).
-        schools: SCHOOL_RING.map((id) => ({
+        // Every class tree with the character's level in it (0 when it has none of its skills).
+        classSkills: CLASS_IDS.map((id) => ({
           id,
-          name: RING_NAMES[id],
-          level: memberSchools(m)[id] ?? 0,
-          max: MAX_RING_SCHOOL_LEVEL,
+          name: CLASS_NAMES[id],
+          level: memberClassLevel(m, id),
+          max: MAX_CLASS_SKILL_LEVEL,
         })),
         skillLevels: Object.fromEntries(
           Object.entries(m.skillLevels).map(([id, level]) => {
@@ -237,10 +236,9 @@ export function summarize(state: PartyState, world: WorldDef, viewer?: string): 
           }),
         ),
         locked: Object.values(SKILL_TREE).flatMap((n) => {
-          // Skills of schools the character has, that it cannot learn yet.
+          // Skills of the character's own tree that it cannot learn yet (other trees need a book).
           const why = unlockProblem(m, state.level, n);
-          const open = n.schools.some((sc) => memberSchoolLevel(m, sc) > 0);
-          return why && open && !m.skills.includes(n.id) && !/starting skill/.test(why)
+          return why && n.home === m.cls && !m.skills.includes(n.id) && !/starting skill/.test(why)
             ? [{ skill: n.id, missing: why }]
             : [];
         }),
@@ -308,7 +306,7 @@ export function skillCatalog(): SkillInfo[] {
       ...(s.radius ? { radius: s.radius } : {}),
       ...(s.retreat ? { retreat: s.retreat } : {}),
       ...(s.free ? { free: true } : {}),
-      schools: node ? [...node.schools] : [],
+      home: node?.home ?? '',
       ...(node?.bookOnly ? { bookOnly: true } : {}),
       ...(node?.passive ? { passive: true } : {}),
       measure: node?.measure ?? 'uses',
@@ -337,7 +335,7 @@ export function skillCatalog(): SkillInfo[] {
       manaCost: 0,
       cooldown: 0,
       side: 'self',
-      schools: [...n.schools],
+      home: n.home,
       ...(n.passive ? { passive: true } : {}),
       measure: n.measure,
       requires: n.requires,

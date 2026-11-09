@@ -183,7 +183,7 @@ export interface Member {
   autoAlloc: boolean;
   /** Skills this member has learned (the basic Attack included for classes that have it). */
   skills: string[];
-  /** The level (1 to 10) of every learned skill of the tree; school levels are the sums (skill-levels.ts). */
+  /** The level (1 to 10) of every learned skill of the tree; class skill levels are the sums (skill-levels.ts). */
   skillLevels: Record<string, number>;
   /** Progress towards the next level of each skill, in the skill's own measure. */
   skillXp: Record<string, number>;

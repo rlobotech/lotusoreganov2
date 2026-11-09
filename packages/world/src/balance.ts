@@ -29,7 +29,7 @@ export const trainedSkillLevel = (level: number): number =>
 
 /**
  * A party as a player would have it at `level`: attribute points spent by the class pattern, the
- * class kit at that level, schools trained to match, and every skill those schools unlock.
+ * class kit at that level, class trees trained to match, and every skill those trees unlock.
  */
 export function partyAtLevel(level: number, opts: PartyAtLevelOptions = {}): PartyState {
   const classes = opts.classes ?? DEFAULT_CLASSES;
@@ -47,7 +47,7 @@ export function partyAtLevel(level: number, opts: PartyAtLevelOptions = {}): Par
     grantPoints(m, (level - 1) * 1);
     m.equipment = starterGear(cls.kit, m.id, level, opts.rarity ?? 'common');
     // Every skill the character knows is trained to match its level, which unlocks more skills
-    // (their requirements follow from the school levels), until nothing new opens up.
+    // (their requirements follow from the class skill levels), until nothing new opens up.
     const trained = trainedSkillLevel(level);
     for (let again = true; again;) {
       again = false;

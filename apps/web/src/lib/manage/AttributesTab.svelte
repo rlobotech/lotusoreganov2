@@ -151,8 +151,8 @@
   </section>
 
   <section class="card">
-    <div class="label">Schools</div>
-    {#each m.schools as s (s.id)}
+    <div class="label">Class skills</div>
+    {#each [...m.classSkills].sort((a, b) => b.level - a.level) as s (s.id)}
       <div class="row2" class:muted={s.level === 0} title="Level {s.level} of {s.max}">
         <span>{s.name}</span>
         <span>
@@ -162,7 +162,7 @@
       </div>
     {/each}
     <div class="muted tiny">
-      A school grows as its skills are used. Skills are in the Spellbook tab.
+      A class tree grows as its skills are used. Skills are in the Spellbook tab.
     </div>
   </section>
 </div>

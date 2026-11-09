@@ -1,65 +1,47 @@
 import type { WeaponKind } from '@game/engine';
+import type { ClassId } from './types.ts';
 
 /**
- * The skill tree: thirteen schools in a ring, and for every skill its place in the tree (which
- * schools it belongs to, what it needs, what raises its level). It is the data side of the rules in
- * skill-levels.ts; the combat definition of a skill (damage, range, cost) is a `SkillDef` with the
- * same id. See docs/skill_schools_sheet.csv for the design.
+ * The skill tree: one tree per class (the "Class Skill" system), and for every skill its home class,
+ * what it needs and what raises its level. It is the data side of the rules in skill-levels.ts; the
+ * combat definition of a skill (damage, range, cost) is a `SkillDef` with the same id. See
+ * plans/plan_2026_11_09_16_40_class_skill_system.md for the design.
  */
 
-/** The schools in ring order: each is next to the one before and after it (Dark is next to Bow). */
-export const SCHOOL_RING = [
-  'bow',
-  'electric',
-  'axe',
-  'fire',
-  'sword',
-  'water',
-  'staff',
-  'mace',
-  'light',
-  'shield',
-  'earth',
-  'dagger',
-  'dark',
-] as const;
-export type RingSchool = (typeof SCHOOL_RING)[number];
+/** The eleven classes: each one has its own skill tree. */
+export const CLASS_IDS = [
+  'warrior',
+  'barbarian',
+  'paladin',
+  'priest',
+  'mage',
+  'warlock',
+  'necromancer',
+  'shaman',
+  'druid',
+  'ranger',
+  'rogue',
+] as const satisfies readonly ClassId[];
 
-export const RING_NAMES: Record<RingSchool, string> = {
-  bow: 'Bow',
-  electric: 'Air / Electric',
-  axe: 'Axe',
-  fire: 'Fire',
-  sword: 'Sword',
-  water: 'Water',
-  staff: 'Staff',
-  mace: 'Mace',
-  light: 'Light',
-  shield: 'Shield',
-  earth: 'Earth',
-  dagger: 'Dagger',
-  dark: 'Dark',
+export const CLASS_NAMES: Record<ClassId, string> = {
+  warrior: 'Warrior',
+  barbarian: 'Barbarian',
+  paladin: 'Paladin',
+  priest: 'Priest',
+  mage: 'Mage',
+  warlock: 'Warlock',
+  necromancer: 'Necromancer',
+  shaman: 'Shaman',
+  druid: 'Druid',
+  ranger: 'Ranger',
+  rogue: 'Rogue',
 };
 
-/** Whether two schools touch on the ring (adjacent schools are likelier to share dual skills). */
-export function areAdjacent(a: RingSchool, b: RingSchool): boolean {
-  const n = SCHOOL_RING.length;
-  const d = Math.abs(SCHOOL_RING.indexOf(a) - SCHOOL_RING.indexOf(b));
-  return Math.min(d, n - d) === 1;
-}
-
-/** The two schools beside a school on the ring. */
-export function adjacentSchools(school: RingSchool): [RingSchool, RingSchool] {
-  const n = SCHOOL_RING.length;
-  const i = SCHOOL_RING.indexOf(school);
-  return [SCHOOL_RING[(i + n - 1) % n]!, SCHOOL_RING[(i + 1) % n]!];
-}
-
 export const MAX_SKILL_LEVEL = 10;
-/** A school's level is the sum of its skills' levels, never more than this (10 skills x 10 levels). */
-export const MAX_RING_SCHOOL_LEVEL = 100;
-/** The hardest school level any skill asks for: everything can be learned by school level 80. */
-export const MAX_UNLOCK_SCHOOL_LEVEL = 80;
+/** A class skill level is the sum of its skills' levels, never more than this (10 skills x 10 levels). */
+export const MAX_CLASS_SKILL_LEVEL = 100;
+/** The hardest class skill level any skill asks for: everything can be learned by level 80. */
+export const MAX_UNLOCK_CLASS_LEVEL = 80;
 
 /** What raises a skill's level. */
 export type Measure = 'damage' | 'healing' | 'uses';
@@ -67,9 +49,9 @@ export type Measure = 'damage' | 'healing' | 'uses';
 /** What a skill needs before it can be learned. All parts must be met. */
 export interface Requirements {
   charLevel?: number;
-  /** School levels, by school (a dual skill lists both). */
-  schools?: Partial<Record<RingSchool, number>>;
-  /** Other skills at a level or higher. */
+  /** Class skill levels, by class (the skill's own tree or another class's). */
+  classes?: Partial<Record<ClassId, number>>;
+  /** Other skills at a level or higher, from any tree. */
   skills?: Record<string, number>;
 }
 
@@ -86,9 +68,9 @@ export type MasteryTraining =
 export interface TreeNode {
   id: string;
   name: string;
-  /** One school, or two for a dual skill (it shows in both trees and its level counts for both). */
-  schools: [RingSchool] | [RingSchool, RingSchool];
-  /** Skills that share a name across schools (Slash) are separate nodes with the same family. */
+  /** The class whose tree it is in, and whose class skill level gives it power. */
+  home: ClassId;
+  /** Skills that share a theme across classes (Slash) are separate nodes with the same family. */
   family?: string;
   requires: Requirements;
   measure: Measure;
@@ -101,21 +83,19 @@ export interface TreeNode {
   proposed?: boolean;
 }
 
-export const isDual = (n: Pick<TreeNode, 'schools'>): boolean => n.schools.length === 2;
+type Extra = Partial<Omit<TreeNode, 'id' | 'name' | 'home'>>;
 
-type Extra = Partial<Omit<TreeNode, 'id' | 'name' | 'schools'>>;
-
-function node(id: string, name: string, schools: TreeNode['schools'], extra: Extra = {}): TreeNode {
-  return { id, name, schools, requires: {}, measure: 'uses', ...extra };
+function node(id: string, name: string, home: ClassId, extra: Extra = {}): TreeNode {
+  return { id, name, home, requires: {}, measure: 'uses', ...extra };
 }
 
 /** A passive mastery that levels with damage (or damage stopped, for a shield). */
 const weaponMastery = (
   id: string,
   name: string,
-  school: RingSchool,
+  home: ClassId,
   trainedBy: MasteryTraining,
-): TreeNode => node(id, name, [school], { passive: true, measure: 'damage', trainedBy });
+): TreeNode => node(id, name, home, { passive: true, measure: 'damage', trainedBy });
 
 /**
  * The thirty-two starting skills of the sheet. A node has the id of its combat skill (`SKILLS`):
@@ -126,85 +106,85 @@ const weaponMastery = (
  */
 const STARTERS: TreeNode[] = [
   // Bow
-  weaponMastery('bow_mastery', 'Bow Mastery', 'bow', { by: 'weapon', kinds: ['bow'] }),
-  node('ricochet_arrow', 'Ricochet Arrow', ['bow'], { measure: 'damage' }),
+  weaponMastery('bow_mastery', 'Bow Mastery', 'ranger', { by: 'weapon', kinds: ['bow'] }),
+  node('ricochet_arrow', 'Ricochet Arrow', 'ranger', { measure: 'damage' }),
   // Air / Electric
-  node('gust', 'Gust', ['electric'], { measure: 'damage' }),
-  node('staff_bolt', 'Lightning Bolt', ['electric'], { measure: 'damage' }),
+  node('gust', 'Gust', 'shaman', { measure: 'damage' }),
+  node('staff_bolt', 'Lightning Bolt', 'mage', { measure: 'damage' }),
   // Axe
-  weaponMastery('axe_dual_wield_mastery', 'Axe Dual Wield Mastery', 'axe', {
+  weaponMastery('axe_dual_wield_mastery', 'Axe Dual Wield Mastery', 'barbarian', {
     by: 'weapon',
     kinds: ['axe'],
     dual: true,
   }),
-  weaponMastery('axe_two_handed_mastery', 'Axe Two Handed Mastery', 'axe', {
+  weaponMastery('axe_two_handed_mastery', 'Axe Two Handed Mastery', 'barbarian', {
     by: 'weapon',
     kinds: ['axe'],
     hands: 2,
   }),
-  node('axe_slash', 'Slash', ['axe'], { family: 'slash', measure: 'damage' }),
+  node('axe_slash', 'Slash', 'barbarian', { family: 'slash', measure: 'damage' }),
   // Fire
-  node('ember', 'Fire Bolt', ['fire'], { measure: 'damage' }),
-  node('summon_imp', 'Summon Imp', ['fire', 'dark'], {
+  node('ember', 'Fire Bolt', 'mage', { measure: 'damage' }),
+  node('summon_imp', 'Summon Imp', 'warlock', {
     requires: { skills: { demonology_mastery: 1 } },
   }),
   // Sword
-  weaponMastery('sword_one_hand_mastery', 'Sword One Hand Mastery', 'sword', {
+  weaponMastery('sword_one_hand_mastery', 'Sword One Hand Mastery', 'warrior', {
     by: 'weapon',
     kinds: ['sword'],
     hands: 1,
   }),
-  weaponMastery('sword_two_handed_mastery', 'Sword Two Handed Mastery', 'sword', {
+  weaponMastery('sword_two_handed_mastery', 'Sword Two Handed Mastery', 'warrior', {
     by: 'weapon',
     kinds: ['sword'],
     hands: 2,
   }),
-  node('sword_slash', 'Slash', ['sword'], { family: 'slash', measure: 'damage' }),
+  node('sword_slash', 'Slash', 'warrior', { family: 'slash', measure: 'damage' }),
   // Water
-  node('frost_shard', 'Ice Bolt', ['water'], { measure: 'damage' }),
-  node('rain', 'Rain', ['water'], { proposed: true }),
+  node('frost_shard', 'Ice Bolt', 'mage', { measure: 'damage' }),
+  node('rain', 'Rain', 'mage', { proposed: true }),
   // Staff
-  node('staff_mastery', 'Staff Mastery', ['staff'], {
+  node('staff_mastery', 'Staff Mastery', 'mage', {
     passive: true,
     trainedBy: { by: 'elemental' },
   }),
-  node('staff_strike', 'Staff Strike', ['staff'], { measure: 'damage', proposed: true }),
+  node('staff_strike', 'Staff Strike', 'mage', { measure: 'damage', proposed: true }),
   // Mace
-  weaponMastery('mace_one_hand_mastery', 'Mace One Hand Mastery', 'mace', {
+  weaponMastery('mace_one_hand_mastery', 'Mace One Hand Mastery', 'priest', {
     by: 'weapon',
     kinds: ['mace', 'hammer'],
     hands: 1,
   }),
-  weaponMastery('mace_two_handed_mastery', 'Mace Two Handed Mastery', 'mace', {
+  weaponMastery('mace_two_handed_mastery', 'Mace Two Handed Mastery', 'paladin', {
     by: 'weapon',
     kinds: ['mace', 'hammer'],
     hands: 2,
   }),
-  node('blunt_strike', 'Blunt Strike', ['mace'], { measure: 'damage' }),
+  node('blunt_strike', 'Blunt Strike', 'priest', { measure: 'damage' }),
   // Light
-  node('heal', 'Less Heal', ['light'], { measure: 'healing' }),
-  node('smite', 'Holy Bolt', ['light'], { measure: 'damage' }),
+  node('heal', 'Less Heal', 'priest', { measure: 'healing' }),
+  node('smite', 'Holy Bolt', 'priest', { measure: 'damage' }),
   // Shield
-  weaponMastery('shield_mastery', 'Shield Mastery', 'shield', { by: 'shield' }),
-  node('defensive_stance', 'Defensive Stance', ['shield']),
+  weaponMastery('shield_mastery', 'Shield Mastery', 'warrior', { by: 'shield' }),
+  node('defensive_stance', 'Defensive Stance', 'warrior'),
   // Earth
-  node('poison_dart', 'Poison Dart', ['earth'], { measure: 'damage' }),
-  node('fortify', 'Fortify', ['earth']),
+  node('poison_dart', 'Poison Dart', 'druid', { measure: 'damage' }),
+  node('fortify', 'Fortify', 'druid'),
   // Dagger
-  weaponMastery('dagger_mastery', 'Dagger Mastery', 'dagger', { by: 'weapon', kinds: ['dagger'] }),
-  node('dagger_slash', 'Slash', ['dagger'], { family: 'slash', measure: 'damage' }),
+  weaponMastery('dagger_mastery', 'Dagger Mastery', 'rogue', { by: 'weapon', kinds: ['dagger'] }),
+  node('dagger_slash', 'Slash', 'rogue', { family: 'slash', measure: 'damage' }),
   // Dark
-  node('demonology_mastery', 'Demonology Mastery', ['dark'], {
+  node('demonology_mastery', 'Demonology Mastery', 'warlock', {
     passive: true,
     trainedBy: { by: 'skills', ids: ['summon_imp'] },
   }),
-  node('shadow_bolt', 'Void Bolt', ['dark'], { measure: 'damage' }),
-  node('dash', 'Dash', ['dark']),
-  node('necromancy_mastery', 'Necromancy Mastery', ['dark'], {
+  node('shadow_bolt', 'Void Bolt', 'warlock', { measure: 'damage' }),
+  node('dash', 'Dash', 'rogue'),
+  node('necromancy_mastery', 'Necromancy Mastery', 'necromancer', {
     passive: true,
     trainedBy: { by: 'skills', ids: ['summon_skeleton'] },
   }),
-  node('summon_skeleton', 'Summon Skeleton', ['dark']),
+  node('summon_skeleton', 'Summon Skeleton', 'necromancer'),
 ];
 
 /**
@@ -214,93 +194,93 @@ const STARTERS: TreeNode[] = [
  */
 const EARLIER: TreeNode[] = [
   // Sword
-  node('power_strike', 'Power Strike', ['sword'], {
+  node('power_strike', 'Power Strike', 'warrior', {
     measure: 'damage',
-    requires: { schools: { sword: 5 }, skills: { sword_slash: 2 } },
+    requires: { classes: { warrior: 6 }, skills: { sword_slash: 2 } },
   }),
-  node('war_cry', 'War Cry', ['sword'], { requires: { schools: { sword: 5 } } }),
-  node('lunge', 'Lunge', ['sword'], {
+  node('war_cry', 'War Cry', 'warrior', { requires: { classes: { warrior: 8 } } }),
+  node('lunge', 'Lunge', 'warrior', {
     measure: 'damage',
-    requires: { schools: { sword: 15 }, skills: { power_strike: 2 } },
+    requires: { classes: { warrior: 15 }, skills: { power_strike: 2 } },
   }),
-  node('whirlwind', 'Whirlwind', ['sword'], {
+  node('whirlwind', 'Whirlwind', 'warrior', {
     measure: 'damage',
-    requires: { schools: { sword: 30 }, skills: { lunge: 3 } },
+    requires: { classes: { warrior: 30 }, skills: { lunge: 3 } },
   }),
   // Axe
-  node('axe_chop', 'Axe Chop', ['axe'], {
+  node('axe_chop', 'Axe Chop', 'barbarian', {
     measure: 'damage',
     requires: { skills: { axe_slash: 2 } },
   }),
-  node('rend', 'Rend', ['axe'], {
+  node('rend', 'Rend', 'barbarian', {
     measure: 'damage',
-    requires: { schools: { axe: 10 }, skills: { axe_chop: 2 } },
+    requires: { classes: { barbarian: 10 }, skills: { axe_chop: 2 } },
   }),
   // Mace
-  node('crushing_blow', 'Crushing Blow', ['mace'], {
+  node('crushing_blow', 'Crushing Blow', 'paladin', {
     measure: 'damage',
     requires: { skills: { blunt_strike: 2 } },
   }),
-  node('stun_bash', 'Stun Bash', ['mace'], {
+  node('stun_bash', 'Stun Bash', 'paladin', {
     measure: 'damage',
-    requires: { schools: { mace: 10 }, skills: { crushing_blow: 2 } },
+    requires: { classes: { paladin: 10 }, skills: { crushing_blow: 2 } },
   }),
   // Dagger
-  node('stab', 'Stab', ['dagger'], {
+  node('stab', 'Stab', 'rogue', {
     measure: 'damage',
     requires: { skills: { dagger_slash: 2 } },
   }),
-  node('quick_cut', 'Quick Cut', ['dagger'], {
+  node('quick_cut', 'Quick Cut', 'rogue', {
     measure: 'damage',
-    requires: { schools: { dagger: 5 } },
+    requires: { classes: { rogue: 5 } },
   }),
-  node('vanish_strike', 'Vanish Strike', ['dagger'], {
+  node('vanish_strike', 'Vanish Strike', 'rogue', {
     measure: 'damage',
-    requires: { schools: { dagger: 10 }, skills: { stab: 2 } },
+    requires: { classes: { rogue: 10 }, skills: { stab: 2 } },
   }),
-  node('throat_cut', 'Throat Cut', ['dagger'], {
+  node('throat_cut', 'Throat Cut', 'rogue', {
     measure: 'damage',
-    requires: { schools: { dagger: 25 }, skills: { vanish_strike: 2 } },
+    requires: { classes: { rogue: 25 }, skills: { vanish_strike: 2 } },
   }),
   // Bow
-  node('shoot', 'Shoot', ['bow'], {
+  node('shoot', 'Shoot', 'ranger', {
     measure: 'damage',
     requires: { skills: { ricochet_arrow: 2 } },
   }),
-  node('poison_arrow', 'Poison Arrow', ['bow'], {
+  node('poison_arrow', 'Poison Arrow', 'ranger', {
     measure: 'damage',
-    requires: { schools: { bow: 5 } },
+    requires: { classes: { ranger: 5 } },
   }),
-  node('backstep_shot', 'Backstep Shot', ['bow'], {
+  node('backstep_shot', 'Backstep Shot', 'ranger', {
     measure: 'damage',
-    requires: { schools: { bow: 10 }, skills: { shoot: 2 } },
+    requires: { classes: { ranger: 10 }, skills: { shoot: 2 } },
   }),
-  node('volley', 'Volley', ['bow'], {
+  node('volley', 'Volley', 'ranger', {
     measure: 'damage',
-    requires: { schools: { bow: 25 }, skills: { poison_arrow: 2 } },
+    requires: { classes: { ranger: 25 }, skills: { poison_arrow: 2 } },
   }),
   // Dagger and Dark: Shadow Step follows Dash (the example of the sheet; the name is still a proposal).
-  node('shadow_step', 'Shadow Step', ['dagger', 'dark'], {
+  node('shadow_step', 'Shadow Step', 'rogue', {
     proposed: true,
-    requires: { schools: { dagger: 10 }, skills: { dash: 2 } },
+    requires: { classes: { rogue: 10 }, skills: { dash: 2 } },
   }),
   // Fire, Air / Electric, Earth, Light
-  node('fireball', 'Fireball', ['fire'], {
+  node('fireball', 'Fireball', 'mage', {
     measure: 'damage',
-    requires: { schools: { fire: 10 }, skills: { ember: 2 } },
+    requires: { classes: { mage: 10 }, skills: { ember: 2 } },
   }),
-  node('chain_lightning', 'Chain Lightning', ['electric'], {
+  node('chain_lightning', 'Chain Lightning', 'shaman', {
     measure: 'damage',
     bookOnly: true,
-    requires: { schools: { electric: 20 }, skills: { staff_bolt: 2 } },
+    requires: { classes: { shaman: 20 }, skills: { staff_bolt: 2 } },
   }),
-  node('stone_spike', 'Stone Spike', ['earth'], {
+  node('stone_spike', 'Stone Spike', 'druid', {
     measure: 'damage',
-    requires: { schools: { earth: 5 } },
+    requires: { classes: { druid: 5 } },
   }),
-  node('big_heal', 'Greater Heal', ['light'], {
+  node('big_heal', 'Greater Heal', 'priest', {
     measure: 'healing',
-    requires: { schools: { light: 15 }, skills: { heal: 2 } },
+    requires: { classes: { priest: 15 }, skills: { heal: 2 } },
   }),
 ];
 
@@ -311,18 +291,18 @@ export const SKILL_TREE: Record<string, TreeNode> = Object.fromEntries(
 /** The thirty-two skills of the sheet's starter table. */
 export const STARTER_IDS: string[] = STARTERS.map((n) => n.id);
 
-/** The skills of a school's tree in catalogue order, dual skills included. */
-export const skillsOfSchool = (school: RingSchool, tree = SKILL_TREE): TreeNode[] =>
-  Object.values(tree).filter((n) => (n.schools as RingSchool[]).includes(school));
+/** The skills of a class's tree in catalogue order. */
+export const skillsOfClass = (cls: ClassId, tree = SKILL_TREE): TreeNode[] =>
+  Object.values(tree).filter((n) => n.home === cls);
 
 /** Skills with no requirements: what a character can start with. */
-export const startersOf = (school: RingSchool, tree = SKILL_TREE): TreeNode[] =>
-  skillsOfSchool(school, tree).filter((n) => isStarter(n));
+export const startersOf = (cls: ClassId, tree = SKILL_TREE): TreeNode[] =>
+  skillsOfClass(cls, tree).filter((n) => isStarter(n));
 
 export const isStarter = (n: Pick<TreeNode, 'requires'>): boolean => {
   const r = n.requires;
   return (
-    !r.charLevel && !Object.keys(r.schools ?? {}).length && !Object.keys(r.skills ?? {}).length
+    !r.charLevel && !Object.keys(r.classes ?? {}).length && !Object.keys(r.skills ?? {}).length
   );
 };
 
@@ -353,19 +333,15 @@ export function treeProblems(
   classStarts: Record<string, string[]> = CLASS_START_SKILLS,
 ): string[] {
   const out: string[] = [];
-  const schools = new Set<string>(SCHOOL_RING);
+  const classes = new Set<string>(CLASS_IDS);
   for (const [key, n] of Object.entries(tree)) {
     if (key !== n.id) out.push(`${key}: the id is ${n.id}`);
     if (!/^[a-z0-9_]+$/.test(n.id)) out.push(`${n.id}: ids are lowercase with underscores`);
-    if (n.schools.length < 1 || n.schools.length > 2) out.push(`${n.id}: one or two schools`);
-    if (n.schools.length === 2 && n.schools[0] === n.schools[1]) {
-      out.push(`${n.id}: a dual skill needs two different schools`);
-    }
-    for (const s of n.schools) if (!schools.has(s)) out.push(`${n.id}: unknown school ${s}`);
+    if (!classes.has(n.home)) out.push(`${n.id}: unknown home class ${n.home}`);
     const r = n.requires;
-    for (const [s, level] of Object.entries(r.schools ?? {})) {
-      if (!schools.has(s)) out.push(`${n.id}: requires unknown school ${s}`);
-      if (level > MAX_UNLOCK_SCHOOL_LEVEL) out.push(`${n.id}: ${s} level ${level} is over 80`);
+    for (const [c, level] of Object.entries(r.classes ?? {})) {
+      if (!classes.has(c)) out.push(`${n.id}: requires unknown class ${c}`);
+      if (level > MAX_UNLOCK_CLASS_LEVEL) out.push(`${n.id}: ${c} level ${level} is over 80`);
     }
     for (const [id, level] of Object.entries(r.skills ?? {})) {
       if (!tree[id]) out.push(`${n.id}: requires unknown skill ${id}`);

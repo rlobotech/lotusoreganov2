@@ -630,7 +630,7 @@ for (const t of HIGH) MONSTERS[t.id] = t;
 
 /**
  * Global difficulty knob for monsters, tuned with `pnpm --filter @game/world balance:levels`. It
- * rises a little with level because characters gain more from gear, schools and skills than the
+ * rises a little with level because characters gain more from gear, class skills and skills than the
  * plain attribute growth of monsters does; the curve flattens near level 100.
  */
 export const MONSTER_POWER = 1.7;

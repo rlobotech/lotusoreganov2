@@ -23,7 +23,7 @@ const skill = (d: Def): SkillDef => ({
 });
 
 const list: SkillDef[] = [
-  // Basic attack: any weapon, in no school (everyone has it).
+  // Basic attack: any weapon, in no class tree (everyone has it).
   skill({ id: 'attack', name: 'Attack', attr: 'str', power: 10, range: 1, vfx: 'slash' }),
 
   // Starting skills of the sheet that did not exist before. The summons, Dash and the masteries have
@@ -161,7 +161,7 @@ const list: SkillDef[] = [
   }),
 
   // Summons: the skill calls up a unit that fights beside the caster (see SummonDef in the engine).
-  // The summoned unit's own skills are listed here too, but are in no school: only summons use them.
+  // The summoned unit's own skills are listed here too, but are in no class tree: only summons use them.
   skill({
     id: 'imp_firebolt',
     name: 'Imp Firebolt',

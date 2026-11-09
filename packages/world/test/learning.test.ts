@@ -8,8 +8,8 @@ import {
   isUsable,
   learnSkill,
   learnUnlocked,
-  memberSchoolLevel,
-  memberSchools,
+  memberClassLevel,
+  memberClassLevels,
   trainFromFight,
   unlockProblem,
 } from '../src/learning.ts';
@@ -55,7 +55,7 @@ describe('the skill catalogue', () => {
   it('has a tree that follows the rules, and combat skills only for known ids', () => {
     expect(treeProblems()).toEqual([]);
     for (const id of Object.keys(SKILLS)) {
-      // Skills that are not in the tree (the basic Attack, and what summons use) belong to no school.
+      // Skills that are not in the tree (the basic Attack, and what summons use) belong to no class tree.
       if (id !== 'attack' && !SUMMON_SKILLS.includes(id)) expect(SKILL_TREE[id], id).toBeDefined();
     }
   });
@@ -73,7 +73,7 @@ describe('the skill catalogue', () => {
       const node = SKILL_TREE[id]!;
       expect(
         Object.keys(node.requires.skills ?? {}).length +
-          Object.keys(node.requires.schools ?? {}).length,
+          Object.keys(node.requires.classes ?? {}).length,
       ).toBeGreaterThan(0);
     }
     expect(unlockLevel(SKILL_TREE.whirlwind!)).toBeGreaterThan(
@@ -144,25 +144,33 @@ function memberUnitSkills(m: Member): string[] {
   return memberUnit(p, p.members[0]!).skills;
 }
 
-describe('school levels of a member', () => {
-  it('add up the levels of the skills of each school', () => {
+describe('class skill levels of a member', () => {
+  it('add up the levels of the skills of each class tree', () => {
     const m = mk('mage');
-    expect(memberSchoolLevel(m, 'fire')).toBe(1);
-    expect(memberSchools(m)).toMatchObject({ fire: 1, water: 1, electric: 1, staff: 1 });
+    // Staff Mastery, Fire Bolt, Ice Bolt and Lightning Bolt, each at level 1.
+    expect(memberClassLevel(m, 'mage')).toBe(4);
+    expect(memberClassLevels(m)).toEqual({ mage: 4 });
     m.skillLevels.ember = 5;
-    expect(memberSchoolLevel(m, 'fire')).toBe(5);
-    expect(memberSchoolLevel(m, 'dark')).toBe(0);
+    expect(memberClassLevel(m, 'mage')).toBe(8);
+    expect(memberClassLevel(m, 'necromancer')).toBe(0);
+  });
+
+  it('count for a character that has skills of another class too', () => {
+    const m = mk('mage');
+    m.skillLevels.dagger_slash = 3;
+    expect(memberClassLevel(m, 'rogue')).toBe(3);
+    expect(memberClassLevels(m)).toEqual({ mage: 4, rogue: 3 });
   });
 });
 
 describe('training', () => {
-  it('a carried skill levels up from what it did, and school levels follow', () => {
+  it('a carried skill levels up from what it did, and class levels follow', () => {
     const m = mk('mage');
     const need = levelUpCost(SKILL_TREE.ember!, 1);
     const { levelled } = trainFromFight([m], use(m.id, 'ember', need), 1);
     expect(levelled).toContainEqual({ member: m, skill: 'ember', level: 2, from: 1 });
     expect(m.skillLevels.ember).toBe(2);
-    expect(memberSchoolLevel(m, 'fire')).toBe(2);
+    expect(memberClassLevel(m, 'mage')).toBe(5);
   });
 
   it('a heal trains by the health it restored, a plain skill by its uses', () => {
@@ -190,10 +198,10 @@ describe('training', () => {
     expect(m.skillLevels.ember).toBe(1);
   });
 
-  it('a skill unlocks when its school level and skill levels are met, and is carried if there is room', () => {
+  it('a skill of the own class unlocks when its class level and skill levels are met, and is carried if there is room', () => {
     const w = mk('warrior');
     expect(w.skills).not.toContain('power_strike');
-    expect(unlockProblem(w, 1, SKILL_TREE.power_strike!)).toMatch(/Sword level 5/);
+    expect(unlockProblem(w, 1, SKILL_TREE.power_strike!)).toMatch(/Slash level 2/);
     w.skillLevels.sword_slash = 2;
     w.skillLevels.sword_one_hand_mastery = 3;
     expect(unlockProblem(w, 1, SKILL_TREE.power_strike!)).toBeNull();
@@ -204,7 +212,8 @@ describe('training', () => {
 
   it('starting skills and book-only skills are never learned by training', () => {
     const m = mk('mage');
-    expect(unlockProblem(m, 1, SKILL_TREE.gust!)).toMatch(/starting skill/);
+    expect(unlockProblem(m, 1, SKILL_TREE.gust!)).toMatch(/only a book/);
+    expect(unlockProblem(m, 1, SKILL_TREE.rain!)).toMatch(/starting skill/);
     m.skillLevels.staff_bolt = 4;
     m.skillLevels.ember = 9;
     expect(unlockProblem(m, 99, SKILL_TREE.chain_lightning!)).toBe('only a book teaches it');
@@ -239,23 +248,25 @@ describe('books', () => {
   it('teach a starting skill to anyone and are used up', () => {
     const p = party();
     p.bag.push(bookItem('poison_dart', 5, 'b1'));
-    expect(bookRequirement(SKILL_TREE.poison_dart!)).toBe(0);
+    expect(bookRequirement(SKILL_TREE.poison_dart!)).toEqual([]);
     expect(learnFromBook(p, 'm1', 'b1')).toEqual({ ok: true });
     expect(p.members[0]!.skills).toContain('poison_dart');
     expect(p.members[0]!.skillLevels.poison_dart).toBe(1);
     expect(p.bag).toHaveLength(0);
   });
 
-  it('advanced skills need a school level, and a refused book stays in the bag', () => {
+  it('advanced skills need a class skill level, and a refused book stays in the bag', () => {
     const p = party();
     p.bag.push(bookItem('chain_lightning', 12, 'b2'));
-    const need = bookRequirement(SKILL_TREE.chain_lightning!);
+    const [cls, need] = bookRequirement(SKILL_TREE.chain_lightning!)[0]!;
+    expect(cls).toBe('shaman');
     expect(need).toBeGreaterThan(0);
     const mage = p.members[0]!;
     const r = learnFromBook(p, mage.id, 'b2');
     expect(r).toMatchObject({ ok: false, code: 'cannot_learn' });
     expect(p.bag).toHaveLength(1);
-    mage.skillLevels.staff_bolt = need;
+    // The level in the Shaman tree counts, wherever it comes from.
+    mage.skillLevels.gust = need;
     expect(learnFromBook(p, mage.id, 'b2')).toEqual({ ok: true });
     expect(mage.skills).toContain('chain_lightning');
   });
@@ -294,7 +305,7 @@ describe('books', () => {
   });
 });
 
-describe('skill and school levels in a fight', () => {
+describe('skill and class skill levels in a fight', () => {
   it('make the skills a member carries stronger, and the unit fights with only what it carries', () => {
     const p = createParty({
       id: 'p',
@@ -309,16 +320,19 @@ describe('skill and school levels in a fight', () => {
     });
     const mage = p.members[0]!;
     const base = memberUnit(p, mage);
-    expect(base.skillMods!.ember!.power).toBeCloseTo(1 * (1 + 0.01));
+    // Four skills at level 1: the Mage tree is at level 4, +4% power.
+    expect(base.skillMods!.ember!.power).toBeCloseTo(1 * (1 + 0.04));
     mage.skillLevels.ember = 10;
     const grown = memberUnit(p, mage);
-    // Skill level 10 is +45%; the fire school (level 10) adds 10%.
-    expect(grown.skillMods!.ember!.power).toBeCloseTo(1.45 * 1.1);
+    // Skill level 10 is +45%; the Mage tree (level 13) adds 13%.
+    expect(grown.skillMods!.ember!.power).toBeCloseTo(1.45 * 1.13);
     mage.skillLevels.ember = 1;
-    mage.skillLevels.frost_shard = 20; // another school
-    expect(memberUnit(p, mage).skillMods!.ember!.power).toBeCloseTo(1.01);
-    // Water level 20 gives one more round of a status (chill) to the water skills.
+    mage.skillLevels.frost_shard = 20;
+    // Every Mage skill gets the power of the whole tree (level 23), and the tree gives one more
+    // round of a status (chill) from level 20.
+    expect(memberUnit(p, mage).skillMods!.ember!.power).toBeCloseTo(1.23);
     expect(memberUnit(p, mage).skillMods!.frost_shard!.rounds).toBe(1);
+    expect(memberUnit(p, mage).skillMods!.ember!.rounds).toBe(1);
     // A skill that is learned but not carried is not in the unit.
     mage.equipped = mage.equipped.filter((id) => id !== 'ember');
     expect(memberUnit(p, mage).skills).not.toContain('ember');
@@ -327,7 +341,7 @@ describe('skill and school levels in a fight', () => {
 });
 
 describe('the feed events of skill levels', () => {
-  it('say what the skill was before and where each of its schools stands now', () => {
+  it('say what the skill was before and where its class tree stands now', () => {
     const p = createParty({
       id: 'p',
       name: 'T',
@@ -345,10 +359,9 @@ describe('the feed events of skill levels', () => {
     const levels = r.events.filter((e) => e.kind === 'skill_level');
     expect(levels.length).toBeGreaterThan(0);
     for (const e of levels) {
-      const pl = e.payload as { skill: string; level: number; from: number; schoolLevels: object };
+      const pl = e.payload as { skill: string; level: number; from: number; classLevels: object };
       expect(pl.from).toBeLessThan(pl.level);
-      const schools = Object.keys(pl.schoolLevels);
-      expect(schools.sort()).toEqual([...SKILL_TREE[pl.skill]!.schools].sort());
+      expect(Object.keys(pl.classLevels)).toEqual([SKILL_TREE[pl.skill]!.home]);
     }
   }, 60_000);
 });

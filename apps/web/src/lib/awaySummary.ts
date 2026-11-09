@@ -1,5 +1,5 @@
 import type { FeedEntry } from '@game/shared';
-import { RING_NAMES, SKILL_TREE, type RingSchool } from '@game/world';
+import { CLASS_NAMES, SKILL_TREE } from '@game/world';
 
 /**
  * The summary pages of "While you were away", built from the feed events of the time away. A page
@@ -19,16 +19,17 @@ export interface AwayOverview {
   bagFull: boolean;
 }
 
-export interface SchoolGain {
-  school: string;
-  /** Points the school went up by while away, and its level now (when the events say). */
+export interface ClassGain {
+  /** The class tree's name. */
+  name: string;
+  /** Points the tree went up by while away, and its level now (when the events say). */
   gained: number;
   level: number | null;
 }
 
-export interface AwaySchools {
-  kind: 'schools';
-  members: Array<{ member: string; schools: SchoolGain[] }>;
+export interface AwayClasses {
+  kind: 'classes';
+  members: Array<{ member: string; classes: ClassGain[] }>;
 }
 
 export interface AwaySkills {
@@ -36,7 +37,7 @@ export interface AwaySkills {
   members: Array<{ member: string; skills: string[] }>;
 }
 
-export type SummaryPage = AwayOverview | AwaySchools | AwaySkills;
+export type SummaryPage = AwayOverview | AwayClasses | AwaySkills;
 
 type Payload = Record<string, unknown>;
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -53,7 +54,7 @@ export function buildAwaySummary(entries: FeedEntry[]): SummaryPage[] {
     quests: [],
     bagFull: false,
   };
-  const schools = new Map<string, Map<string, { gained: number; level: number | null }>>();
+  const classes = new Map<string, Map<string, { gained: number; level: number | null }>>();
   const skills = new Map<string, string[]>();
 
   for (const e of entries) {
@@ -92,15 +93,13 @@ export function buildAwaySummary(entries: FeedEntry[]): SummaryPage[] {
         const node = SKILL_TREE[String(p.skill)];
         if (!node) break;
         const gained = Math.max(1, num(p.level) - num(p.from));
-        const levels = (p.schoolLevels ?? {}) as Record<string, number>;
-        const mine = schools.get(member) ?? new Map();
-        for (const school of node.schools) {
-          const cur = mine.get(school) ?? { gained: 0, level: null };
-          cur.gained += gained;
-          if (typeof levels[school] === 'number') cur.level = levels[school]!;
-          mine.set(school, cur);
-        }
-        schools.set(member, mine);
+        const levels = (p.classLevels ?? {}) as Record<string, number>;
+        const mine = classes.get(member) ?? new Map();
+        const cur = mine.get(node.home) ?? { gained: 0, level: null };
+        cur.gained += gained;
+        if (typeof levels[node.home] === 'number') cur.level = levels[node.home]!;
+        mine.set(node.home, cur);
+        classes.set(member, mine);
         break;
       }
     }
@@ -108,14 +107,14 @@ export function buildAwaySummary(entries: FeedEntry[]): SummaryPage[] {
 
   const pages: SummaryPage[] = [];
   if (o.won + o.lost + o.draws + o.levels + o.quests.length > 0 || o.bagFull) pages.push(o);
-  if (schools.size > 0) {
+  if (classes.size > 0) {
     pages.push({
-      kind: 'schools',
-      members: [...schools].map(([member, m]) => ({
+      kind: 'classes',
+      members: [...classes].map(([member, m]) => ({
         member,
-        schools: [...m]
-          .map(([school, g]) => ({
-            school: RING_NAMES[school as RingSchool] ?? school,
+        classes: [...m]
+          .map(([cls, g]) => ({
+            name: CLASS_NAMES[cls as keyof typeof CLASS_NAMES] ?? cls,
             gained: g.gained,
             level: g.level,
           }))

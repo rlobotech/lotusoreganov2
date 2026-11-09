@@ -90,7 +90,7 @@ describe('carrying skills', () => {
 });
 
 describe('books and nothing locked to a class', () => {
-  it('a warrior learns Demonology Mastery from a book and it adds to the Dark school', () => {
+  it('a warrior learns Demonology Mastery from a book and it adds to the Warlock tree', () => {
     const p = party();
     const warrior = p.members[1]!;
     p.bag.push(bookItem('demonology_mastery', 5, 'b1'));

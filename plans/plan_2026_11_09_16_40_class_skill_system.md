@@ -1,6 +1,6 @@
 # Class Skill System
 
-Status: planned (waiting for the user's review of the mapping below)
+Status: in progress (phase 1 done, phase 2 next)
 
 Replaces the 13 skill schools of `plan_2026_11_07_16_16_skill_schools_rebuild.md` (phases 1 to 7 of that plan built the framework this plan reuses: skill levels, level-up by use, requirements, equipped slots, masteries, summons, dual wield and the rest stay as they are).
 
@@ -82,3 +82,13 @@ Notes on the mapping:
 - Each class tree has the 10-skill target of a school (so a class can reach level 100); smaller trees simply cannot yet.
 - The cap of 100 and 1% per point stay as they are.
 - Saved characters are reset, not migrated.
+
+## Phase 1 notes (what exists now)
+
+- **Tree:** `skill-tree.ts` has `CLASS_IDS`, `CLASS_NAMES`, and each `TreeNode` has a single `home` class instead of `schools`; `Requirements.classes` (class skill levels of any tree) replaces `schools`. The ring, adjacency, dual skills and `RingSchool` are gone. `skillsOfClass`, `startersOf(class)`, `MAX_CLASS_SKILL_LEVEL` (100) and `MAX_UNLOCK_CLASS_LEVEL` (80); `treeProblems` checks home classes and class requirements.
+- **Rules:** `classLevelOf` (capped sum of the skills of a tree, for any character), `classPower` (1% a point), `skillClassPower`, class names in the requirement texts. `learning.ts`: `memberClassLevel`, `memberClassLevels`; `unlockProblem` refuses a skill whose home is not the member's class ("only a book teaches a skill of the X"); the book rule relaxes class levels named by the skill's requirements (`bookRequirement` returns class and level pairs). Cross-tree requirements (skills and class levels of another tree) work and are tested with the Fire Skeleton Warrior example.
+- **Provisional homes (the mapping table, before the copies):** the existing ids keep their place in the table above: Staff Mastery is the Mage's; Mace One Hand Mastery, Blunt Strike, Less Heal and Holy Bolt are the Priest's, so the Paladin still *starts* with Priest-tree skills until phase 2 makes its own copies; Slash, the Staff Mastery of the other casters and the shared starters are not split yet. Requirement numbers are the old school numbers moved to the home class, except Power Strike (Warrior 6) and War Cry (Warrior 8), raised because the Warrior's five starting skills are already level 5.
+- **API:** `classSkills` (all 11 trees with the character's level) replaces `schools`; `SkillInfo.home` replaces `schools`; `requires.classes`; the `skill_level` feed event carries `classLevels` (the skill's home tree). The "locked skills" list shows only the character's own tree.
+- **Web (provisional until phase 5):** the skill wheel keeps its layout with eleven sectors (one per class, Warrior at the top) and class names; the Attributes window lists class skills (all 11, highest first; hiding level 0 comes with phase 5); the Spellbook list shows the started trees; the away summary page is "Class skills that grew".
+- **Tests:** world (`skill-rules`, `learning`), server, web (`awaySummary`, `wheelLayout`) rewritten for classes: sums and cap, a level in a tree that is not the character's class, power from the home tree only, cross-tree requirements, books only for other classes, the feed event.
+- **Not done on purpose:** the copies with themed names, the Paladin/Priest/caster splits, class start skills of the own tree only, books for every start skill (phases 2 and 3).

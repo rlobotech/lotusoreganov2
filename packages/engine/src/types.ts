@@ -156,7 +156,7 @@ export interface SkillDef {
   vfx?: string;
   /** The unit must wear one of these kinds of weapon to use the skill. Absent: any (or none). */
   weapons?: WeaponKind[];
-  /** The school the skill belongs to (data for the world: learning and school levels). */
+  /** The class tree the skill belongs to (data for the world: learning and class skill levels). */
   school?: string;
   /** How a character learns it by training: school level, and optionally another skill used N times. */
   unlock?: { level: number; skill?: string; uses?: number };
@@ -276,7 +276,7 @@ export interface UnitDef {
   offWeapon?: WeaponDef;
   offWeaponKind?: WeaponKind;
   /**
-   * Per-skill strength for this unit, from its skill and school levels: `power` multiplies the
+   * Per-skill strength for this unit, from its skill and class skill levels: `power` multiplies the
    * damage or healing of the skill (1 = unchanged) and `rounds` is added to the duration of the
    * status it applies.
    */

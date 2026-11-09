@@ -136,8 +136,8 @@ export interface MemberInfo {
   /** The viewing player controls this character (solo: all of them). Others are look-only. */
   mine: boolean;
   skills: string[];
-  /** Every school the character has skills in, with its level (the sum of its skills' levels, up to 100). */
-  schools: SchoolInfo[];
+  /** Every class skill tree with the character's level in it (the sum of its skills' levels, up to 100). */
+  classSkills: ClassSkillInfo[];
   /** The level of every learned skill of the tree, with its progress towards the next level. */
   skillLevels: Record<string, { level: number; xp: number; next: number | null }>;
   /** The skills carried into a fight (the AI can use only these), and how many fit at this level. */
@@ -145,12 +145,13 @@ export interface MemberInfo {
   equipLimit: number;
   /** Carried skills that cannot be used with the gear worn now, with the reason (a missing weapon). */
   skillIssues: Record<string, string>;
-  /** Skills still locked in those schools, with what is missing. */
+  /** Skills of the character's own tree it cannot learn yet, with what is missing. */
   locked: Array<{ skill: string; missing: string }>;
   ai: AiRuleInfo[];
 }
 
-export interface SchoolInfo {
+export interface ClassSkillInfo {
+  /** The class id of the tree. */
   id: string;
   name: string;
   /** 0 to `max`. */
@@ -179,20 +180,20 @@ export interface SkillInfo {
   /** Costs no action. */
   free?: boolean;
   status?: { id: string; kind: string; duration: number };
-  /** The schools whose tree it is in (two for a dual skill). */
-  schools: string[];
+  /** The class whose tree it is in. */
+  home: string;
   bookOnly?: boolean;
   /** A passive mastery: always on, takes no slot. */
   passive?: boolean;
   /** What raises its level: damage, healing or uses. */
   measure: 'damage' | 'healing' | 'uses';
-  /** What learning it needs (character level, school levels, other skills at levels). */
+  /** What learning it needs (character level, class skill levels, other skills at levels). */
   requires: {
     charLevel?: number;
-    schools?: Record<string, number>;
+    classes?: Record<string, number>;
     skills?: Record<string, number>;
   };
-  /** Skills with the same name in several schools (Slash) share a family. */
+  /** Skills with the same theme in several classes (Slash) share a family. */
   family?: string;
   /** Only a proposal until the name is settled. */
   proposed?: boolean;

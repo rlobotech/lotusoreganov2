@@ -4,18 +4,18 @@ import {
   equippedLimit,
   equipProblem,
   equipSkill,
-  schoolLevelOf,
+  classLevelOf,
   skillLevelOf,
   trainingFor,
   unmetSkillRequirements,
   type SkillUse,
 } from './skill-levels.ts';
-import { isStarter, RING_NAMES, SKILL_TREE, type RingSchool, type TreeNode } from './skill-tree.ts';
+import { CLASS_IDS, CLASS_NAMES, isStarter, SKILL_TREE, type TreeNode } from './skill-tree.ts';
 import { SKILLS } from './skills.ts';
-import type { Item, Member } from './types.ts';
+import type { ClassId, Item, Member } from './types.ts';
 
 /**
- * Learning and training in the running game: a member's skills, their levels and the school
+ * Learning and training in the running game: a member's skills, their levels and the class skill
  * levels they add up to (the rules are in skill-levels.ts). A skill can be used in a fight only if
  * it has a combat definition (`SKILLS`); the summons, Dash and the masteries wait for their
  * engine feature or are passive.
@@ -24,18 +24,18 @@ import type { Item, Member } from './types.ts';
 /** A skill with a combat definition can be carried into a fight. */
 export const isUsable = (id: string): boolean => !!SKILLS[id];
 
-/** A member's school level, from its skill levels. */
-export const memberSchoolLevel = (m: Pick<Member, 'skillLevels'>, school: RingSchool): number =>
-  schoolLevelOf(m, school);
+/** A member's class skill level in a tree, from its skill levels (any class has a level in any tree). */
+export const memberClassLevel = (m: Pick<Member, 'skillLevels'>, cls: ClassId): number =>
+  classLevelOf(m, cls);
 
-/** The school levels of a member, every school that has any (for display). */
-export function memberSchools(m: Pick<Member, 'skillLevels'>): Partial<Record<RingSchool, number>> {
-  const out: Partial<Record<RingSchool, number>> = {};
-  for (const n of Object.values(SKILL_TREE)) {
-    for (const school of n.schools) {
-      const level = memberSchoolLevel(m, school);
-      if (level > 0) out[school] = level;
-    }
+/** The class skill levels of a member: every class that has any, for display (not in tree order). */
+export function memberClassLevels(
+  m: Pick<Member, 'skillLevels'>,
+): Partial<Record<ClassId, number>> {
+  const out: Partial<Record<ClassId, number>> = {};
+  for (const cls of CLASS_IDS) {
+    const level = memberClassLevel(m, cls);
+    if (level > 0) out[cls] = level;
   }
   return out;
 }
@@ -60,12 +60,15 @@ export function startSkills(m: Member, level: number): void {
 }
 
 /**
- * What stops `m` from learning `node` by training, or null when it can be learned now. Starters
- * come with a class or from a book, so only skills with requirements are learned this way.
+ * What stops `m` from learning `node` by training, or null when it can be learned now. Only the
+ * skills of the member's own class tree are learned this way (when their requirements, which may
+ * name other classes, are met); a skill of another class comes from a book. Starters come with a
+ * class or from a book.
  */
 export function unlockProblem(m: Member, level: number, node: TreeNode): string | null {
   if (m.skills.includes(node.id)) return 'already known';
   if (node.bookOnly) return 'only a book teaches it';
+  if (node.home !== m.cls) return `only a book teaches a skill of the ${CLASS_NAMES[node.home]}`;
   if (isStarter(node)) return 'a starting skill: learned from a class or a book';
   const unmet = unmetSkillRequirements(m, level, node);
   return unmet.length ? unmet.join(', ') : null;
@@ -162,13 +165,14 @@ export function trainFromFight(
 }
 
 /**
- * The school level a book asks for before it teaches a skill: the school levels of the skill's own
- * requirements, a little relaxed (a book is a shortcut, but not past a skill's school level).
+ * The class skill level a book asks for before it teaches a skill, for each class the skill's own
+ * requirements name: those levels a little relaxed (a book is a shortcut, but not past a skill's
+ * level in the tree).
  */
-export function bookRequirement(node: TreeNode): number {
-  const levels = Object.values(node.requires.schools ?? {});
-  const top = Math.max(0, ...levels);
-  return top > 10 ? top - 5 : 0;
+export function bookRequirement(node: TreeNode): Array<[ClassId, number]> {
+  return (Object.entries(node.requires.classes ?? {}) as Array<[ClassId, number]>)
+    .map(([cls, level]): [ClassId, number] => [cls, level > 10 ? level - 5 : 0])
+    .filter(([, need]) => need > 0);
 }
 
 /** Why `m` cannot learn the book's skill right now, or null. */
@@ -179,12 +183,9 @@ export function bookProblem(m: Member, level: number, book: Pick<Item, 'teaches'
   if (node.requires.charLevel && level < node.requires.charLevel) {
     return `${m.name} needs character level ${node.requires.charLevel} to learn ${node.name}`;
   }
-  const need = bookRequirement(node);
-  if (need > 0) {
-    for (const school of node.schools) {
-      if (memberSchoolLevel(m, school) < need) {
-        return `${m.name} needs ${RING_NAMES[school]} level ${need} to learn ${node.name}`;
-      }
+  for (const [cls, need] of bookRequirement(node)) {
+    if (memberClassLevel(m, cls) < need) {
+      return `${m.name} needs ${CLASS_NAMES[cls]} level ${need} to learn ${node.name}`;
     }
   }
   return null;

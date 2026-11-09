@@ -8,10 +8,10 @@ import {
   learnable,
   levelUpCost,
   newSkillState,
-  schoolLevelOf,
-  schoolPower,
+  classLevelOf,
+  classPower,
+  skillClassPower,
   skillLevelOf,
-  skillSchoolPower,
   statusBonusRounds,
   trainingFor,
   trainSkills,
@@ -21,96 +21,54 @@ import {
   type SkillState,
 } from '../src/skill-levels.ts';
 import {
-  adjacentSchools,
-  areAdjacent,
+  CLASS_IDS,
+  CLASS_NAMES,
   CLASS_START_SKILLS,
-  isDual,
   isStarter,
-  MAX_RING_SCHOOL_LEVEL,
+  MAX_CLASS_SKILL_LEVEL,
   MAX_SKILL_LEVEL,
-  SCHOOL_RING,
   SKILL_TREE,
-  skillsOfSchool,
+  skillsOfClass,
   STARTER_IDS,
   startersOf,
   treeProblems,
-  type RingSchool,
   type TreeNode,
 } from '../src/skill-tree.ts';
+import type { ClassId } from '../src/types.ts';
 
 /** A tree of made-up skills, to test rules the thirty-two starters cannot show. */
 function tree(nodes: TreeNode[]): Record<string, TreeNode> {
   return Object.fromEntries(nodes.map((n) => [n.id, n]));
 }
-const n = (id: string, schools: TreeNode['schools'], over: Partial<TreeNode> = {}): TreeNode => ({
+const n = (id: string, home: ClassId, over: Partial<TreeNode> = {}): TreeNode => ({
   id,
   name: id,
-  schools,
+  home,
   requires: {},
   measure: 'uses',
   ...over,
 });
 
-describe('the ring of schools', () => {
-  it('has thirteen schools in the order of the sheet', () => {
-    expect([...SCHOOL_RING]).toEqual([
-      'bow',
-      'electric',
-      'axe',
-      'fire',
-      'sword',
-      'water',
-      'staff',
-      'mace',
-      'light',
-      'shield',
-      'earth',
-      'dagger',
-      'dark',
-    ]);
+describe('the class trees', () => {
+  it('are eleven, one for each class, with names', () => {
+    expect([...CLASS_IDS].sort()).toEqual(Object.keys(CLASS_START_SKILLS).sort());
+    for (const c of CLASS_IDS) expect(CLASS_NAMES[c]).toBeTruthy();
   });
 
-  it('is a ring: Dark is next to Bow, and each school has two neighbours', () => {
-    expect(areAdjacent('dark', 'bow')).toBe(true);
-    expect(areAdjacent('bow', 'dark')).toBe(true);
-    expect(areAdjacent('bow', 'electric')).toBe(true);
-    expect(areAdjacent('bow', 'axe')).toBe(false);
-    expect(areAdjacent('fire', 'fire')).toBe(false);
-    expect(adjacentSchools('bow')).toEqual(['dark', 'electric']);
-    expect(adjacentSchools('dark')).toEqual(['dagger', 'bow']);
-    for (const s of SCHOOL_RING) {
-      for (const o of adjacentSchools(s)) expect(areAdjacent(s, o)).toBe(true);
-    }
+  it('give every skill exactly one home class', () => {
+    for (const k of Object.values(SKILL_TREE)) expect(CLASS_IDS, k.id).toContain(k.home);
+    const total = CLASS_IDS.reduce((sum, c) => sum + skillsOfClass(c).length, 0);
+    expect(total).toBe(Object.keys(SKILL_TREE).length);
   });
 });
 
 describe('the starting skills of the sheet', () => {
-  it('are thirty-two, in the counts of the sheet, and every school has a start', () => {
-    const counts: Record<RingSchool, number> = {
-      bow: 2,
-      electric: 2,
-      axe: 3,
-      fire: 2,
-      sword: 3,
-      water: 2,
-      staff: 2,
-      mace: 3,
-      light: 2,
-      shield: 2,
-      earth: 2,
-      dagger: 2,
-      dark: 5,
-    };
-    // Summon Imp is Fire and Dark: the sheet counts it once, under Fire.
+  it('are thirty-two, and every class tree has a start', () => {
     expect(STARTER_IDS).toHaveLength(32);
-    for (const s of SCHOOL_RING) {
-      const own = skillsOfSchool(s).filter((k) => k.schools[0] === s && STARTER_IDS.includes(k.id));
-      expect(own, s).toHaveLength(counts[s]);
-      expect(startersOf(s).length, s).toBeGreaterThan(0);
-    }
+    for (const c of CLASS_IDS) expect(startersOf(c).length, c).toBeGreaterThan(0);
   });
 
-  it('follow the rules of the tree (no loops, known schools and skills, levels in range)', () => {
+  it('follow the rules of the tree (no loops, known classes and skills, levels in range)', () => {
     expect(treeProblems()).toEqual([]);
   });
 
@@ -142,22 +100,22 @@ describe('the starting skills of the sheet', () => {
     }
   });
 
-  it('keep Slash as three separate skills, one per school, with a shared family', () => {
+  it('keep Slash as three separate skills, one per class, with a shared family', () => {
     const slashes = Object.values(SKILL_TREE).filter((k) => k.family === 'slash');
     expect(slashes.map((k) => k.id).sort()).toEqual(['axe_slash', 'dagger_slash', 'sword_slash']);
-    expect(slashes.map((k) => k.schools[0]).sort()).toEqual(['axe', 'dagger', 'sword']);
+    expect(slashes.map((k) => k.home).sort()).toEqual(['barbarian', 'rogue', 'warrior']);
     const s = newSkillState(['axe_slash', 'sword_slash']);
     s.skillLevels.axe_slash = 5;
     expect(skillLevelOf(s, 'sword_slash')).toBe(1);
-    expect(schoolLevelOf(s, 'axe')).toBe(5);
-    expect(schoolLevelOf(s, 'sword')).toBe(1);
+    expect(classLevelOf(s, 'barbarian')).toBe(5);
+    expect(classLevelOf(s, 'warrior')).toBe(1);
   });
 
-  it('show a dual skill in both trees', () => {
+  it('put Summon Imp in the Warlock tree, behind Demonology Mastery', () => {
     const imp = SKILL_TREE.summon_imp!;
-    expect(isDual(imp)).toBe(true);
-    expect(skillsOfSchool('fire').map((k) => k.id)).toContain('summon_imp');
-    expect(skillsOfSchool('dark').map((k) => k.id)).toContain('summon_imp');
+    expect(imp.home).toBe('warlock');
+    expect(skillsOfClass('warlock').map((k) => k.id)).toContain('summon_imp');
+    expect(skillsOfClass('mage').map((k) => k.id)).not.toContain('summon_imp');
     expect(imp.requires.skills).toEqual({ demonology_mastery: 1 });
     expect(isStarter(imp)).toBe(false);
     expect(isStarter(SKILL_TREE.ember!)).toBe(true);
@@ -172,55 +130,50 @@ describe('the starting skills of the sheet', () => {
   });
 });
 
-describe('school level and power', () => {
-  const t = tree([
-    n('a1', ['axe']),
-    n('a2', ['axe']),
-    n('s1', ['sword']),
-    n('dual', ['axe', 'sword']),
-  ]);
+describe('class skill level and power', () => {
+  const t = tree([n('a1', 'barbarian'), n('a2', 'barbarian'), n('s1', 'warrior'), n('m1', 'mage')]);
 
-  it('is the sum of the skill levels of the school', () => {
+  it('is the sum of the skill levels of the tree', () => {
     const s = newSkillState();
     s.skillLevels = { a1: 3, a2: 4, s1: 2 };
-    expect(schoolLevelOf(s, 'axe', t)).toBe(7);
-    expect(schoolLevelOf(s, 'sword', t)).toBe(2);
-    expect(schoolLevelOf(s, 'fire', t)).toBe(0);
+    expect(classLevelOf(s, 'barbarian', t)).toBe(7);
+    expect(classLevelOf(s, 'warrior', t)).toBe(2);
+    expect(classLevelOf(s, 'mage', t)).toBe(0);
   });
 
-  it("counts a dual skill's level for both of its schools", () => {
+  it('is the same for any character: a level in a tree that is not its own class counts', () => {
+    // Nothing here knows the character's class: whoever knows the skills has the level.
     const s = newSkillState();
-    s.skillLevels = { a1: 3, dual: 6 };
-    expect(schoolLevelOf(s, 'axe', t)).toBe(9);
-    expect(schoolLevelOf(s, 'sword', t)).toBe(6);
+    s.skillLevels = { m1: 4 };
+    expect(classLevelOf(s, 'mage', t)).toBe(4);
+    expect(skillClassPower(s, t.m1!, t)).toBeCloseTo(classPower(4));
   });
 
-  it('is capped at 100, so a school with more than ten skills fills sooner', () => {
-    const many = tree(Array.from({ length: 14 }, (_, i) => n(`k${i}`, ['fire'])));
+  it('is capped at 100, so a tree with more than ten skills fills sooner', () => {
+    const many = tree(Array.from({ length: 14 }, (_, i) => n(`k${i}`, 'mage')));
     const s = newSkillState();
-    // Ten skills at level 10 is exactly 100; with 14 skills, 10 are enough.
     for (let i = 0; i < 10; i++) s.skillLevels[`k${i}`] = MAX_SKILL_LEVEL;
-    expect(schoolLevelOf(s, 'fire', many)).toBe(MAX_RING_SCHOOL_LEVEL);
+    expect(classLevelOf(s, 'mage', many)).toBe(MAX_CLASS_SKILL_LEVEL);
     for (let i = 10; i < 14; i++) s.skillLevels[`k${i}`] = MAX_SKILL_LEVEL;
-    expect(schoolLevelOf(s, 'fire', many)).toBe(MAX_RING_SCHOOL_LEVEL);
-    // Nine maxed skills and a few levels of others: 90 + 7.
+    expect(classLevelOf(s, 'mage', many)).toBe(MAX_CLASS_SKILL_LEVEL);
     const s2 = newSkillState();
     for (let i = 0; i < 9; i++) s2.skillLevels[`k${i}`] = 10;
     s2.skillLevels.k9 = 3;
     s2.skillLevels.k10 = 4;
-    expect(schoolLevelOf(s2, 'fire', many)).toBe(97);
+    expect(classLevelOf(s2, 'mage', many)).toBe(97);
   });
 
-  it('gives one percent of power per school point', () => {
-    expect(schoolPower(0)).toBe(1);
-    expect(schoolPower(50)).toBeCloseTo(1.5);
-    expect(schoolPower(100)).toBeCloseTo(2);
+  it('gives one percent of power per class skill point', () => {
+    expect(classPower(0)).toBe(1);
+    expect(classPower(50)).toBeCloseTo(1.5);
+    expect(classPower(100)).toBeCloseTo(2);
   });
 
-  it('gives a dual skill the power of the better of its two schools', () => {
+  it('gives a skill the power of its home tree only', () => {
     const s = newSkillState();
-    s.skillLevels = { a1: 30, a2: 20, s1: 4, dual: 1 };
-    expect(skillSchoolPower(s, t.dual!, t)).toBeCloseTo(schoolPower(51));
+    s.skillLevels = { a1: 30, a2: 20, s1: 4 };
+    expect(skillClassPower(s, t.s1!, t)).toBeCloseTo(classPower(4));
+    expect(skillClassPower(s, t.a1!, t)).toBeCloseTo(classPower(50));
   });
 
   it('stretches a status by one round for every twenty points', () => {
@@ -233,8 +186,8 @@ describe('school level and power', () => {
 });
 
 describe('raising a skill level by use', () => {
-  const starter = n('starter', ['fire'], { measure: 'damage' });
-  const hard = n('hard', ['fire'], { measure: 'damage', requires: { schools: { fire: 50 } } });
+  const starter = n('starter', 'mage', { measure: 'damage' });
+  const hard = n('hard', 'mage', { measure: 'damage', requires: { classes: { mage: 50 } } });
   const t = tree([starter, hard]);
 
   it('costs more for every level', () => {
@@ -251,14 +204,14 @@ describe('raising a skill level by use', () => {
     expect(levelUpCost(starter, 1)).toBe(BASE_COST.damage);
     expect(levelUpCost(hard, 1)).toBeGreaterThan(levelUpCost(starter, 1) * 4);
     // The character level counts too.
-    const gated = n('gated', ['fire'], { requires: { charLevel: 60 } });
+    const gated = n('gated', 'mage', { requires: { charLevel: 60 } });
     expect(unlockLevel(gated)).toBe(60);
-    expect(levelUpCost(gated, 1)).toBeGreaterThan(levelUpCost(n('free', ['fire']), 1));
+    expect(levelUpCost(gated, 1)).toBeGreaterThan(levelUpCost(n('free', 'mage'), 1));
   });
 
   it('has a measure of its own: damage, healing or uses', () => {
-    const heal = n('heal', ['light'], { measure: 'healing' });
-    const cast = n('cast', ['light'], { measure: 'uses' });
+    const heal = n('heal', 'priest', { measure: 'healing' });
+    const cast = n('cast', 'priest', { measure: 'uses' });
     expect(levelUpCost(heal, 1)).toBe(BASE_COST.healing);
     expect(levelUpCost(cast, 1)).toBe(BASE_COST.uses);
   });
@@ -390,18 +343,18 @@ describe('what a use trains', () => {
 
 describe('requirements', () => {
   const t = tree([
-    n('ice_shard', ['water']),
-    n('rain', ['water']),
-    n('ice_wall', ['water'], {
-      requires: { charLevel: 15, schools: { water: 20 }, skills: { ice_shard: 5, rain: 3 } },
+    n('ice_shard', 'mage'),
+    n('rain', 'mage'),
+    n('ice_wall', 'mage', {
+      requires: { charLevel: 15, classes: { mage: 20 }, skills: { ice_shard: 5, rain: 3 } },
     }),
   ]);
 
-  it('need the character level, the school level and the skills, all together', () => {
+  it('need the character level, the class skill level and the skills, all together', () => {
     const s = newSkillState(['ice_shard', 'rain']);
     s.skillLevels = { ice_shard: 5, rain: 3 };
     const wall = t.ice_wall!;
-    expect(unmetSkillRequirements(s, 15, wall, t)).toEqual(['Water level 20 (have 8)']);
+    expect(unmetSkillRequirements(s, 15, wall, t)).toEqual(['Mage level 20 (have 8)']);
     s.skillLevels.ice_shard = 10;
     s.skillLevels.rain = 10;
     expect(unmetSkillRequirements(s, 15, wall, t)).toEqual([]);
@@ -422,15 +375,32 @@ describe('requirements', () => {
     expect(learnable(s, 15, t).map((k) => k.id)).toEqual(['ice_wall']);
   });
 
-  it('make a dual skill need both schools, and Summon Imp need Demonology Mastery', () => {
+  it('may name skills and class levels of other trees', () => {
+    // The example of the design: a Fire Skeleton Warrior in the Necromancer tree.
+    const x = tree([
+      n('summon_skeleton_warrior', 'necromancer'),
+      n('fire_aura', 'mage'),
+      n('fire_skeleton_warrior', 'necromancer', {
+        requires: { skills: { summon_skeleton_warrior: 5, fire_aura: 3 }, classes: { mage: 3 } },
+      }),
+    ]);
+    const s = newSkillState();
+    s.skillLevels = { summon_skeleton_warrior: 5, fire_aura: 2 };
+    const fsw = x.fire_skeleton_warrior!;
+    expect(unmetSkillRequirements(s, 1, fsw, x)).toEqual([
+      'Mage level 3 (have 2)',
+      'fire_aura level 3 (have 2)',
+    ]);
+    s.skillLevels.fire_aura = 3;
+    expect(unmetSkillRequirements(s, 1, fsw, x)).toEqual([]);
+  });
+
+  it('need Demonology Mastery for Summon Imp', () => {
     const s = newSkillState(['ember']);
     const imp = SKILL_TREE.summon_imp!;
     expect(unmetSkillRequirements(s, 1, imp).join()).toMatch(/Demonology Mastery level 1/);
     s.skillLevels.demonology_mastery = 1;
     expect(unmetSkillRequirements(s, 1, imp)).toEqual([]);
-    const both = n('both', ['fire', 'dark'], { requires: { schools: { fire: 10, dark: 10 } } });
-    const bt = tree([both]);
-    expect(unmetSkillRequirements(newSkillState(), 1, both, bt)).toHaveLength(2);
   });
 });
 
@@ -444,7 +414,7 @@ describe('carried skills', () => {
     expect(equippedLimit(100)).toBe(8);
   });
 
-  const many = tree(Array.from({ length: 9 }, (_, i) => n(`k${i}`, ['fire'])));
+  const many = tree(Array.from({ length: 9 }, (_, i) => n(`k${i}`, 'mage')));
   const known = () => newSkillState(Object.keys(many));
 
   it('stop at the limit, and the limit grows with the level', () => {

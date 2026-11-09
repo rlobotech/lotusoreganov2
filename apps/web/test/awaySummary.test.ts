@@ -57,7 +57,7 @@ describe('buildAwaySummary', () => {
     expect(JSON.stringify(pages)).not.toContain('Boots');
   });
 
-  it('lists, for each character, the schools that went up, and the skills learned', () => {
+  it('lists, for each character, the class trees that went up, and the skills learned', () => {
     id = 0;
     const pages = buildAwaySummary([
       entry('skill_level', {
@@ -65,30 +65,30 @@ describe('buildAwaySummary', () => {
         skill: 'sword_slash',
         level: 3,
         from: 2,
-        schoolLevels: { sword: 9 },
+        classLevels: { warrior: 9 },
       }),
       entry('skill_level', {
         member: 'Kesh',
         skill: 'sword_slash',
         level: 4,
         from: 3,
-        schoolLevels: { sword: 10 },
+        classLevels: { warrior: 10 },
       }),
       entry('skill_level', {
         member: 'Mira',
         skill: 'ember',
         level: 2,
         from: 1,
-        schoolLevels: { fire: 5 },
+        classLevels: { mage: 5 },
       }),
       entry('skill_learned', { member: 'Mira', skill: 'frost_shard', name: 'Ice Bolt' }),
     ]);
-    expect(pages.map((p) => p.kind)).toEqual(['schools', 'skills']);
+    expect(pages.map((p) => p.kind)).toEqual(['classes', 'skills']);
     expect(pages[0]).toEqual({
-      kind: 'schools',
+      kind: 'classes',
       members: [
-        { member: 'Kesh', schools: [{ school: 'Sword', gained: 2, level: 10 }] },
-        { member: 'Mira', schools: [{ school: 'Fire', gained: 1, level: 5 }] },
+        { member: 'Kesh', classes: [{ name: 'Warrior', gained: 2, level: 10 }] },
+        { member: 'Mira', classes: [{ name: 'Mage', gained: 1, level: 5 }] },
       ],
     });
     expect(pages[1]).toEqual({
@@ -97,13 +97,14 @@ describe('buildAwaySummary', () => {
     });
   });
 
-  it('counts a dual skill for both of its schools', () => {
+  it('counts a skill for its home class only, and still shows old events without levels', () => {
     id = 0;
     const [p] = buildAwaySummary([
       entry('skill_level', { member: 'Kesh', skill: 'shadow_step', level: 2, from: 1 }),
     ]);
-    const schools = (p as { members: Array<{ schools: Array<{ school: string }> }> }).members[0]!
-      .schools;
-    expect(schools.map((s) => s.school).sort()).toEqual(['Dagger', 'Dark']);
+    const classes = (
+      p as { members: Array<{ classes: Array<{ name: string; level: number | null }> }> }
+    ).members[0]!.classes;
+    expect(classes).toEqual([{ name: 'Rogue', gained: 1, level: null }]);
   });
 });

@@ -126,7 +126,7 @@ describe('summons in a fight', () => {
     expect(max).toBeLessThanOrEqual(3);
   });
 
-  it('are stronger with a higher skill level and school level', () => {
+  it('are stronger with a higher skill level and class skill level', () => {
     const imp = (level: number) => {
       const p = party(['warlock', 'warrior']);
       p.members[0]!.skillLevels.summon_imp = level;

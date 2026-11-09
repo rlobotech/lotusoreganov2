@@ -12,7 +12,7 @@
   const m = $derived(party.members.find((x) => x.id === memberId) ?? party.members[0]!);
   const skillInfo = (id: string) => session.skills.find((s) => s.id === id);
   let error = $state('');
-  /** The skills as a wheel of schools (default) or as a plain list. */
+  /** The skills as a wheel of class trees (default) or as a plain list. */
   let view = $state<'wheel' | 'list'>('wheel');
 
   function skillLine(id: string): string {
@@ -42,18 +42,18 @@
             : 'Weapon damage';
   };
 
-  /** Known skills grouped by school; skills without one (the basic attack) come first. */
+  /** Known skills grouped by class tree; skills without one (the basic attack) come first. */
   const groups = $derived.by(() => {
     const out = new Map<string, string[]>();
     for (const id of m.skills) {
-      const school = skillInfo(id)?.schools[0] ?? '';
+      const school = skillInfo(id)?.home ?? '';
       out.set(school, [...(out.get(school) ?? []), id]);
     }
     return [...out.entries()].sort(([a], [b]) =>
       a === '' ? -1 : b === '' ? 1 : a.localeCompare(b),
     );
   });
-  const schoolName = (id: string) => m.schools.find((s) => s.id === id)?.name ?? cap(id);
+  const schoolName = (id: string) => m.classSkills.find((s) => s.id === id)?.name ?? cap(id);
   const levelOf = (id: string) => m.skillLevels[id];
   const progress = (id: string) => {
     const l = levelOf(id);
@@ -114,8 +114,8 @@
   />
 {:else}
   <div class="card">
-    <div class="label">Schools</div>
-    {#each m.schools.filter((x) => x.level > 0) as s (s.id)}
+    <div class="label">Class skills</div>
+    {#each m.classSkills.filter((x) => x.level > 0) as s (s.id)}
       <div class="school">
         <div class="row">
           <span>{s.name}</span>
@@ -134,8 +134,8 @@
       </div>
     {/each}
     <div class="muted small">
-      A school's level is the sum of its skills' levels. Skills level up by being used, and only the
-      skills you carry ({m.equipped.length}/{m.equipLimit}) are used.
+      A class skill level is the sum of its skills' levels. Skills level up by being used, and only
+      the skills you carry ({m.equipped.length}/{m.equipLimit}) are used.
     </div>
   </div>
 
@@ -152,7 +152,7 @@
               {s?.name ?? id}
               {#if m.equipped.includes(id)}<span class="muted small">(carried)</span>{/if}
             </span>
-            {#if m.mine && s?.usable && !s.passive && s.schools.length > 0}
+            {#if m.mine && s?.usable && !s.passive && s.home}
               {#if m.equipped.includes(id)}
                 <button class="small-btn" onclick={() => putDown(id)}>Put down</button>
               {:else}

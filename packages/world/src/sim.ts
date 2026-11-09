@@ -1,7 +1,7 @@
 import { SKILLS } from './skills.ts';
 import {
-  schoolLevelOf,
-  schoolPower,
+  classLevelOf,
+  classPower,
   skillLevelOf,
   skillLevelPower,
   statusBonusRounds,
@@ -209,16 +209,16 @@ function unitSkills(m: Member): string[] {
   ];
 }
 
-/** How much stronger the member's skill and school levels make each skill it carries. */
+/** How much stronger the member's skill and class skill levels make each skill it carries. */
 function skillMods(m: Member): Record<string, { power: number; rounds: number }> {
   const out: Record<string, { power: number; rounds: number }> = {};
   for (const id of m.equipped) {
     const node = SKILL_TREE[id];
     if (!node) continue;
-    const school = Math.max(...node.schools.map((sc) => schoolLevelOf(m, sc)));
+    const level = classLevelOf(m, node.home);
     out[id] = {
-      power: skillLevelPower(skillLevelOf(m, id)) * schoolPower(school),
-      rounds: statusBonusRounds(school),
+      power: skillLevelPower(skillLevelOf(m, id)) * classPower(level),
+      rounds: statusBonusRounds(level),
     };
   }
   return out;
@@ -291,7 +291,7 @@ function applyFight(ctx: Ctx, a: Extract<Activity, { kind: 'fight' }>) {
     }
   }
 
-  // Using skills trains their schools; reaching a level (and prerequisites) teaches new skills.
+  // Using skills trains their class trees; reaching a level (and prerequisites) teaches new skills.
   const { learned, levelled } = trainFromFight(p.members, r.events, p.level);
 
   const replayKey = `f${p.stats.fights}`;
@@ -364,10 +364,10 @@ function applyFight(ctx: Ctx, a: Extract<Activity, { kind: 'fight' }>) {
       name: SKILL_TREE[l.skill]?.name ?? l.skill,
       level: l.level,
       from: l.from,
-      // Where each school of the skill stands now, for the "while you were away" summary.
-      schoolLevels: Object.fromEntries(
-        (SKILL_TREE[l.skill]?.schools ?? []).map((s) => [s, schoolLevelOf(l.member, s)]),
-      ),
+      // Where the skill's class tree stands now, for the "while you were away" summary.
+      classLevels: SKILL_TREE[l.skill]
+        ? { [SKILL_TREE[l.skill]!.home]: classLevelOf(l.member, SKILL_TREE[l.skill]!.home) }
+        : {},
     });
   }
 

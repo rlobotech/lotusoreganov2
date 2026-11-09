@@ -158,10 +158,11 @@ describe('the skills of this phase', () => {
     expect(SKILLS.dash!.free).toBe(true);
     expect(SKILLS.dash!.status).toMatchObject({ kind: 'stealth' });
     expect(SKILLS.shadow_step!.teleport).toBe(true);
-    // Shadow Step follows Dash, and sits in both the Dagger and Dark trees.
+    // Shadow Step follows Dash, in the Rogue tree.
     const node = SKILL_TREE.shadow_step!;
-    expect(node.schools).toEqual(['dagger', 'dark']);
+    expect(node.home).toBe('rogue');
     expect(node.requires.skills).toEqual({ dash: 2 });
+    expect(node.requires.classes).toEqual({ rogue: 10 });
     expect(treeProblems()).toEqual([]);
     // The Rogue opens with Dash.
     const rogue = createMember(0, { name: 'R', race: 'elf', cls: 'rogue' });
