@@ -1,4 +1,5 @@
 import {
+  occupiedTiles,
   opportunitySkill,
   planAfterMove,
   summonTile,
@@ -8,7 +9,7 @@ import {
   provokers,
   skillCost,
 } from './ai.ts';
-import { distance, makeGrid, tileIndex } from './grid.ts';
+import { distance, freeSquaresAround, makeGrid, squareFits, tileIndex, type Grid } from './grid.ts';
 import { createRng, type Rng } from './rng.ts';
 import {
   attrMult,
@@ -32,6 +33,7 @@ import {
   type Point,
   type SkillDef,
   type StatusDef,
+  type Team,
   type UnitDef,
   type UnitState,
 } from './types.ts';
@@ -45,6 +47,7 @@ function unitState(def: UnitDef, x: number, y: number): UnitState {
     team: def.team,
     x,
     y,
+    size: def.size ?? 1,
     // Fights can start from partial health/mana (the party carries damage between fights).
     hp: Math.min(base.maxHp, Math.max(1, Math.round(def.hp ?? base.maxHp))),
     mana: Math.min(base.maxMana, Math.max(0, Math.round(def.mana ?? base.maxMana))),
@@ -60,21 +63,81 @@ function unitState(def: UnitDef, x: number, y: number): UnitState {
   };
 }
 
+/**
+ * Where a unit bigger than one tile starts: the first free square at its side's edge. The square
+ * touches the edge of the arena, and among the squares of that column the one nearest the middle
+ * row is taken (ties: the upper one), so a big unit stands in front of its side with the others
+ * around it. Null when no square fits.
+ */
+function bigSpawn(
+  grid: Grid,
+  team: Team,
+  size: number,
+  taken: ReadonlySet<number>,
+): { x: number; y: number } | null {
+  const cols: number[] = [];
+  for (let k = 0; k + size <= grid.width; k++)
+    cols.push(team === 'enemy' ? grid.width - size - k : k);
+  const middle = (grid.height - size) / 2;
+  const rows = Array.from({ length: grid.height - size + 1 }, (_, y) => y).sort(
+    (a, b) => Math.abs(a - middle) - Math.abs(b - middle) || a - b,
+  );
+  for (const x of cols) {
+    for (const y of rows) if (squareFits(grid, x, y, size, taken)) return { x, y };
+  }
+  return null;
+}
+
 function spawnUnits(input: CombatInput): UnitState[] {
   const { arena } = input;
   const taken = new Set<number>();
   const used = { party: 0, enemy: 0 };
   const ids = new Set<string>();
   const grid = makeGrid(arena);
+  const place = new Map<UnitDef, { x: number; y: number }>();
 
-  return input.units.map((def) => {
+  for (const def of input.units) {
     if (ids.has(def.id)) throw new Error(`Duplicate unit id: ${def.id}`);
     ids.add(def.id);
-    const spot = arena.spawns[def.team][used[def.team]++];
+    const size = def.size ?? 1;
+    if (!Number.isInteger(size) || size < 1) throw new Error(`Bad size ${size} for ${def.id}`);
+  }
+  // Bigger units first (in the order they were given), then the single tiles take the spawns that are
+  // left. A fight of single tiles places every unit exactly as it always did.
+  const bigFirst = [...input.units]
+    .filter((d) => (d.size ?? 1) > 1)
+    .sort((a, b) => (b.size ?? 1) - (a.size ?? 1));
+  for (const def of bigFirst) {
+    const size = def.size ?? 1;
+    const spot = bigSpawn(grid, def.team, size, taken);
+    if (!spot) throw new Error(`Arena ${arena.id} has no room for ${def.id} (size ${size})`);
+    for (let dy = 0; dy < size; dy++) {
+      for (let dx = 0; dx < size; dx++) taken.add(tileIndex(grid, spot.x + dx, spot.y + dy));
+    }
+    place.set(def, spot);
+  }
+  for (const def of input.units) {
+    if ((def.size ?? 1) > 1) continue;
+    let spot = arena.spawns[def.team][used[def.team]++];
+    // A spawn tile under a big unit is skipped.
+    while (
+      spot &&
+      taken.has(tileIndex(grid, spot.x, spot.y)) &&
+      !grid.blocked[tileIndex(grid, spot.x, spot.y)]
+    ) {
+      spot = arena.spawns[def.team][used[def.team]++];
+    }
+    // Big units take spawn tiles with them: when the spawns run out, the unit stands on the free tile
+    // nearest to its own edge (only in a fight with a big unit; a fight of single tiles still fails).
+    if (!spot && bigFirst.length > 0) spot = bigSpawn(grid, def.team, 1, taken) ?? undefined;
     if (!spot) throw new Error(`Arena ${arena.id} has no free ${def.team} spawn for ${def.id}`);
     const i = tileIndex(grid, spot.x, spot.y);
     if (grid.blocked[i] || taken.has(i)) throw new Error(`Bad spawn tile ${spot.x},${spot.y}`);
     taken.add(i);
+    place.set(def, spot);
+  }
+  return input.units.map((def) => {
+    const spot = place.get(def)!;
     return unitState(def, spot.x, spot.y);
   });
 }
@@ -107,6 +170,7 @@ export function runCombat(input: CombatInput): CombatResult {
       team: u.team,
       level: u.def.level,
       sprite: u.def.sprite ?? null,
+      ...(u.size > 1 ? { size: u.size } : {}),
       x: u.x,
       y: u.y,
       hp: u.hp,
@@ -262,6 +326,7 @@ export function runCombat(input: CombatInput): CombatResult {
       team: unit.team,
       level: unitDef.level,
       sprite: unitDef.sprite ?? null,
+      ...(unit.size > 1 ? { size: unit.size } : {}),
       x: unit.x,
       y: unit.y,
       hp: unit.hp,
@@ -376,26 +441,16 @@ export function runCombat(input: CombatInput): CombatResult {
     }
   }
 
-  /** The free tile beside `target` that is nearest to `unit`, or null. */
+  /** The free square beside `target` (for a unit of this unit's size) that is nearest to `unit`, or null. */
   function stepBeside(unit: UnitState, target: UnitState) {
-    const taken = new Set(
-      units.filter((u) => u.alive && u !== unit).map((u) => u.y * grid.width + u.x),
-    );
+    const taken = occupiedTiles(grid, units, unit);
     let best: Point | null = null;
     let bestScore = Infinity;
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        if (dx === 0 && dy === 0) continue;
-        const x = target.x + dx;
-        const y = target.y + dy;
-        if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) continue;
-        const i = y * grid.width + x;
-        if (grid.blocked[i] || taken.has(i)) continue;
-        const score = distance(unit, { x, y }) * 100 + i;
-        if (score < bestScore) {
-          bestScore = score;
-          best = { x, y };
-        }
+    for (const { x, y } of freeSquaresAround(grid, target, unit.size, taken)) {
+      const score = distance(unit, { x, y, size: unit.size }) * 100 + (y * grid.width + x);
+      if (score < bestScore) {
+        bestScore = score;
+        best = { x, y };
       }
     }
     if (!best) return;

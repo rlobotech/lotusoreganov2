@@ -26,6 +26,7 @@ export function stateOf(
     team: def.team,
     x,
     y,
+    size: def.size ?? 1,
     hp: base.maxHp,
     mana: base.maxMana,
     alive: true,

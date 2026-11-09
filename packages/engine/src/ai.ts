@@ -1,6 +1,8 @@
 import {
   adjacent,
   distance,
+  footprint,
+  freeSquaresAround,
   hasLineOfSight,
   pathTo,
   reach,
@@ -42,18 +44,13 @@ export const summonLimit = (unit: UnitState, skill: SkillDef): number =>
 
 /** The free tile beside `unit` that is closest to the enemy, where a summon appears (or null). */
 export function summonTile(grid: Grid, units: readonly UnitState[], unit: UnitState): Point | null {
-  const taken = occupiedTiles(grid, units, unit);
-  taken.add(unit.y * grid.width + unit.x);
+  // The summon takes one tile; every tile of the caster's own square is taken, too.
+  const taken = occupiedTiles(grid, units, null);
   let best: Point | null = null;
   let bestScore = Infinity;
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      if (dx === 0 && dy === 0) continue;
-      const x = unit.x + dx;
-      const y = unit.y + dy;
-      if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) continue;
+  {
+    for (const { x, y } of freeSquaresAround(grid, unit, 1, taken)) {
       const i = y * grid.width + x;
-      if (grid.blocked[i] || taken.has(i)) continue;
       const score = nearestEnemy(units, unit, { x, y }) * 100 + i;
       if (score < bestScore) {
         bestScore = score;
@@ -254,7 +251,7 @@ export function planTurn(
 ): Plan {
   const occupied = occupiedTiles(grid, units, unit);
   let cached: Reach | undefined;
-  const getReach = (): Reach => (cached ??= reach(grid, unit, occupied));
+  const getReach = (): Reach => (cached ??= reach(grid, unit, occupied, unit.size));
   const move = unit.movesLeft;
 
   const usable = (s: SkillDef) =>
@@ -359,10 +356,16 @@ export function planTurn(
   return { kind: 'wait' };
 }
 
-function occupiedTiles(grid: Grid, units: readonly UnitState[], except: UnitState): Set<number> {
+/** Every tile covered by a living unit (all the tiles of its square), except the unit `except`. */
+export function occupiedTiles(
+  grid: Grid,
+  units: readonly UnitState[],
+  except: UnitState | null,
+): Set<number> {
   const occupied = new Set<number>();
   for (const u of units) {
-    if (u.alive && u !== except) occupied.add(u.y * grid.width + u.x);
+    if (!u.alive || u === except) continue;
+    for (const t of footprint(u)) occupied.add(t.y * grid.width + t.x);
   }
   return occupied;
 }
@@ -379,7 +382,7 @@ export function planKite(
 ): Point[] | null {
   if (unit.movesLeft < 1) return null;
   if (!units.some((u) => u.alive && u.team !== unit.team && adjacent(u, unit))) return null;
-  const r = reach(grid, unit, occupiedTiles(grid, units, unit));
+  const r = reach(grid, unit, occupiedTiles(grid, units, unit), unit.size);
   const stayScore = Math.min(nearestEnemy(units, unit, unit), SAFETY_CAP) * SAFETY_WEIGHT;
   let best = -1;
   let bestScore = stayScore;
@@ -413,7 +416,7 @@ export function planRetreat(
   unit: UnitState,
   steps: number,
 ): Point[] | null {
-  const r = reach(grid, unit, occupiedTiles(grid, units, unit));
+  const r = reach(grid, unit, occupiedTiles(grid, units, unit), unit.size);
   let best = -1;
   let bestDist = nearestEnemy(units, unit, unit);
   let bestCost = 0;
@@ -446,7 +449,7 @@ export function planAfterMove(
   target: UnitState,
 ): Point[] | null {
   if (mode === 'stay' || unit.movesLeft < 1) return null;
-  const r = reach(grid, unit, occupiedTiles(grid, units, unit));
+  const r = reach(grid, unit, occupiedTiles(grid, units, unit), unit.size);
   const inReach = (tile: Point) =>
     distance(tile, target) <= skill.range &&
     (skill.range <= 1 || hasLineOfSight(grid, tile, target));

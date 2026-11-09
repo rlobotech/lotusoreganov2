@@ -1,6 +1,6 @@
 /** Bump LOG_FORMAT_VERSION only for breaking changes to the event log (see PLAN.md, Versioning). */
 export const LOG_FORMAT_VERSION = 3;
-export const ENGINE_VERSION = '1.0.0';
+export const ENGINE_VERSION = '1.1.0';
 /** Hard cap so a fight can never hang a tick. Reaching it ends the fight as a draw. */
 export const MAX_ROUNDS = 50;
 
@@ -264,6 +264,11 @@ export interface UnitDef {
   /** Evaluated top to bottom; the first rule that can be carried out this turn wins. */
   ai: AIRule[];
   sprite?: string;
+  /**
+   * How many tiles wide and high the unit is (default 1). A unit of size n covers the square of n by n
+   * tiles whose top-left tile is its position.
+   */
+  size?: number;
   /** The weapon behind weapon skills. Default: a plain weapon of the unit's level that smashes. */
   weapon?: WeaponDef;
   /** The kind of weapon held, for skills that need one. Units without a kind hold none. */
@@ -313,6 +318,9 @@ export interface UnitSnapshot {
   team: Team;
   level: number;
   sprite: string | null;
+  /** Left out for a unit of one tile. */
+  size?: number;
+  /** The top-left tile of the unit. */
   x: number;
   y: number;
   hp: number;
@@ -358,6 +366,8 @@ export type CombatEvent =
       team: Team;
       level: number;
       sprite: string | null;
+      /** Left out for a unit of one tile. */
+      size?: number;
       x: number;
       y: number;
       hp: number;
@@ -435,8 +445,10 @@ export interface UnitState {
   def: UnitDef;
   id: string;
   team: Team;
+  /** The top-left tile of the unit, and how many tiles wide and high it is. */
   x: number;
   y: number;
+  size: number;
   hp: number;
   mana: number;
   alive: boolean;
