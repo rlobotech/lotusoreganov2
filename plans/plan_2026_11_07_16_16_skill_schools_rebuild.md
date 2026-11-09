@@ -1,6 +1,6 @@
 # Skill schools rebuild
 
-Status: in progress (phases 1 to 7 done, phase 8 next)
+Status: in progress (phases 1 to 7 done; the schools are replaced by `plan_2026_11_09_16_40_class_skill_system.md`, so phase 8 is now done per class there)
 
 Source: the user's spreadsheet, kept as `docs/skill_schools_sheet.csv`. This plan turns it into code.
 

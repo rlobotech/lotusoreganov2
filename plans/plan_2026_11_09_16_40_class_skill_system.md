@@ -1,0 +1,84 @@
+# Class Skill System
+
+Status: planned (waiting for the user's review of the mapping below)
+
+Replaces the 13 skill schools of `plan_2026_11_07_16_16_skill_schools_rebuild.md` (phases 1 to 7 of that plan built the framework this plan reuses: skill levels, level-up by use, requirements, equipped slots, masteries, summons, dual wield and the rest stay as they are).
+
+## Why
+
+Schools made some trees very big (Dark, Sword) and others tiny (Staff, Water). Trees are now tied to the 11 classes, so each one is designed by hand around what the class is about, and the sizes are chosen by the user.
+
+## The rules
+
+1. **One tree per class** (Warrior, Barbarian, Paladin, Priest, Mage, Warlock, Necromancer, Shaman, Druid, Ranger, Rogue). A skill has exactly one home tree. There are no dual skills and no ring or adjacency any more.
+2. **Class Skill level** (the old school level): the sum of the levels of the skills of that tree the character knows, capped at 100. Each point gives 1% power to every skill of that tree (damage, healing, status length and strength), exactly like the school rule. Skill levels (1 to 10) and level-up by use do not change.
+3. **Every character has a level in every class tree**, not only its own. A Warrior who learns a Mage skill gets the power of the Mage tree for it, from the Mage skills the Warrior knows.
+4. **Start skills:** a class begins with only the start skills of its own tree (the same skills the 11 classes start with today).
+5. **Own class unlocks by requirements; other classes by books.** Inside its own tree a character unlocks skills by meeting the requirements (character level, own tree level, other skills at a level). Skills of another class, start skills included, are learned only from a book (the requirements still apply to read it).
+6. **Requirements may point to other classes' trees**, so rare skills can mix: for example Fire Skeleton Warrior in the Necromancer tree needs Summon Skeleton Warrior level 5 (Necromancer) and Fire Aura level 3 (Mage). A requirement is a skill at a level, or a class tree level, whichever tree it is in.
+7. **Skills that were shared between schools become one copy per class**, each with its own level and a name that fits the class (Slash becomes a different skill for the Warrior, Barbarian and Rogue; the Staff Mastery becomes a mastery per caster class).
+8. **Unchanged:** 10 skill levels, the measures (damage, healing, uses), only equipped/AI skills earn experience, masteries are passive, 6/7/8 carried skills, the hardest requirement is level 80, books and gear weaken skills used with the wrong weapon.
+
+## Proposed home of every skill that exists today (please review)
+
+A skill id stays the same unless it is split in copies. New names for the copies are my proposals.
+
+| Class | Start skills (today's) | Other skills of its tree (today's, with requirements as now) |
+|---|---|---|
+| Warrior | Sword One Hand Mastery, Sword Two Handed Mastery, Slash, Shield Mastery, Defensive Stance | Power Strike, War Cry, Lunge, Whirlwind |
+| Barbarian | Axe Dual Wield Mastery, Axe Two Handed Mastery, Axe Slash (renamed **Savage Chop**) | Axe Chop, Rend |
+| Paladin | Mace One Hand Mastery (**Paladin copy: Holy Mace Mastery**), Mace Two Handed Mastery, Blunt Strike (**Righteous Strike**), Less Heal (**Lay on Hands**) | Crushing Blow, Stun Bash |
+| Priest | Mace One Hand Mastery, Blunt Strike, Less Heal, Holy Bolt | Greater Heal |
+| Mage | Staff Mastery (**Arcane Focus**), Fire Bolt, Ice Bolt, Lightning Bolt | Fireball, Rain, Staff Strike |
+| Warlock | Staff Mastery (**Dark Focus**), Demonology Mastery, Summon Imp, Void Bolt | (new skills from the user) |
+| Necromancer | Staff Mastery (**Death Focus**), Necromancy Mastery, Summon Skeleton | (new skills from the user) |
+| Shaman | Staff Mastery (**Spirit Focus**), Gust, Fire Bolt (**Spirit Flame**), Lightning Bolt (**Storm Bolt**) | Chain Lightning (book only today) |
+| Druid | Staff Mastery (**Nature Focus**), Poison Dart, Fortify | Stone Spike (new skills from the user, e.g. the werewolf attack) |
+| Ranger | Bow Mastery, Ricochet Arrow | Shoot, Poison Arrow, Backstep Shot, Volley |
+| Rogue | Dagger Mastery, Dagger Slash (renamed **Nick**), Dash | Stab, Quick Cut, Vanish Strike, Throat Cut, Shadow Step (needs Dash 2 and Rogue level 10; no longer Dagger + Dark) |
+
+Notes on the mapping:
+- Summon Imp loses its "Fire + Dark" definition: it is a Warlock skill with the Demonology Mastery requirement it has now. A Mage Fire Bolt requirement can be added later if the user wants a crossing there.
+- The copies that appear (Savage Chop, Nick, Holy Mace Mastery, Righteous Strike, Lay on Hands, the five focus masteries, Spirit Flame, Storm Bolt) need new combat definitions that copy the old skill and rename it. Their balance is the same as the original at first.
+- Trees are small today (Warlock and Necromancer three skills, Druid three, Shaman four, Mage seven). They grow when the user sends the lists (the old "phase 8", now per class). A class level of 100 needs at least ten skills at level 10, so small trees cannot reach 100 until they are filled.
+- The ids of copies are new, so any saved character's skills are reset (see Migration).
+
+## What changes in the code (everything that mentions schools)
+
+- `packages/world`: `skill-tree.ts` (ring, `RingSchool`, adjacency, `schools` on a node, `RING_NAMES`), `skill-levels.ts` (`schoolLevelOf`, `skillSchoolPower`, requirement checks), `learning.ts` (`memberSchools`, unlock and book rules), `sim.ts` (`skill_level` feed event carries `schoolLevels`), `progression.ts` (class start skills), `skills.ts` (copies).
+- `packages/shared` and the server: `SchoolInfo` and `schools` on a member become `classSkills` (id is a class id, name, level, max); `SkillInfo.schools` becomes `home` (the class) and the requirement text names classes; feed event payloads.
+- Web: the skill wheel and Spellbook, the Attributes list, the away summary page of school growth ("Class skills that grew").
+- Docs: `docs/skill_schools_sheet.csv` becomes the class skill sheet.
+
+## Skill screen (from the user: like Skyrim)
+
+- Each class tree is a **tab**; each tab shows its tree from top (start skills) to bottom (hardest skills).
+- For the selected character the tabs are ordered by that character's class level, **highest first, ties: its own class first; trees at level 0 are hidden**. A tree appears as soon as the character learns a skill of it (from a book).
+- Selecting another character loads that character's tabs and starts on the tab where it has the most levels.
+- Left and right arrows change the tab like a wheel: after the last one it goes back to the first (and before the first, to the last).
+- A skill that needs other classes' skills or levels lists them as text on the skill ("Needs Fire Aura 3 (Mage)").
+- The Attributes window lists the classes with their levels like the Resistances list (highest first, hidden at 0, same order as the tabs).
+
+## Phases
+
+1. **Rules and data model.** Class tree as the home of a node; class level = capped sum; 1% power per point; requirements on skills and class levels across trees; remove the ring, adjacency and dual skills; tests for each rule (sum and cap, a character with a level in a tree that is not its class, cross-tree requirement, power from the home tree).
+2. **Catalogue remap.** Move the 53 skills to the tables above, split the shared skills in themed copies (new combat definitions), set each class's start skills, update AI rules and class kits that name skill ids, run the balance scripts.
+3. **Learning and books.** Own tree by requirements, other trees by books only; books for the start skills of every class and for any skill; requirement checks when reading a book; the old loot tables and shop books follow the new ids.
+4. **API and feed.** `classSkills`, `home`, requirement text with class names, feed event payload `classLevels`, away summary page "Class skills that grew".
+5. **Skill screen and Attributes.** Tabs per class with arrows, order and hiding by level, cross-class requirements as text, the Attributes list.
+6. **Migration and docs.** Saved parties are reset like in the schools plan (the game is not released); the class skill sheet replaces the schools sheet; the old schools plan is marked as replaced.
+
+## Decisions (from the user)
+
+- **Shared skills:** one copy per class with its own level, and different names that fit the class's theme.
+- **Where skills live:** not one to one with the old schools. The Mage tree gets the elemental attack skills (Fireball, Ice Lance and so on), the Druid gets the werewolf attack, the Warlock Summon Imp, the Necromancer Summon Skeleton. I place the existing skills in the class that fits the theme; the user reviews. The user sends the new lists per class afterwards.
+- **Other classes' skills:** books only.
+- **Skill screen:** a tab per class like Skyrim, ordered by the character's class levels, level 0 hidden, left and right arrows as a wheel.
+
+## Still open (my assumptions, say if wrong)
+
+- The right arrow goes to the next tab and the left arrow to the previous one (the note said "right arrow go back"; I took it as a typo).
+- The Attributes list also hides classes at level 0, to match the tabs.
+- Each class tree has the 10-skill target of a school (so a class can reach level 100); smaller trees simply cannot yet.
+- The cap of 100 and 1% per point stay as they are.
+- Saved characters are reset, not migrated.
