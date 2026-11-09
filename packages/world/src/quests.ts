@@ -1,6 +1,14 @@
-import { isPassable, siteAt } from './hex.ts';
+import { isPassable, sameHex, siteAt } from './hex.ts';
 import { MONSTERS } from './monsters.ts';
-import type { Objective, PartyState, QuestDef, QuestProgress, WorldDef, ZoneDef } from './types.ts';
+import type {
+  Objective,
+  PartyState,
+  QuestDef,
+  QuestProgress,
+  SiteDef,
+  WorldDef,
+  ZoneDef,
+} from './types.ts';
 
 export const MAX_ACTIVE_QUESTS = 5;
 
@@ -15,6 +23,34 @@ export function zonesWithMonster(world: WorldDef, template: string, cleared: rea
 
 export function objectiveTarget(o: Objective): number {
   return o.type === 'kill' ? o.count : 1;
+}
+
+/**
+ * The world as this party sees it: the shared world plus the dungeons its taken quests made appear
+ * (`PartyState.questSites`). The shared world is never changed.
+ */
+export function worldFor(world: WorldDef, p: Pick<PartyState, 'questSites'>): WorldDef {
+  if (!p.questSites || p.questSites.length === 0) return world;
+  const sites = { ...world.sites };
+  for (const s of p.questSites) sites[s.id] = s;
+  return { ...world, sites };
+}
+
+/** Makes the party's quest dungeons exactly those of the quests it has taken now. Idempotent. */
+export function syncQuestSites(p: PartyState, world: WorldDef): void {
+  const wanted = new Map<string, SiteDef>();
+  for (const prog of p.quests.active) {
+    for (const s of world.quests[prog.id]?.spawns ?? []) wanted.set(s.id, s);
+  }
+  if (wanted.size === 0) delete p.questSites;
+  else p.questSites = [...wanted.values()];
+}
+
+/** The quests on a city's board, easiest first. Whether the party can take them is `questAvailability`. */
+export function questBoard(world: WorldDef, cityId: string): QuestDef[] {
+  return Object.values(world.quests)
+    .filter((q) => q.giver === cityId)
+    .sort((a, b) => a.minLevel - b.minLevel);
 }
 
 export function activeQuest(p: PartyState, questId: string): QuestProgress | undefined {
@@ -60,6 +96,17 @@ function recordSite(p: PartyState, world: WorldDef, type: 'visit' | 'clear', sit
   }
 }
 
+/** Standing on the point of a `reach` objective counts once the earlier objectives are done. */
+export function recordReach(p: PartyState, world: WorldDef): void {
+  for (const prog of p.quests.active) {
+    const def = world.quests[prog.id];
+    if (!def) continue;
+    const i = currentObjectiveIndex(def, prog);
+    const o = def.objectives[i];
+    if (o && o.type === 'reach' && sameHex(o.hex, p.pos)) prog.progress[i] = 1;
+  }
+}
+
 export const recordVisit = (p: PartyState, world: WorldDef, siteId: string) =>
   recordSite(p, world, 'visit', siteId);
 export const recordClear = (p: PartyState, world: WorldDef, siteId: string) =>
@@ -82,7 +129,9 @@ function reachable(p: PartyState, world: WorldDef, def: QuestDef): boolean {
       if (!MONSTERS[o.template]) return false;
       return zonesWithMonster(world, o.template, p.cleared).length > 0;
     }
-    const site = world.sites[o.siteId];
+    if (o.type === 'reach') return isPassable(world, o.hex, p.cleared);
+    // A dungeon the quest itself makes appear is there once the quest is taken.
+    const site = world.sites[o.siteId] ?? def.spawns?.find((s) => s.id === o.siteId);
     return !!site && isPassable(world, site, p.cleared);
   });
 }
@@ -95,6 +144,13 @@ export function questAvailability(
   if (activeQuest(p, def.id)) return { status: 'active' };
   if (p.quests.completed.includes(def.id) && !def.repeatable) return { status: 'completed' };
   if (p.level < def.minLevel) return { status: 'locked', reason: `Reach level ${def.minLevel}` };
+  const unclear = (def.requiresCleared ?? []).find((id) => !p.cleared.includes(id));
+  if (unclear) {
+    return {
+      status: 'locked',
+      reason: `Clear ${world.sites[unclear]?.name ?? unclear} first`,
+    };
+  }
   const missing = (def.requires ?? []).find((id) => !p.quests.completed.includes(id));
   if (missing) {
     return {
@@ -113,7 +169,7 @@ export function questTargetSite(world: WorldDef, p: PartyState, questId: string)
   const prog = activeQuest(p, questId);
   if (!def || !prog) return null;
   const o = def.objectives[currentObjectiveIndex(def, prog)];
-  return o && o.type !== 'kill' ? o.siteId : null;
+  return o && (o.type === 'visit' || o.type === 'clear') ? o.siteId : null;
 }
 
 /** Is the party already standing on this site (used to finish a visit right away)? */

@@ -380,7 +380,7 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
 
   app.delete('/parties/:id/quests/:questId', { preHandler: auth }, async (req) => {
     const { questId } = questParam.parse(req.params);
-    return act(req, (s) => abandonQuest(s, questId));
+    return act(req, (s) => abandonQuest(s, world, questId));
   });
 
   /** Switches a taken quest on or off: the party does not go for a disabled quest. */

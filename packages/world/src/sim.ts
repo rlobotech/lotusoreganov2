@@ -38,6 +38,8 @@ import {
   recordKills,
   recordVisit,
   standingAt,
+  recordReach,
+  worldFor,
   zonesWithMonster,
 } from './quests.ts';
 import {
@@ -553,6 +555,8 @@ function completeActivity(ctx: Ctx): boolean {
       const step = a.path[a.i]!;
       p.pos = { col: step.col, row: step.row };
       a.i += 1;
+      recordReach(p, ctx.world);
+      settleQuests(ctx);
       // On the way the party may run into monsters (not in a city or at a dungeon), and goes on after.
       if (meetsEnemies(ctx, step)) {
         emit(ctx, 'travel', { from: a.from, to: p.pos, hexes: a.i });
@@ -909,10 +913,10 @@ function questTicks(ctx: Ctx, tree: PathTree, def: QuestDef, prog: QuestProgress
     });
     return spot ? spot.path.reduce((sum, st) => sum + st.ticks, 0) : Infinity;
   }
-  const site = ctx.world.sites[obj.siteId];
-  if (!site) return Infinity;
-  if (sameHex(p.pos, site)) return 0;
-  return tree.dist[tileIndex(ctx.world, site)] ?? Infinity;
+  const target = obj.type === 'reach' ? obj.hex : ctx.world.sites[obj.siteId];
+  if (!target) return Infinity;
+  if (sameHex(p.pos, target)) return 0;
+  return tree.dist[tileIndex(ctx.world, target)] ?? Infinity;
 }
 
 /** Works on the enabled quest whose next target is the closest (by walking time). */
@@ -951,6 +955,17 @@ function handleQuests(ctx: Ctx, skip: Set<string>): OrderResult {
     recordClear(p, ctx.world, obj.siteId);
     settleQuests(ctx);
     return 'retry';
+  }
+  if (obj.type === 'reach') {
+    if (sameHex(p.pos, obj.hex)) {
+      recordReach(p, ctx.world);
+      settleQuests(ctx);
+      return 'retry';
+    }
+    const path = findPath(ctx.world, p.pos, obj.hex, p.cleared, ctx.cfg.travelTicksPerHex);
+    if (!path || path.length === 0) return drop('unreachable');
+    startTravel(ctx, path, null);
+    return 'started';
   }
   return goToSite(ctx, obj.siteId, drop, false);
 }
@@ -1040,6 +1055,8 @@ export function advance(
   cfg: SimConfig,
 ): AdvanceResult {
   const party = normalizeParty(structuredClone(input), world);
+  // The dungeons the party's quests made appear are part of its world.
+  world = worldFor(world, party);
   const events: FeedEvent[] = [];
   const replays: ReplayOut[] = [];
   let steps = 0;

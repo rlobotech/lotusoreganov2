@@ -119,8 +119,11 @@ describe('the world', () => {
             z.encounters.some((e) => e.monsters.some((m) => m.template === o.template)),
           );
           expect(where, `${q.id}: ${o.template}`).toBe(true);
+        } else if (o.type === 'reach') {
+          expect(o.hex.col).toBeGreaterThanOrEqual(0);
         } else {
-          expect(W.sites[o.siteId], `${q.id}: ${o.siteId}`).toBeDefined();
+          const known = W.sites[o.siteId] ?? q.spawns?.find((s) => s.id === o.siteId);
+          expect(known, `${q.id}: ${o.siteId}`).toBeDefined();
         }
       }
     }

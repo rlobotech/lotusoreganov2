@@ -62,8 +62,11 @@ describe('quest data', () => {
         if (o.type === 'kill') {
           expect(MONSTERS[o.template], `${q.id}: ${o.template}`).toBeDefined();
           expect(o.count).toBeGreaterThan(0);
+        } else if (o.type === 'reach') {
+          expect(o.hex.col).toBeGreaterThanOrEqual(0);
         } else {
-          expect(W.sites[o.siteId], `${q.id}: ${o.siteId}`).toBeDefined();
+          const known = W.sites[o.siteId] ?? q.spawns?.find((s) => s.id === o.siteId);
+          expect(known, `${q.id}: ${o.siteId}`).toBeDefined();
         }
       }
       for (const r of q.requires ?? []) expect(W.quests[r], `${q.id} requires ${r}`).toBeDefined();
@@ -146,9 +149,9 @@ describe('availability, accepting and abandoning', () => {
     const p = party();
     accept(p, 'pest_control');
     p.quests.active[0]!.progress[0] = 5;
-    expect(abandonQuest(p, 'pest_control')).toEqual({ ok: true });
+    expect(abandonQuest(p, W, 'pest_control')).toEqual({ ok: true });
     expect(p.quests.active).toEqual([]);
-    expect(abandonQuest(p, 'pest_control')).toMatchObject({ code: 'no_quest' });
+    expect(abandonQuest(p, W, 'pest_control')).toMatchObject({ code: 'no_quest' });
     accept(p, 'pest_control');
     expect(activeQuest(p, 'pest_control')!.progress).toEqual([0]);
   });

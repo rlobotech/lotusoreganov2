@@ -99,3 +99,13 @@ Unchanged in the rules and kept in the new flow: a defeated party is teleported 
 - **Death:** unchanged (back to the last city, forced rest) and the party resumes by the usual priority; `defeatsHere` counts the defeats since the area or destination was set and is in the `defeat` event.
 - **Server and web kept working:** `orders` in the party summary is now built from the new state (the destination as id `destination`, each enabled unfinished quest as `quest:<id>`, the area as `hunt`); `POST /orders` sets a destination (a place) or a one-hex area (a hex); `DELETE /orders/:id` clears the destination or the area or switches a quest off; new `POST /quests/:id/enabled` and `POST /quests/handin`; the quest accept route now needs the party in a city; quest info has `enabled` and `done`. The proper routes (a multi-hex area, boards) are phase 4 and the screens phase 5.
 - **Tests:** world `hunting-quests.test.ts` (area rules and loop, setting an area, hunting one hex and many, encounter rates, done quests and hand-in with the room rule, taking in a city, disabling, closest first, priority, defeats, and the story: three quests, one disabled, an area, hours later two done, enable the third, hand in), updated `quests`, `sim`, `gold`, `actions` tests; server tests for the new routes.
+
+## Phase 2 notes (what exists now)
+
+- `QuestDef.giver` (a city id, required), `requiresCleared` (dungeon ids that must be cleared), `spawns` (dungeons that appear for the party while the quest is taken). `questBoard(world, cityId)` lists a city's quests by level.
+- `takeQuest` only works in the giver city (`wrong_city` otherwise); `grantQuest` (carrier, phase 3) is place-free.
+- `reach` objective: a point on the map; done when the party stands on it (checked after every travel step). The party walks there like to a site.
+- Quest dungeons live in `PartyState.questSites`; `syncQuestSites` adds them when a quest is taken and removes them when it is handed in or abandoned. `worldFor(world, party)` is the world as the party sees it (the shared world is never changed); `advance`, destination and hunting-area actions and the server summary use it.
+- Content: every quest has a giver (Oakhaven or Stonebridge; high regions use their city); new quests `the_old_well` (reach) and `smoke_on_the_hill` (needs the Goblin Warren cleared, spawns Smoke Hollow).
+- `pnpm --filter @game/world balance:rates`: fights per hour on roads, in the wild and hunting.
+- Server: `QuestInfo` has `giver`/`giverName`; the objective label handles `reach`. Still to do in phase 4: expose `questSites` and reach points in the public data for the map.

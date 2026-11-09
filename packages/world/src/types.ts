@@ -285,8 +285,10 @@ export type Objective =
   | { type: 'kill'; template: string; count: number }
   /** Arrive at a place. */
   | { type: 'visit'; siteId: string }
-  /** Clear a dungeon. */
-  | { type: 'clear'; siteId: string };
+  /** Clear a dungeon (a quest can make one appear on the map: see `QuestDef.spawns`). */
+  | { type: 'clear'; siteId: string }
+  /** Stand on a point of the map (marked there while the quest is taken). */
+  | { type: 'reach'; hex: Hex; label: string };
 
 export interface QuestReward {
   gold: number;
@@ -302,8 +304,17 @@ export interface QuestDef {
   name: string;
   description: string;
   minLevel: number;
+  /** The city whose board it is on: the quest is taken there (or by the carrier from that board). */
+  giver: string;
   /** Quests that must be completed first. */
   requires?: string[];
+  /** Dungeons that must be cleared first (the board shows the quest once they are). */
+  requiresCleared?: string[];
+  /**
+   * Dungeons that appear on the map for the party when it takes the quest, and go when the quest is
+   * handed in or given up (a `clear` objective can name one).
+   */
+  spawns?: SiteDef[];
   /** Objectives are worked through in order. */
   objectives: Objective[];
   reward: QuestReward;
@@ -379,6 +390,8 @@ export interface PartyState {
   pendingItems?: Item[];
   /** The place the player sent the party to (a city or a dungeon): it goes first, before quests. */
   destination?: { siteId: string; since?: number };
+  /** Dungeons that taken quests made appear on the map (see `QuestDef.spawns`). */
+  questSites?: SiteDef[];
   /**
    * The hunting area: up to ten hexes that touch each other. One hex: the party hunts in place.
    * Several: it walks `patrol` (a closed loop through every hex) and `at` is where it is in it.

@@ -2,7 +2,7 @@ import { makeCaravanItem } from './caravan-data.ts';
 import { splitGold } from './gold.ts';
 import { gearOf, shopItem } from './loot.ts';
 import { addXp, grantPoints } from './progression.ts';
-import { activeQuest, isQuestComplete } from './quests.ts';
+import { activeQuest, isQuestComplete, syncQuestSites } from './quests.ts';
 import type { Item, PartyState, QuestDef, SimConfig, WorldDef } from './types.ts';
 
 /**
@@ -114,6 +114,8 @@ export function handInQuests(
     });
     if (gained > 0) emit('level_up', { level: p.level, gained });
   }
+  // The dungeons of the quests that are gone leave the map.
+  syncQuestSites(p, world);
   for (const w of result.waiting) {
     emit('quest_waiting', { questId: w.questId, name: w.name, reason: 'no_room' });
   }

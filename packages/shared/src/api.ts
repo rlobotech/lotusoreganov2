@@ -263,6 +263,9 @@ export interface QuestInfo {
   name: string;
   description: string;
   minLevel: number;
+  /** The city whose board gives this quest. */
+  giver: string;
+  giverName: string;
   repeatable: boolean;
   status: 'available' | 'active' | 'completed' | 'locked';
   /** For a taken quest: the party works on it (false when the player switched it off), and its objectives are done so it waits to be handed in. */

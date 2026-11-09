@@ -76,6 +76,14 @@ export class Layout {
   }
 
   /** The open hex of a region farthest from the given places. */
+  /** An open hex of the region whose distance from the nearest of `from` is closest to `want`. */
+  near(zoneId: string, from: Hex[], want: number): Hex {
+    const cands = this.candidates(zoneId);
+    const score = (h: Hex) => Math.abs(Math.min(...from.map((f) => hexDistance(h, f))) - want);
+    cands.sort((a, b) => score(a) - score(b) || a.row - b.row || a.col - b.col);
+    return this.take(cands[0]!);
+  }
+
   far(zoneId: string, from: Hex[]): Hex {
     const cands = this.candidates(zoneId);
     const score = (h: Hex) => Math.min(...from.map((f) => hexDistance(h, f)));

@@ -42,6 +42,10 @@ for (const [k, t] of TIERS.entries()) {
   places.set(t.id, { city, dungeon, boss });
 }
 
+// Places the quests of Oakhaven use: a hideout that appears when its quest is taken, and an old well.
+const hideoutAt = layout.near('greenwood', [start, warren], 5);
+const wellAt = layout.near('greenwood', [start, warren, hideoutAt], 4);
+
 const enc = (e: Omit<EncounterDef, 'weight'> & { weight?: number }): EncounterDef => ({
   weight: 1,
   ...e,
@@ -236,9 +240,51 @@ const sites: Record<string, SiteDef> = {
   },
 };
 
+/** The hideout of the "Smoke on the hill" quest: it is not on the map until the quest is taken. */
+const banditHideout: SiteDef = {
+  id: 'bandit_hideout',
+  name: 'Smoke Hollow',
+  kind: 'dungeon',
+  col: hideoutAt.col,
+  row: hideoutAt.row,
+  dungeon: {
+    level: 3,
+    restPolicy: 'limited',
+    restLimit: 1,
+    rewardGold: 60,
+    rewardXp: 120,
+    stages: [
+      { name: 'Outer camp', encounter: goblinPack, levelOffset: 0 },
+      { name: 'The den', encounter: wolfPack, levelOffset: 1, boss: true },
+    ],
+  },
+};
+
 const quests: Record<string, QuestDef> = {
+  the_old_well: {
+    id: 'the_old_well',
+    giver: 'oakhaven',
+    name: 'The old well',
+    description: 'A traveller left something at the old well in the Greenwood. Go and see.',
+    minLevel: 2,
+    objectives: [{ type: 'reach', hex: wellAt, label: 'the old well' }],
+    reward: { gold: 40, xp: 140 },
+  },
+  smoke_on_the_hill: {
+    id: 'smoke_on_the_hill',
+    giver: 'oakhaven',
+    name: 'Smoke on the hill',
+    description:
+      'With the warren broken, its survivors have set up camp somewhere in the Greenwood. Find their smoke and put it out.',
+    minLevel: 3,
+    requiresCleared: ['goblin_warren'],
+    spawns: [banditHideout],
+    objectives: [{ type: 'clear', siteId: 'bandit_hideout' }],
+    reward: { gold: 150, xp: 350, item: { base: 'Padded Vest', itemLevel: 4, rarity: 'uncommon' } },
+  },
   pest_control: {
     id: 'pest_control',
+    giver: 'oakhaven',
     name: 'Pest control',
     description: 'Goblins are raiding the farms around Oakhaven. Thin their numbers.',
     minLevel: 1,
@@ -247,6 +293,7 @@ const quests: Record<string, QuestDef> = {
   },
   wolves_at_the_door: {
     id: 'wolves_at_the_door',
+    giver: 'oakhaven',
     name: 'Wolves at the door',
     description: 'A wolf pack has been stalking travellers on the Greenwood roads.',
     minLevel: 1,
@@ -255,6 +302,7 @@ const quests: Record<string, QuestDef> = {
   },
   scout_the_warren: {
     id: 'scout_the_warren',
+    giver: 'oakhaven',
     name: 'Scout the warren',
     description: 'Find the Goblin Warren and see what is in there.',
     minLevel: 2,
@@ -263,6 +311,7 @@ const quests: Record<string, QuestDef> = {
   },
   clear_the_warren: {
     id: 'clear_the_warren',
+    giver: 'oakhaven',
     name: 'Clear the Goblin Warren',
     description: 'Fight through the warren and break the chieftain.',
     minLevel: 3,
@@ -272,6 +321,7 @@ const quests: Record<string, QuestDef> = {
   },
   archers_toll: {
     id: 'archers_toll',
+    giver: 'oakhaven',
     name: "Archers' toll",
     description: 'Goblin archers pick off anyone on the east road. Silence them.',
     minLevel: 3,
@@ -280,6 +330,7 @@ const quests: Record<string, QuestDef> = {
   },
   goblin_king: {
     id: 'goblin_king',
+    giver: 'oakhaven',
     name: 'The Goblin King',
     description:
       'The Goblin King rules from his keep. End his reign and the road to the Ashen Hills opens.',
@@ -295,6 +346,7 @@ const quests: Record<string, QuestDef> = {
   },
   welcome_to_stonebridge: {
     id: 'welcome_to_stonebridge',
+    giver: 'oakhaven',
     name: 'Welcome to Stonebridge',
     description: 'With the keep fallen, travel to Stonebridge and meet the people of the hills.',
     minLevel: 6,
@@ -304,6 +356,7 @@ const quests: Record<string, QuestDef> = {
   },
   orc_menace: {
     id: 'orc_menace',
+    giver: 'stonebridge',
     name: 'Orc menace',
     description: 'Orc brutes are raiding caravans in the East Moors.',
     minLevel: 6,
@@ -313,6 +366,7 @@ const quests: Record<string, QuestDef> = {
   },
   restless_dead: {
     id: 'restless_dead',
+    giver: 'stonebridge',
     name: 'Restless dead',
     description: 'The dead are walking near the old crypt. Put them back to rest.',
     minLevel: 7,
@@ -322,6 +376,7 @@ const quests: Record<string, QuestDef> = {
   },
   into_the_crypt: {
     id: 'into_the_crypt',
+    giver: 'stonebridge',
     name: 'Into the crypt',
     description:
       'Descend into the Old Crypt and destroy whatever commands the dead. There is no rest down there.',
@@ -337,6 +392,7 @@ const quests: Record<string, QuestDef> = {
   },
   goblin_bounty: {
     id: 'goblin_bounty',
+    giver: 'oakhaven',
     name: 'Goblin bounty',
     description: 'A standing bounty on goblins. Hand in as many as you like.',
     minLevel: 1,

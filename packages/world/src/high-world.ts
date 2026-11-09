@@ -212,6 +212,8 @@ export function highContent(
   const quests: Record<string, QuestDef> = {};
   let openedBy = unlockedBy;
   let before = previousQuest;
+  // The welcome quest of a region is given by the last city before it (Stonebridge for the first).
+  let lastCity = 'stonebridge';
 
   TIERS.forEach((t, k) => {
     const [m1, m2, m3] = t.monsters;
@@ -334,6 +336,7 @@ export function highContent(
     const delve = `${t.id}_delve`;
     quests[welcome] = {
       id: welcome,
+      giver: lastCity,
       name: `Welcome to ${t.city}`,
       description: `Travel to ${t.city}, the last safe roof before the wilds of ${t.name}.`,
       minLevel: t.minLevel,
@@ -343,6 +346,7 @@ export function highContent(
     };
     quests[hunt] = {
       id: hunt,
+      giver: cityId,
       name: `Cull the ${nameOf(m1)}s`,
       description: `${nameOf(m1)}s hold the roads of ${t.name}. Thin them out.`,
       minLevel: t.minLevel,
@@ -352,6 +356,7 @@ export function highContent(
     };
     quests[delve] = {
       id: delve,
+      giver: cityId,
       name: `Into the ${t.dungeon}`,
       description: `Clear the ${t.dungeon} and report what lives there.`,
       minLevel: t.minLevel + 2,
@@ -369,6 +374,7 @@ export function highContent(
     };
     quests[bossId] = {
       id: bossId,
+      giver: cityId,
       name: t.finalBoss ? `The end of ${nameOf(t.finalBoss)}` : `Slay the ${nameOf(t.boss)}`,
       description: `Take ${t.bossDungeon} and the way onward opens.`,
       minLevel: t.maxLevel - 6,
@@ -384,6 +390,7 @@ export function highContent(
 
     openedBy = bossId;
     before = bossId;
+    lastCity = cityId;
   });
 
   return { zones, sites, quests };

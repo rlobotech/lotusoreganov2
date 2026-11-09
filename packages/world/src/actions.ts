@@ -16,7 +16,14 @@ import { petIsOut } from './caravan.ts';
 import { cityStock } from './stock.ts';
 import { bagCapacity, itemFromStock } from './loot.ts';
 import { ATTRS, CLASSES, memberDerived, spentPoints, unmetRequirements } from './progression.ts';
-import { activeQuest, MAX_ACTIVE_QUESTS, newProgress, questAvailability } from './quests.ts';
+import {
+  activeQuest,
+  MAX_ACTIVE_QUESTS,
+  newProgress,
+  questAvailability,
+  syncQuestSites,
+  worldFor,
+} from './quests.ts';
 import {
   PERSONAL_BAG_SIZE,
   SLOTS,
@@ -497,6 +504,7 @@ export function setDestination(
   siteId: string,
   now: number,
 ): ActionResult {
+  world = worldFor(world, p);
   const site = world.sites[siteId];
   if (!site) return fail('no_site', 'No such place');
   if (p.status !== 'active') return fail('party_dead', 'The party has fallen');
@@ -530,6 +538,7 @@ export function setHuntArea(
   now: number,
 ): ActionResult {
   if (p.status !== 'active') return fail('party_dead', 'The party has fallen');
+  world = worldFor(world, p);
   const problem = huntAreaProblem(world, tiles, p.cleared);
   if (problem) return fail('invalid_area', problem);
   const start = nearestAreaHex(world, p.pos, tiles, p.cleared, cfg.travelTicksPerHex);
@@ -569,17 +578,23 @@ export function grantQuest(p: PartyState, world: WorldDef, questId: string): Act
     return fail('too_many_quests', `At most ${MAX_ACTIVE_QUESTS} quests at a time`);
   }
   p.quests.active.push({ ...newProgress(def), enabled: true });
+  syncQuestSites(p, world);
   return OK;
 }
 
-/** Takes a quest at a city: the party has to be in it or right beside it. */
+/** Takes a quest at the city that gives it: the party has to be in it or right beside it. */
 export function takeQuest(
   p: PartyState,
   world: WorldDef,
   questId: string,
   now: number,
 ): ActionResult {
-  if (!tradeCity(p, world)) return fail('not_in_city', 'Quests are taken in a city');
+  const city = tradeCity(p, world);
+  if (!city) return fail('not_in_city', 'Quests are taken in a city');
+  const giver = world.quests[questId]?.giver;
+  if (giver && giver !== city.id) {
+    return fail('wrong_city', `That quest is given in ${world.sites[giver]?.name ?? giver}`);
+  }
   const r = grantQuest(p, world, questId);
   if (r.ok) wakeFromTown(p, now);
   return r;
@@ -595,11 +610,12 @@ export function setQuestEnabled(p: PartyState, questId: string, enabled: boolean
   return OK;
 }
 
-export function abandonQuest(p: PartyState, questId: string): ActionResult {
+export function abandonQuest(p: PartyState, world: WorldDef, questId: string): ActionResult {
   const q = activeQuest(p, questId);
   if (!q) return fail('no_quest', 'That quest is not taken');
   if (q.doneAt !== undefined) return fail('quest_done', 'That quest is done: hand it in');
   p.quests.active = p.quests.active.filter((x) => x.id !== questId);
+  syncQuestSites(p, world);
   return OK;
 }
 

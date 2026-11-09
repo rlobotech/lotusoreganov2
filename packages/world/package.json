@@ -11,6 +11,7 @@
     "balance": "node src/cli/balance-zone.ts",
     "balance:levels": "node src/cli/balance-levels.ts",
     "balance:encounters": "node src/cli/balance-encounters.ts",
+    "balance:rates": "node src/cli/balance-encounter-rates.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "map:trace": "node tools/trace-map.ts ../../docs/art/world_map_reference.png",

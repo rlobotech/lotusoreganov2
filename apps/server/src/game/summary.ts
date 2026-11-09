@@ -35,6 +35,7 @@ import {
   partyGold,
   PERSONAL_BAG_SIZE,
   questAvailability,
+  worldFor,
   questTargetSite,
   shopItem,
   SKILLS,
@@ -53,6 +54,7 @@ function objectiveLabel(def: QuestDef['objectives'][number], world: WorldDef): s
     const name = MONSTERS[def.template]?.name ?? def.template;
     return `Defeat ${def.count} ${name}${def.count === 1 ? '' : 's'}`;
   }
+  if (def.type === 'reach') return `Reach ${def.label}`;
   const site = world.sites[def.siteId]?.name ?? def.siteId;
   return def.type === 'visit' ? `Travel to ${site}` : `Clear ${site}`;
 }
@@ -70,6 +72,8 @@ export function questInfo(state: PartyState, world: WorldDef, def: QuestDef): Qu
     name: def.name,
     description: def.description,
     minLevel: def.minLevel,
+    giver: def.giver,
+    giverName: world.sites[def.giver]?.name ?? def.giver,
     repeatable: !!def.repeatable,
     status: a.status,
     ...(prog ? { enabled: prog.enabled !== false, done: prog.doneAt !== undefined } : {}),
@@ -92,7 +96,8 @@ export function questInfo(state: PartyState, world: WorldDef, def: QuestDef): Qu
  * What the party is doing by choice, as a short list for the screen: the destination, the quests it is
  * working on (enabled and not done) and the hunting area.
  */
-export function orderInfo(state: PartyState, world: WorldDef): OrderInfo[] {
+export function orderInfo(state: PartyState, baseWorld: WorldDef): OrderInfo[] {
+  const world = worldFor(baseWorld, state);
   const out: OrderInfo[] = [];
   if (state.destination) {
     const site = world.sites[state.destination.siteId];
@@ -160,7 +165,8 @@ function petInfo(state: PartyState, world: WorldDef): PartySummary['pet'] {
 }
 
 /** What the client sees of a party. Deliberately leaves out a running fight's result. */
-export function summarize(state: PartyState, world: WorldDef, viewer?: string): PartySummary {
+export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: string): PartySummary {
+  const world = worldFor(baseWorld, state);
   const a = state.activity;
   let label = 'Idle';
   if (a.kind === 'travel') {
