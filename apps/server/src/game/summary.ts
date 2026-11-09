@@ -72,6 +72,7 @@ export function questInfo(state: PartyState, world: WorldDef, def: QuestDef): Qu
     minLevel: def.minLevel,
     repeatable: !!def.repeatable,
     status: a.status,
+    ...(prog ? { enabled: prog.enabled !== false, done: prog.doneAt !== undefined } : {}),
     ...(a.reason ? { reason: a.reason } : {}),
     objectives: def.objectives.map((o, i) => {
       const target = objectiveTarget(o);
@@ -87,36 +88,46 @@ export function questInfo(state: PartyState, world: WorldDef, def: QuestDef): Qu
   };
 }
 
+/**
+ * What the party is doing by choice, as a short list for the screen: the destination, the quests it is
+ * working on (enabled and not done) and the hunting area.
+ */
 export function orderInfo(state: PartyState, world: WorldDef): OrderInfo[] {
-  return state.orders.map((o) => {
-    if (o.kind === 'quest') {
-      const q = o.questId ? world.quests[o.questId] : undefined;
-      return {
-        id: o.id,
-        kind: 'quest' as const,
-        questId: o.questId,
-        label: `Quest: ${q?.name ?? o.questId}`,
-        targetSiteId: o.questId ? questTargetSite(world, state, o.questId) : null,
-      };
-    }
-    if (o.kind === 'hunt') {
-      const zone = o.hex ? world.zones[zoneAt(world, o.hex)] : undefined;
-      return {
-        id: o.id,
-        kind: 'hunt' as const,
-        ...(o.hex ? { hex: o.hex } : {}),
-        label: `Hunt in ${zone?.name ?? 'the wild'}${o.hex ? ` (${o.hex.col}, ${o.hex.row})` : ''}`,
-        targetSiteId: null,
-      };
-    }
-    return {
-      id: o.id,
-      kind: 'goto' as const,
-      siteId: o.siteId,
-      label: `Go to ${world.sites[o.siteId ?? '']?.name ?? o.siteId}`,
-      targetSiteId: o.siteId ?? null,
-    };
-  });
+  const out: OrderInfo[] = [];
+  if (state.destination) {
+    const site = world.sites[state.destination.siteId];
+    out.push({
+      id: 'destination',
+      kind: 'goto',
+      siteId: state.destination.siteId,
+      label: `Go to ${site?.name ?? state.destination.siteId}`,
+      targetSiteId: state.destination.siteId,
+    });
+  }
+  for (const prog of state.quests.active) {
+    if (prog.enabled === false || prog.doneAt !== undefined) continue;
+    const q = world.quests[prog.id];
+    out.push({
+      id: `quest:${prog.id}`,
+      kind: 'quest',
+      questId: prog.id,
+      label: `Quest: ${q?.name ?? prog.id}`,
+      targetSiteId: questTargetSite(world, state, prog.id),
+    });
+  }
+  if (state.hunt) {
+    const first = state.hunt.tiles[0]!;
+    const zone = world.zones[zoneAt(world, first)];
+    const n = state.hunt.tiles.length;
+    out.push({
+      id: 'hunt',
+      kind: 'hunt',
+      hex: first,
+      label: `Hunt in ${zone?.name ?? 'the wild'} (${n} ${n === 1 ? 'hex' : 'hexes'})`,
+      targetSiteId: null,
+    });
+  }
+  return out;
 }
 
 function petInfo(state: PartyState, world: WorldDef): PartySummary['pet'] {

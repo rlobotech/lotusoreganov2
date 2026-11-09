@@ -42,6 +42,8 @@ export const addOrderSchema = z
     message: 'Give a place or a hex',
   });
 
+export const questEnabledSchema = z.object({ enabled: z.boolean() });
+
 export const pathQuerySchema = z.object({
   col: z.coerce.number().int().min(0).max(1000),
   row: z.coerce.number().int().min(0).max(1000),

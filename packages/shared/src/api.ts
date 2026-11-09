@@ -265,6 +265,9 @@ export interface QuestInfo {
   minLevel: number;
   repeatable: boolean;
   status: 'available' | 'active' | 'completed' | 'locked';
+  /** For a taken quest: the party works on it (false when the player switched it off), and its objectives are done so it waits to be handed in. */
+  enabled?: boolean;
+  done?: boolean;
   /** Why a locked quest cannot be taken yet. */
   reason?: string;
   objectives: QuestObjectiveInfo[];

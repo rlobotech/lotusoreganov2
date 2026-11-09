@@ -161,7 +161,7 @@ describe('mount and tent', () => {
     const walk = (mounted: boolean) => {
       const p = party();
       if (mounted) p.caravan = { mount: makeCaravanItem('mount', 5, 'm') };
-      p.orders.push({ id: 'o', kind: 'goto', siteId: 'goblin_warren' });
+      p.destination = { siteId: 'goblin_warren' };
       const r = advance(p, 5_000_000, W, { ...cfg, jitterMs: 0 });
       return r.events.find((e) => e.kind === 'arrive')?.at ?? Infinity;
     };

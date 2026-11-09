@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acceptQuest,
+  grantQuest,
+  handInAtCity,
   allocatePoints,
   buyItem,
   discardItem,
@@ -201,22 +202,30 @@ describe('play: gold and full bags', () => {
     for (const m of r.party.members) expect(m.bag).toHaveLength(0);
   });
 
-  it('a quest item reward waits for a free slot, the rest is paid at once', () => {
+  it('a finished quest whose item does not fit waits for room, and pays nothing until it is handed in', () => {
     const p = party(3);
     p.bagSize = 0;
-    acceptQuest(p, W, 'wolves_at_the_door', 'o1', 0);
+    grantQuest(p, W, 'wolves_at_the_door');
     const first = advance(p, 24 * 3600_000, W, cfg);
-    const done = first.events.find((e) => e.kind === 'quest_completed');
-    expect(done?.payload).toMatchObject({ waiting: true, gold: 70 });
-    expect(first.party.bag).toHaveLength(0);
-    expect(first.party.pendingItems?.map((i) => i.name)).toEqual(['Fine Leather Cap']);
+    expect(first.events.some((e) => e.kind === 'quest_done')).toBe(true);
+    const done = first.party.quests.active.find((q) => q.id === 'wolves_at_the_door');
+    expect(done?.doneAt).toBeDefined();
+    const gold = partyGold(first.party);
 
-    // Still full: it keeps waiting. Once there is room it arrives on its own.
+    // In a city with no room: nothing is paid, the quest stays done and tracked.
+    first.party.pos = { col: W.sites.oakhaven!.col, row: W.sites.oakhaven!.row };
+    first.party.activity = { kind: 'town', startedAt: 0, ticks: 60 };
+    expect(handInAtCity(first.party, W, cfg, 25 * 3600_000)).toMatchObject({ code: 'no_room' });
+    expect(partyGold(first.party)).toBe(gold);
+    expect(first.party.quests.active.some((q) => q.id === 'wolves_at_the_door')).toBe(true);
+
+    // With room it is handed in whole: gold, XP and the item together.
     first.party.bagSize = 5;
-    const second = advance(first.party, 24 * 3600_000, W, cfg);
-    expect(second.events.some((e) => e.kind === 'items_delivered')).toBe(true);
-    expect(second.party.pendingItems).toBeUndefined();
-    expect(second.party.bag.some((i) => i.name === 'Fine Leather Cap')).toBe(true);
+    const ok = handInAtCity(first.party, W, cfg, 25 * 3600_000);
+    expect(ok.ok).toBe(true);
+    expect(partyGold(first.party)).toBe(gold + 70);
+    expect(first.party.quests.completed).toContain('wolves_at_the_door');
+    expect(first.party.bag.some((i) => i.name === 'Fine Leather Cap')).toBe(true);
   });
 });
 

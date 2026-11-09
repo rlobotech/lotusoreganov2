@@ -177,7 +177,7 @@ describe('boss dungeons', () => {
 });
 
 describe('playing', () => {
-  it('the worker works on a kill quest, pays it out, and the feed and log show it', async () => {
+  it('the worker works on a kill quest, the quest waits done, and handing in pays it out', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     await call(cookie, 'POST', `/parties/${id}/quests/pest_control/accept`);
@@ -189,15 +189,28 @@ describe('playing', () => {
       now: () => Date.now() + 1800_000,
     });
 
+    // The objectives are done, nothing is paid yet.
     const feed = (await call(cookie, 'GET', `/parties/${id}/feed?after=0&limit=500`)).json();
-    const done = feed.events.find((e: { kind: string }) => e.kind === 'quest_completed');
-    expect(done.payload).toMatchObject({ questId: 'pest_control', name: 'Pest control', gold: 60 });
-
+    expect(feed.events.some((e: { kind: string }) => e.kind === 'quest_done')).toBe(true);
+    expect(feed.events.some((e: { kind: string }) => e.kind === 'quest_completed')).toBe(false);
+    let me = (await call(cookie, 'GET', '/parties/me')).json().party;
+    expect(me.quests.active[0]).toMatchObject({ id: 'pest_control' });
     const { quests } = (await call(cookie, 'GET', `/parties/${id}/quests`)).json();
-    expect(quests.find((q: { id: string }) => q.id === 'pest_control').status).toBe('completed');
-    const me = (await call(cookie, 'GET', '/parties/me')).json().party;
+    expect(quests.find((q: { id: string }) => q.id === 'pest_control')).toMatchObject({
+      status: 'active',
+      done: true,
+      enabled: true,
+    });
+
+    // Handing in needs a city; the party may be anywhere, so put it in Oakhaven.
+    await pool.query(
+      `UPDATE parties SET state = jsonb_set(jsonb_set(state, '{pos}', $2::jsonb), '{bag}', '[]'::jsonb) WHERE id = $1`,
+      [id, JSON.stringify({ col: 27, row: 15 })],
+    );
+    const hand = await call(cookie, 'POST', `/parties/${id}/quests/handin`);
+    expect(hand.statusCode).toBe(200);
+    me = hand.json().party;
     expect(me.quests.completedCount).toBe(1);
     expect(me.quests.active).toEqual([]);
-    expect(me.orders).toEqual([]);
   });
 });

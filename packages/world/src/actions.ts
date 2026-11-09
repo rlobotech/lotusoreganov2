@@ -6,7 +6,9 @@ import {
   type AIRule,
   type Attributes,
 } from '@game/engine';
-import { findPath, hexDistance, inWorld, isPassable, sameHex, siteAt } from './hex.ts';
+import { doneQuests, handInQuests } from './delivery.ts';
+import { hexDistance, siteAt } from './hex.ts';
+import { huntAreaProblem, loopIndexOf, nearestAreaHex, patrolLoop } from './hunting.ts';
 import { canControl, payWithShares, spendableGold, spendGold, splitGold } from './gold.ts';
 import { bookProblem, carryProblem, learnSkill, putDownProblem } from './learning.ts';
 import { evenShares } from './caravan-data.ts';
@@ -483,103 +485,149 @@ export function resetMemberAi(p: PartyState, memberId: string, viewer?: string):
   return OK;
 }
 
-// ---------- orders ----------
+// ---------- where the party goes ----------
 
-export function moveOrder(p: PartyState, orderId: string, dir: -1 | 1): ActionResult {
-  const i = p.orders.findIndex((o) => o.id === orderId);
-  if (i === -1) return fail('no_order', 'Order not found');
-  const j = i + dir;
-  if (j < 0 || j >= p.orders.length) return OK;
-  [p.orders[i], p.orders[j]] = [p.orders[j]!, p.orders[i]!];
-  return OK;
-}
-
-export const MAX_ORDERS = 10;
-
-/** Adds a "go to" order after checking the place exists and may be visited. */
-export function addGotoOrder(
+/**
+ * Sends the party to a place (a city or a dungeon). It goes before quests and the hunting area, and is
+ * done once the party stands in a city or has cleared the dungeon. A boss dungeon needs its quest taken.
+ */
+export function setDestination(
   p: PartyState,
   world: WorldDef,
   siteId: string,
-  orderId: string,
   now: number,
 ): ActionResult {
   const site = world.sites[siteId];
   if (!site) return fail('no_site', 'No such place');
   if (p.status !== 'active') return fail('party_dead', 'The party has fallen');
-  if (p.orders.length >= MAX_ORDERS) return fail('too_many_orders', 'Order queue is full');
-  if (p.orders.some((o) => o.kind === 'goto' && o.siteId === siteId)) {
-    return fail('duplicate_order', 'Already ordered');
-  }
   if (site.requiresQuest && !activeQuest(p, site.requiresQuest) && !p.cleared.includes(site.id)) {
     const q = world.quests[site.requiresQuest];
     return fail('quest_required', `Take the quest "${q?.name ?? site.requiresQuest}" first`);
   }
-  p.orders.push({ id: orderId, kind: 'goto', siteId });
+  if (p.destination?.siteId === siteId) return fail('duplicate_order', 'Already on its way there');
+  p.destination = { siteId, since: now };
+  p.defeatsHere = 0;
   wakeFromTown(p, now);
   return OK;
 }
 
+export function clearDestination(p: PartyState): ActionResult {
+  delete p.destination;
+  p.defeatsHere = 0;
+  return OK;
+}
+
 /**
- * Adds a "go to this hex and hunt there" order. Places (cities, dungeons) are sent to with
- * `addGotoOrder`; this is for any other hex the party can walk to.
+ * Sets the hunting area: up to ten hexes (MAX_HUNT_TILES) that touch each other. One hex is a place to stay and
+ * fight; several are patrolled in a loop that starts at the hex nearest the party. It replaces any
+ * area set before.
  */
-export function addHuntOrder(
+export function setHuntArea(
   p: PartyState,
   world: WorldDef,
-  hex: { col: number; row: number },
-  orderId: string,
-  now: number,
+  tiles: Array<{ col: number; row: number }>,
   cfg: SimConfig,
+  now: number,
 ): ActionResult {
-  if (!inWorld(world, hex) || !isPassable(world, hex, p.cleared)) {
-    return fail('not_accessible', 'The party cannot go there');
-  }
-  if (siteAt(world, hex)) return fail('is_site', 'That is a place: send the party there');
   if (p.status !== 'active') return fail('party_dead', 'The party has fallen');
-  if (p.orders.length >= MAX_ORDERS) return fail('too_many_orders', 'Order queue is full');
-  if (p.orders.some((o) => o.kind === 'hunt' && o.hex && sameHex(o.hex, hex))) {
-    return fail('duplicate_order', 'Already ordered');
-  }
-  if (!findPath(world, p.pos, hex, p.cleared, cfg.travelTicksPerHex)) {
-    return fail('not_accessible', 'The party cannot get there');
-  }
-  p.orders.push({ id: orderId, kind: 'hunt', hex: { col: hex.col, row: hex.row } });
+  const problem = huntAreaProblem(world, tiles, p.cleared);
+  if (problem) return fail('invalid_area', problem);
+  const start = nearestAreaHex(world, p.pos, tiles, p.cleared, cfg.travelTicksPerHex);
+  if (!start) return fail('not_accessible', 'The party cannot get there');
+  const area = tiles.map((t) => ({ col: t.col, row: t.row }));
+  const patrol = tiles.length > 1 ? patrolLoop(world, area, start) : [start];
+  p.hunt = { tiles: area, patrol, at: Math.max(0, loopIndexOf(patrol, p.pos)) };
+  p.defeatsHere = 0;
   wakeFromTown(p, now);
+  return OK;
+}
+
+export function clearHuntArea(p: PartyState): ActionResult {
+  delete p.hunt;
+  p.defeatsHere = 0;
   return OK;
 }
 
 // ---------- quests ----------
 
-export function acceptQuest(
-  p: PartyState,
-  world: WorldDef,
-  questId: string,
-  orderId: string,
-  now: number,
-): ActionResult {
+/** Whether a quest counts as enabled (it is, unless the player switched it off). */
+export const questEnabled = (q: { enabled?: boolean }): boolean => q.enabled !== false;
+
+/**
+ * Takes a quest without asking where the party is (the carrier brings quests back with it): it starts
+ * enabled. Checks that it is available and that fewer than MAX_ACTIVE_QUESTS are taken.
+ */
+export function grantQuest(p: PartyState, world: WorldDef, questId: string): ActionResult {
   const def = world.quests[questId];
   if (!def) return fail('no_quest', 'No such quest');
   if (p.status !== 'active') return fail('party_dead', 'The party has fallen');
   const a = questAvailability(p, world, def);
-  if (a.status === 'active') return fail('already_active', 'That quest is already active');
+  if (a.status === 'active') return fail('already_active', 'That quest is already taken');
   if (a.status === 'completed') return fail('already_done', 'That quest is already completed');
   if (a.status === 'locked') return fail('quest_locked', a.reason ?? 'Not available yet');
   if (p.quests.active.length >= MAX_ACTIVE_QUESTS) {
-    return fail('too_many_quests', `At most ${MAX_ACTIVE_QUESTS} active quests`);
+    return fail('too_many_quests', `At most ${MAX_ACTIVE_QUESTS} quests at a time`);
   }
-  if (p.orders.length >= MAX_ORDERS) return fail('too_many_orders', 'Order queue is full');
-  p.quests.active.push(newProgress(def));
-  p.orders.push({ id: orderId, kind: 'quest', questId });
-  wakeFromTown(p, now);
+  p.quests.active.push({ ...newProgress(def), enabled: true });
+  return OK;
+}
+
+/** Takes a quest at a city: the party has to be in it or right beside it. */
+export function takeQuest(
+  p: PartyState,
+  world: WorldDef,
+  questId: string,
+  now: number,
+): ActionResult {
+  if (!tradeCity(p, world)) return fail('not_in_city', 'Quests are taken in a city');
+  const r = grantQuest(p, world, questId);
+  if (r.ok) wakeFromTown(p, now);
+  return r;
+}
+
+/** Switches a quest on or off. The party does not go for a disabled quest; it is kept as it is. */
+export function setQuestEnabled(p: PartyState, questId: string, enabled: boolean): ActionResult {
+  const q = activeQuest(p, questId);
+  if (!q) return fail('no_quest', 'That quest is not taken');
+  if (q.doneAt !== undefined)
+    return fail('quest_done', 'That quest is done: it only waits to be handed in');
+  q.enabled = enabled;
   return OK;
 }
 
 export function abandonQuest(p: PartyState, questId: string): ActionResult {
-  if (!activeQuest(p, questId)) return fail('no_quest', 'That quest is not active');
-  p.quests.active = p.quests.active.filter((q) => q.id !== questId);
-  p.orders = p.orders.filter((o) => !(o.kind === 'quest' && o.questId === questId));
+  const q = activeQuest(p, questId);
+  if (!q) return fail('no_quest', 'That quest is not taken');
+  if (q.doneAt !== undefined) return fail('quest_done', 'That quest is done: hand it in');
+  p.quests.active = p.quests.active.filter((x) => x.id !== questId);
   return OK;
+}
+
+/**
+ * Hands in the done quests at the city the party is in or beside. Each quest goes through whole, and only
+ * if its items fit in the shared bag; the others stay done. Returns the feed events.
+ */
+export function handInAtCity(
+  p: PartyState,
+  world: WorldDef,
+  cfg: SimConfig,
+  now: number,
+): ActionResult {
+  if (!tradeCity(p, world)) return fail('not_in_city', 'Quests are handed in at a city');
+  if (doneQuests(p, world).length === 0) return fail('nothing_to_hand_in', 'No quest is done');
+  const events: FeedEvent[] = [];
+  const result = handInQuests(
+    p,
+    world,
+    cfg,
+    now,
+    { into: p.bag, room: Math.max(0, bagCapacity(p, cfg) - p.bag.length) },
+    (kind, payload) => events.push({ at: now, kind, payload }),
+  );
+  if (result.delivered.length === 0) {
+    return fail('no_room', 'There is no room in the shared bag for what the quests give');
+  }
+  return { ok: true, events };
 }
 
 /** A party waiting in town starts moving again as soon as it gets new orders. */

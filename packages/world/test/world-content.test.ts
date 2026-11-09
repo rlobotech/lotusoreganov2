@@ -171,7 +171,7 @@ describe('playing the high regions', () => {
   it('a party can walk into the region dungeon and fight its stages', () => {
     const t = TIERS[0]!;
     const p = partyIn(0, t.minLevel + 8);
-    p.orders.push({ id: 'o1', kind: 'goto', siteId: `${t.id}_dungeon` });
+    p.destination = { siteId: `${t.id}_dungeon` };
     const r = advance(p, 24 * 3600_000, W, cfg);
     const kinds = r.events.map((e) => e.kind);
     expect(kinds).toContain('enter_dungeon');

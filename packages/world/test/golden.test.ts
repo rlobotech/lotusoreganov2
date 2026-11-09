@@ -7,18 +7,18 @@ import { STARTER_WORLD as W } from '../src/starter-world.ts';
  * Six hours of play for eight parties of mixed classes (summoners, a rogue with Dash, casters...),
  * hashed: the events and every fight log. The hashes were taken before units could be bigger than a
  * tile, so a change that alters how single-tile fights play out shows up here. (The engine version
- * inside the logs is left out: it is allowed to change.) Two of the values (seeds 3 and 8) changed when the Warrior got the new skill Stand Firm (warriors learn it, and the book pool grew), checked by running the old engine rules against the old content. If a change of the rules is meant to alter
+ * inside the logs is left out: it is allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). If a change of the rules is meant to alter
  * the fights, run the test, check the new values by eye and replace them.
  */
 const GOLDEN = [
-  '081cf6a8e3ea:9',
-  '64372baac95e:8',
-  'f65d7e9ea50d:6',
-  'eaae887b7d39:10',
-  '09433578c92d:10',
-  'c999893a4d83:4',
-  '400fe7c859bb:11',
-  '5b4ddba277e1:8',
+  'd436add856c8:9',
+  '6251983ac2a5:7',
+  'd2c1c1561614:5',
+  'bfbec49bef86:12',
+  '7807eeed18b8:9',
+  'c9dbf074768a:5',
+  '27c90c9c2fea:10',
+  '4071e50c1dfa:8',
 ];
 
 const classes = [

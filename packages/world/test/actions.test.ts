@@ -8,7 +8,6 @@ import {
   equipItem,
   leaveTown,
   moveItem,
-  moveOrder,
   resetMemberAi,
   resetPoints,
   sellItems,
@@ -295,7 +294,7 @@ describe('town, city and teleport', () => {
 
   it('waits in town after arriving on purpose, then goes back to hunting', () => {
     const p = strong();
-    p.orders.push({ id: 'o', kind: 'goto', siteId: 'stonebridge' });
+    p.destination = { siteId: 'stonebridge' };
     const arrived = advance(p, DAY, W, { ...cfg, jitterMs: 0, townStayTicks: 60 });
     const arrive = arrived.events.find(
       (e) => e.kind === 'arrive' && e.payload.siteId === 'stonebridge',
@@ -394,20 +393,7 @@ describe('town, city and teleport', () => {
   });
 });
 
-describe('orders and old saves', () => {
-  it('moves orders up and down and stops at the ends', () => {
-    const p = party();
-    p.orders = [
-      { id: 'a', kind: 'goto', siteId: 'goblin_warren' },
-      { id: 'b', kind: 'goto', siteId: 'goblin_keep' },
-    ];
-    moveOrder(p, 'b', -1);
-    expect(p.orders.map((o) => o.id)).toEqual(['b', 'a']);
-    moveOrder(p, 'b', -1);
-    expect(p.orders.map((o) => o.id)).toEqual(['b', 'a']);
-    expect(moveOrder(p, 'zzz', 1)).toMatchObject({ code: 'no_order' });
-  });
-
+describe('old saves', () => {
   it('fills in fields that older saved parties are missing', () => {
     const p = party() as unknown as Record<string, unknown>;
     delete p.visited;
@@ -419,7 +405,9 @@ describe('orders and old saves', () => {
       delete m.skills;
       delete m.ai;
     }
+    p.orders = [{ id: 'old', kind: 'goto', siteId: 'goblin_warren' }];
     const fixed = normalizeParty(p as unknown as PartyState, W);
+    expect('orders' in fixed).toBe(false);
     expect(fixed.visited).toEqual(['oakhaven']);
     for (const m of fixed.members) {
       expect(m.equipment).toEqual({});

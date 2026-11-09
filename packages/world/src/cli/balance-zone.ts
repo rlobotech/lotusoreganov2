@@ -1,4 +1,4 @@
-import { acceptQuest } from '../actions.ts';
+import { grantQuest, setDestination } from '../actions.ts';
 import { questAvailability } from '../quests.ts';
 import { advance, createParty, defaultConfig } from '../sim.ts';
 import { STARTER_WORLD } from '../starter-world.ts';
@@ -34,16 +34,19 @@ for (let s = 1; s <= parties; s++) {
       { name: 'R', race: 'orc', cls: 'ranger' },
     ],
   });
-  // Players who check in: with nothing queued, take the easiest quest that is available.
+  // Players who check in: they take the easiest quest that is available when none is taken, and send
+  // the party to its last city to hand in a finished one.
   for (let m = 0; m <= hours * 6; m++) {
     const t = m * 600_000;
-    if (party.orders.length === 0) {
+    if (party.quests.active.some((q) => q.doneAt !== undefined) && !party.destination) {
+      setDestination(party, STARTER_WORLD, party.lastCity, t);
+    } else if (party.quests.active.length === 0) {
       const next = Object.values(STARTER_WORLD.quests)
         .filter(
           (q) => !q.repeatable && questAvailability(party, STARTER_WORLD, q).status === 'available',
         )
         .sort((a, b) => a.minLevel - b.minLevel)[0];
-      if (next) acceptQuest(party, STARTER_WORLD, next.id, `q${m}`, t);
+      if (next) grantQuest(party, STARTER_WORLD, next.id);
     }
     const r = advance(party, t, STARTER_WORLD, cfg);
     party = r.party;

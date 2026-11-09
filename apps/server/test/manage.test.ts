@@ -422,28 +422,35 @@ describe('points and combat AI', () => {
   });
 });
 
-describe('orders', () => {
-  it('reorders orders', async () => {
+describe('destination, hunting area and quests on the list', () => {
+  it('a destination replaces the one before and is cancelled by its id; a quest can be switched off', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
-    for (const siteId of ['goblin_warren', 'oakhaven']) {
-      await call(cookie, 'POST', `/parties/${id}/orders`, { siteId });
-    }
-    const orders = (await stateOf(id)).orders;
-    const res = await call(cookie, 'POST', `/parties/${id}/orders/${orders[1]!.id}/move`, {
-      dir: -1,
+    await call(cookie, 'POST', `/parties/${id}/orders`, { siteId: 'goblin_warren' });
+    await call(cookie, 'POST', `/parties/${id}/orders`, { siteId: 'oakhaven' });
+    const listOf = async () =>
+      ((await call(cookie, 'GET', '/parties/me')).json().party.orders ?? []) as Array<{
+        id: string;
+        siteId?: string;
+      }>;
+    let orders = await listOf();
+    expect(orders.map((o) => o.siteId)).toEqual(['oakhaven']);
+    expect(orders[0]!.id).toBe('destination');
+    await call(cookie, 'POST', `/parties/${id}/quests/pest_control/accept`);
+    orders = await listOf();
+    expect(orders.map((o) => o.id)).toEqual(['destination', 'quest:pest_control']);
+    // Switching the quest off takes it off the list but keeps it taken.
+    const off = await call(cookie, 'POST', `/parties/${id}/quests/pest_control/enabled`, {
+      enabled: false,
     });
-    expect(res.json().party.orders.map((o: { siteId: string }) => o.siteId)).toEqual([
-      'oakhaven',
-      'goblin_warren',
-    ]);
-    expect(
-      (await call(cookie, 'POST', `/parties/${id}/orders/zz/move`, { dir: 1 })).statusCode,
-    ).toBe(404);
-    expect(
-      (await call(cookie, 'POST', `/parties/${id}/orders/${orders[0]!.id}/move`, { dir: 2 }))
-        .statusCode,
-    ).toBe(400);
+    expect(off.statusCode).toBe(200);
+    expect((await listOf()).length).toBe(1);
+    const me = (await call(cookie, 'GET', '/parties/me')).json().party;
+    expect(me.quests.active[0]).toMatchObject({ id: 'pest_control' });
+    expect((await call(cookie, 'DELETE', `/parties/${id}/orders/destination`)).statusCode).toBe(
+      200,
+    );
+    expect((await call(cookie, 'DELETE', `/parties/${id}/orders/nothing`)).statusCode).toBe(404);
   });
 });
 

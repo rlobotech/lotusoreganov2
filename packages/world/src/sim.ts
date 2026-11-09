@@ -22,9 +22,11 @@ import {
   shortestPaths,
   siteAt,
   terrainAt,
+  overlayAt,
   tileIndex,
   zoneAt,
   type PathStep,
+  type PathTree,
 } from './hex.ts';
 import { addToBag, bagCapacity, gearOf, rollDrop, shopItem } from './loot.ts';
 import { MONSTERS, monsterUnit } from './monsters.ts';
@@ -50,7 +52,9 @@ import {
   monsterXp,
   normalizeMember,
 } from './progression.ts';
+import { handInQuests } from './delivery.ts';
 import { partyGold, splitGold } from './gold.ts';
+import { loopIndexOf, nearestAreaHex } from './hunting.ts';
 import { DEFAULT_BAG_SIZE } from './types.ts';
 import type {
   Activity,
@@ -61,8 +65,9 @@ import type {
   Item,
   Member,
   MemberTemplate,
-  Order,
   PartyState,
+  QuestDef,
+  QuestProgress,
   ReplayOut,
   SimConfig,
   Terrain,
@@ -88,6 +93,9 @@ export function defaultConfig(tickMs = 60_000): SimConfig {
     teleportBaseCost: 25,
     teleportCostPerHex: 15,
     teleportTicks: 5,
+    encounterRoad: 0.06,
+    encounterWild: 0.25,
+    encounterHunt: 0.6,
   };
 }
 
@@ -96,6 +104,8 @@ export function normalizeParty(p: PartyState, world: WorldDef): PartyState {
   p.visited ??= [world.startCity];
   if (!p.visited.includes(p.lastCity)) p.visited.push(p.lastCity);
   p.quests ??= { active: [], completed: [] };
+  // The order queue is gone: parties saved with one lose it (they are reset anyway).
+  delete (p as { orders?: unknown }).orders;
   for (const m of p.members) normalizeMember(m);
   // Gold used to be one pool for the party: share it evenly among the characters.
   const legacy = (p as { gold?: number }).gold;
@@ -141,7 +151,6 @@ export function createParty(o: CreatePartyOptions): PartyState {
       return m;
     }),
     bag: [],
-    orders: [],
     activity: { kind: 'start' },
     nextAt: o.now,
     dungeon: null,
@@ -385,7 +394,10 @@ function applyFight(ctx: Ctx, a: Extract<Activity, { kind: 'fight' }>) {
   if (r.outcome === 'victory') settleQuests(ctx);
 }
 
-/** Pays out every active quest whose objectives are all done. */
+/**
+ * Marks every taken quest whose objectives are all done. Nothing is paid: a done quest waits until it is
+ * handed in at a city or by the carrier (see delivery.ts).
+ */
 function settleQuests(ctx: Ctx) {
   const p = ctx.party;
   for (const prog of [...p.quests.active]) {
@@ -394,60 +406,23 @@ function settleQuests(ctx: Ctx) {
       p.quests.active = p.quests.active.filter((q) => q !== prog);
       continue;
     }
-    if (!isQuestComplete(def, prog)) continue;
-    p.quests.active = p.quests.active.filter((q) => q.id !== def.id);
-    if (!p.quests.completed.includes(def.id)) p.quests.completed.push(def.id);
-    p.orders = p.orders.filter((o) => !(o.kind === 'quest' && o.questId === def.id));
-    splitGold(p.members, def.reward.gold);
-    const gained = addXp(p, def.reward.xp);
-    grantLevelPoints(ctx, gained);
-    let itemName: string | undefined;
-    let waiting = false;
-    if (def.reward.item) {
-      const s = shopItem(def.reward.item.base, def.reward.item.itemLevel, def.reward.item.rarity);
-      itemName = s.name;
-      const reward: Item = {
-        id: `q_${def.id}_${p.stats.fights}_${ctx.at}`,
-        name: s.name,
-        rarity: s.rarity,
-        itemLevel: s.itemLevel,
-        value: s.value,
-        favorite: true,
-        slot: s.slot,
-        bonuses: { ...s.bonuses },
-        ...gearOf(s),
-      };
-      // Quest items are never lost: with no room they wait and arrive when a slot frees up.
-      if (!addToBag(p.bag, reward, bagCapacity(p, ctx.cfg))) {
-        (p.pendingItems ??= []).push(reward);
-        waiting = true;
-      }
-    }
-    let caravanName: string | undefined;
-    if (def.reward.caravan) {
-      const acc = makeCaravanItem(
-        def.reward.caravan.kind,
-        def.reward.caravan.tier,
-        `qc_${def.id}_${p.stats.fights}_${ctx.at}`,
-      );
-      acc.favorite = true;
-      caravanName = acc.name;
-      if (!addToBag(p.bag, acc, bagCapacity(p, ctx.cfg))) {
-        (p.pendingItems ??= []).push(acc);
-        waiting = true;
-      }
-    }
-    emit(ctx, 'quest_completed', {
-      questId: def.id,
-      name: def.name,
-      gold: def.reward.gold,
-      xp: def.reward.xp,
-      ...(itemName ? { item: itemName } : {}),
-      ...(caravanName ? { caravan: caravanName } : {}),
-      ...(waiting ? { waiting: true } : {}),
-    });
-    if (gained > 0) emit(ctx, 'level_up', { level: p.level, gained });
+    if (prog.doneAt !== undefined || !isQuestComplete(def, prog)) continue;
+    prog.doneAt = ctx.at;
+    emit(ctx, 'quest_done', { questId: def.id, name: def.name });
   }
+}
+
+/** Hands in the done quests at the city the party stands in, as far as their items fit in the shared bag. */
+function handInHere(ctx: Ctx) {
+  const p = ctx.party;
+  handInQuests(
+    p,
+    ctx.world,
+    ctx.cfg,
+    ctx.at,
+    { into: p.bag, room: Math.max(0, bagCapacity(p, ctx.cfg) - p.bag.length) },
+    (kind, payload) => emit(ctx, kind, payload),
+  );
 }
 
 /** Items that were waiting for room (quest rewards) move to the shared bag as space appears. */
@@ -483,7 +458,7 @@ function advanceDungeon(ctx: Ctx) {
   p.cleared.push(site.id);
   recordClear(p, ctx.world, site.id);
   p.dungeon = null;
-  p.orders = p.orders.filter((o) => !(o.kind === 'goto' && o.siteId === site.id));
+  if (p.destination?.siteId === site.id) delete p.destination;
   emit(ctx, 'dungeon_cleared', {
     siteId: site.id,
     name: site.name,
@@ -528,7 +503,9 @@ function handleDefeat(ctx: Ctx) {
     m.hp = Math.max(1, Math.ceil((maxes(p, m).maxHp * ctx.cfg.reviveHpPct) / 100));
   }
   p.forcedRest = true;
+  p.defeatsHere = (p.defeatsHere ?? 0) + 1;
   emit(ctx, 'defeat', {
+    defeatsHere: p.defeatsHere,
     goldLost,
     itemsLost: lost.map((i) => i.name),
     city: city.name,
@@ -548,6 +525,25 @@ function applyRest(ctx: Ctx) {
   emit(ctx, 'rest', { ticks: a.ticks, forced: a.forced });
 }
 
+/**
+ * Whether the step the party just took ends in a fight. The chance comes from where it walks: low on a
+ * road, higher in the wild, highest inside its hunting area (rates are fights per 10 ticks of walking,
+ * so a slow hex has more chances than a quick one).
+ */
+function meetsEnemies(ctx: Ctx, step: { col: number; row: number; ticks: number }): boolean {
+  const w = ctx.world;
+  if (siteAt(w, step)) return false;
+  const inArea = !!ctx.party.hunt?.tiles.some((t) => sameHex(t, step));
+  const overlay = overlayAt(w, step);
+  const rate = inArea
+    ? ctx.cfg.encounterHunt
+    : overlay === 'road' || overlay === 'bridge'
+      ? ctx.cfg.encounterRoad
+      : ctx.cfg.encounterWild;
+  const chance = 1 - Math.pow(1 - rate, step.ticks / 10);
+  return ctx.rng.next() < chance;
+}
+
 /** Returns true when a new activity was already scheduled (still travelling). */
 function completeActivity(ctx: Ctx): boolean {
   const p = ctx.party;
@@ -557,6 +553,12 @@ function completeActivity(ctx: Ctx): boolean {
       const step = a.path[a.i]!;
       p.pos = { col: step.col, row: step.row };
       a.i += 1;
+      // On the way the party may run into monsters (not in a city or at a dungeon), and goes on after.
+      if (meetsEnemies(ctx, step)) {
+        emit(ctx, 'travel', { from: a.from, to: p.pos, hexes: a.i });
+        startWildFight(ctx);
+        return true;
+      }
       if (a.i < a.path.length) {
         schedule(ctx, travelTicks(ctx, a.path[a.i]!.ticks));
         return true;
@@ -570,7 +572,11 @@ function completeActivity(ctx: Ctx): boolean {
         if (site.kind === 'city') {
           p.lastCity = site.id;
           if (!p.visited.includes(site.id)) p.visited.push(site.id);
-          p.orders = p.orders.filter((o) => !(o.kind === 'goto' && o.siteId === site.id));
+          // Sent here on purpose: the finished quests are handed in (as far as they fit).
+          if (p.destination?.siteId === site.id) {
+            handInHere(ctx);
+            delete p.destination;
+          }
           // Arrived on purpose: wait in town so the player can shop and manage before moving on.
           if (a.toSite === site.id) {
             p.activity = { kind: 'town', startedAt: ctx.at, ticks: ctx.cfg.townStayTicks };
@@ -847,8 +853,11 @@ function goToSite(ctx: Ctx, siteId: string, drop: Drop, finishGoto: boolean): Or
   if (site.requiresQuest && !activeQuest(p, site.requiresQuest)) return drop('quest_required');
 
   if (p.pos.col === site.col && p.pos.row === site.row) {
-    if (site.kind === 'city' || p.cleared.includes(site.id))
+    if (site.kind === 'city' || p.cleared.includes(site.id)) {
+      // Standing in the city the party was sent to: the finished quests are handed in.
+      if (finishGoto && site.kind === 'city') handInHere(ctx);
       return finishGoto ? drop() : drop('done');
+    }
     p.dungeon = { siteId: site.id, stage: 0, restsUsed: 0 };
     emit(ctx, 'enter_dungeon', {
       siteId: site.id,
@@ -871,52 +880,66 @@ function goToSite(ctx: Ctx, siteId: string, drop: Drop, finishGoto: boolean): Or
   return 'started';
 }
 
-/**
- * Walks to a hex and hunts there. After one hunt the order is done if another order waits (a quest,
- * say); with nothing else to do the party keeps hunting on that hex.
- */
-function huntAtHex(ctx: Ctx, order: Order, drop: Drop): OrderResult {
+/** The place the player sent the party to: a city or a dungeon. */
+function handleDestination(ctx: Ctx): OrderResult {
   const p = ctx.party;
-  const hex = order.hex;
-  if (!hex || !isPassable(ctx.world, hex, p.cleared)) return drop('unreachable');
-  if (!sameHex(p.pos, hex)) {
-    const path = findPath(ctx.world, p.pos, hex, p.cleared, ctx.cfg.travelTicksPerHex);
-    if (!path || path.length === 0) return drop('unreachable');
-    startTravel(ctx, path, null);
-    return 'started';
-  }
-  if (order.hunted && p.orders.length > 1) return drop('done');
-  order.hunted = true;
-  startWildFight(ctx);
-  return 'started';
-}
-
-/** 'started' = an activity is running, 'retry' = the order is gone, decide again. */
-function handleOrder(ctx: Ctx): OrderResult {
-  const p = ctx.party;
-  const order = p.orders[0];
-  if (!order) return 'none';
+  const d = p.destination;
+  if (!d) return 'none';
   const drop: Drop = (reason) => {
-    p.orders.shift();
-    if (reason && reason !== 'done') {
-      emit(ctx, 'order_failed', { siteId: order.siteId, questId: order.questId, reason });
-    }
+    delete p.destination;
+    if (reason && reason !== 'done') emit(ctx, 'order_failed', { siteId: d.siteId, reason });
     return 'retry';
   };
+  return goToSite(ctx, d.siteId, drop, true);
+}
 
-  if (order.kind === 'goto') return goToSite(ctx, order.siteId ?? '', drop, true);
-  if (order.kind === 'hunt') return huntAtHex(ctx, order, drop);
-
-  // A quest order works on the first unfinished objective.
-  const def = order.questId ? ctx.world.quests[order.questId] : undefined;
-  const prog = def ? activeQuest(p, def.id) : undefined;
-  if (!def || !prog) return drop('unknown_quest');
-  const i = currentObjectiveIndex(def, prog);
-  if (i === -1) {
-    settleQuests(ctx);
-    return 'retry';
+/** How long (in ticks) it takes to reach what a quest asks for next; Infinity when it cannot be reached. */
+function questTicks(ctx: Ctx, tree: PathTree, def: QuestDef, prog: QuestProgress): number {
+  const p = ctx.party;
+  const obj = def.objectives[currentObjectiveIndex(def, prog)];
+  if (!obj) return Infinity;
+  if (obj.type === 'kill') {
+    const zones = zonesWithMonster(ctx.world, obj.template, p.cleared).map((z) => z.id);
+    if (zones.length === 0) return Infinity;
+    if (!siteAt(ctx.world, p.pos) && zones.includes(zoneAt(ctx.world, p.pos))) return 0;
+    const spot = findHuntingSpot(ctx.world, p.pos, p.level, p.cleared, ctx.cfg.travelTicksPerHex, {
+      zones,
+      maxDistance: 40,
+      template: obj.template,
+    });
+    return spot ? spot.path.reduce((sum, st) => sum + st.ticks, 0) : Infinity;
   }
-  const obj = def.objectives[i]!;
+  const site = ctx.world.sites[obj.siteId];
+  if (!site) return Infinity;
+  if (sameHex(p.pos, site)) return 0;
+  return tree.dist[tileIndex(ctx.world, site)] ?? Infinity;
+}
+
+/** Works on the enabled quest whose next target is the closest (by walking time). */
+function handleQuests(ctx: Ctx, skip: Set<string>): OrderResult {
+  const p = ctx.party;
+  let tree: PathTree | undefined;
+  let best: { def: QuestDef; prog: QuestProgress; ticks: number } | null = null;
+  for (const prog of p.quests.active) {
+    if (prog.enabled === false || prog.doneAt !== undefined || skip.has(prog.id)) continue;
+    const def = ctx.world.quests[prog.id];
+    if (!def) continue;
+    if (currentObjectiveIndex(def, prog) === -1) {
+      settleQuests(ctx);
+      return 'retry';
+    }
+    tree ??= shortestPaths(ctx.world, p.pos, p.cleared, ctx.cfg.travelTicksPerHex);
+    const ticks = questTicks(ctx, tree, def, prog);
+    if (ticks < Infinity && (!best || ticks < best.ticks)) best = { def, prog, ticks };
+  }
+  if (!best) return 'none';
+  const { def, prog } = best;
+  // A quest that cannot be worked on right now is left alone for this decision.
+  const drop: Drop = () => {
+    skip.add(def.id);
+    return 'retry';
+  };
+  const obj = def.objectives[currentObjectiveIndex(def, prog)]!;
   if (obj.type === 'kill') return huntFor(ctx, obj.template, drop);
   if (obj.type === 'visit' && standingAt(ctx.world, p, obj.siteId)) {
     recordVisit(p, ctx.world, obj.siteId);
@@ -932,17 +955,68 @@ function handleOrder(ctx: Ctx): OrderResult {
   return goToSite(ctx, obj.siteId, drop, false);
 }
 
+/**
+ * The hunting area. One hex: walk there and fight in place, fight after fight. Several: walk the loop
+ * (one hex at a time, as the party moves it may meet enemies on every step, see `meetsEnemies`). A party
+ * that is not in the area first walks to its nearest hex.
+ */
+function huntArea(ctx: Ctx): OrderResult {
+  const p = ctx.party;
+  const h = p.hunt;
+  if (!h) return 'none';
+  const area = h.tiles;
+  if (area.some((t) => !isPassable(ctx.world, t, p.cleared))) {
+    delete p.hunt;
+    return 'retry';
+  }
+  const walk = (to: Hex): OrderResult => {
+    const path = findPath(ctx.world, p.pos, to, p.cleared, ctx.cfg.travelTicksPerHex);
+    if (!path || path.length === 0) {
+      delete p.hunt;
+      return 'retry';
+    }
+    startTravel(ctx, path, null);
+    return 'started';
+  };
+  if (area.length === 1) {
+    if (!sameHex(p.pos, area[0]!)) return walk(area[0]!);
+    startWildFight(ctx);
+    return 'started';
+  }
+  const here = sameHex(p.pos, h.patrol[h.at] ?? { col: -1, row: -1 })
+    ? h.at
+    : loopIndexOf(h.patrol, p.pos);
+  if (here < 0) {
+    const near = nearestAreaHex(ctx.world, p.pos, area, p.cleared, ctx.cfg.travelTicksPerHex);
+    if (!near) {
+      delete p.hunt;
+      return 'retry';
+    }
+    return walk(near);
+  }
+  h.at = (here + 1) % h.patrol.length;
+  return walk(h.patrol[h.at]!);
+}
+
+/** What the party does next: rest if hurt, finish a dungeon, then the destination, quests and the hunting area. */
 function decide(ctx: Ctx) {
   const p = ctx.party;
+  const skip = new Set<string>();
   for (let guard = 0; guard < 8; guard++) {
     if (p.forcedRest) return startRest(ctx, true);
     if (hpFraction(p) * 100 < p.settings.restBelowPct && restAllowed(ctx)) {
       return startRest(ctx, false);
     }
     if (p.dungeon) return startDungeonFight(ctx);
-    const r = handleOrder(ctx);
-    if (r === 'started') return;
-    if (r === 'retry') continue;
+    const d = handleDestination(ctx);
+    if (d === 'started') return;
+    if (d === 'retry') continue;
+    const q = handleQuests(ctx, skip);
+    if (q === 'started') return;
+    if (q === 'retry') continue;
+    const h = huntArea(ctx);
+    if (h === 'started') return;
+    if (h === 'retry') continue;
     return startHunting(ctx);
   }
   startHunting(ctx);

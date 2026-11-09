@@ -510,7 +510,8 @@ describe('hunting on any hex', () => {
     const ok = await post(target!);
     expect(ok.statusCode).toBe(201);
     expect(ok.json().orders[0]).toMatchObject({ kind: 'hunt', hex: target });
-    expect((await post(target!)).statusCode).toBe(409);
+    // A new area replaces the old one, so the same hex again is accepted; the sea is refused.
+    expect((await post(target!)).statusCode).toBe(201);
     expect((await post(water!)).statusCode).toBe(409);
   });
 });

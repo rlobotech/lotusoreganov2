@@ -15,8 +15,8 @@ import {
   tradeSchema,
   favoriteSchema,
   moveItemSchema,
-  moveOrderSchema,
   pathQuerySchema,
+  questEnabledSchema,
   seenSchema,
   sellSchema,
   sendGoldSchema,
@@ -26,9 +26,13 @@ import {
 } from '@game/shared';
 import {
   abandonQuest,
-  acceptQuest,
-  addGotoOrder,
-  addHuntOrder,
+  clearDestination,
+  clearHuntArea,
+  handInAtCity,
+  setDestination,
+  setHuntArea,
+  setQuestEnabled,
+  takeQuest,
   findPath,
   inWorld,
   allocatePoints,
@@ -39,7 +43,6 @@ import {
   moveItem,
   sortBag,
   leaveTown,
-  moveOrder,
   normalizeParty,
   equipCaravan,
   equipMemberSkill,
@@ -323,10 +326,11 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
 
   app.post('/parties/:id/orders', { preHandler: auth }, async (req, reply) => {
     const body = addOrderSchema.parse(req.body);
+    // A place is a destination; a hex is a hunting area of one hex (the area of several comes in phase 4).
     const state = await mutateParty(req, (s) =>
       body.siteId !== undefined
-        ? addGotoOrder(s, world, body.siteId, randomUUID(), Date.now())
-        : addHuntOrder(s, world, { col: body.col!, row: body.row! }, randomUUID(), Date.now(), cfg),
+        ? setDestination(s, world, body.siteId, Date.now())
+        : setHuntArea(s, world, [{ col: body.col!, row: body.row! }], cfg, Date.now()),
     );
     return reply.code(201).send({ orders: orderInfo(state, world) });
   });
@@ -350,9 +354,12 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
   app.delete('/parties/:id/orders/:orderId', { preHandler: auth }, async (req) => {
     const { orderId } = z.object({ orderId: z.string().min(1) }).parse(req.params);
     const state = await mutateParty(req, (s) => {
-      const before = s.orders.length;
-      s.orders = s.orders.filter((o) => o.id !== orderId);
-      if (s.orders.length === before) throw new HttpError(404, 'not_found', 'Order not found');
+      if (orderId === 'destination' && s.destination) return clearDestination(s);
+      if (orderId === 'hunt' && s.hunt) return clearHuntArea(s);
+      const quest = orderId.startsWith('quest:') ? orderId.slice(6) : '';
+      if (quest && s.quests.active.some((q) => q.id === quest))
+        return setQuestEnabled(s, quest, false);
+      throw new HttpError(404, 'not_found', 'Order not found');
     });
     return { orders: orderInfo(state, world) };
   });
@@ -368,7 +375,7 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
 
   app.post('/parties/:id/quests/:questId/accept', { preHandler: auth }, async (req) => {
     const { questId } = questParam.parse(req.params);
-    return act(req, (s) => acceptQuest(s, world, questId, randomUUID(), Date.now()));
+    return act(req, (s) => takeQuest(s, world, questId, Date.now()));
   });
 
   app.delete('/parties/:id/quests/:questId', { preHandler: auth }, async (req) => {
@@ -376,10 +383,21 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
     return act(req, (s) => abandonQuest(s, questId));
   });
 
+  /** Switches a taken quest on or off: the party does not go for a disabled quest. */
+  app.post('/parties/:id/quests/:questId/enabled', { preHandler: auth }, async (req) => {
+    const { questId } = questParam.parse(req.params);
+    const { enabled } = questEnabledSchema.parse(req.body);
+    return act(req, (s) => setQuestEnabled(s, questId, enabled));
+  });
+
+  /** Hands in the finished quests at the city the party is in or beside (as far as the items fit). */
+  app.post('/parties/:id/quests/handin', { preHandler: auth }, async (req) => {
+    return act(req, (s) => handInAtCity(s, world, cfg, Date.now()));
+  });
+
+  /** Kept for old clients: the order list has no order any more. */
   app.post('/parties/:id/orders/:orderId/move', { preHandler: auth }, async (req) => {
-    const { orderId } = z.object({ orderId: z.string().min(1) }).parse(req.params);
-    const { dir } = moveOrderSchema.parse(req.body);
-    return act(req, (s) => moveOrder(s, orderId, dir));
+    return act(req, () => ({ ok: true as const }));
   });
 
   // ---- gear ----

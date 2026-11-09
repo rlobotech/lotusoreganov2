@@ -29,7 +29,7 @@ let party = createParty({
     { name: 'Kesh', race: 'orc', cls: 'ranger' },
   ],
 });
-if (order) party.orders.push({ id: 'o1', kind: 'goto', siteId: order });
+if (order) party.destination = { siteId: order, since: start };
 
 const cfg = defaultConfig(60_000);
 const lines: string[] = [];

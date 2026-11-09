@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { partyGold } from '../src/gold.ts';
-import { acceptQuest, addHuntOrder } from '../src/actions.ts';
+import { grantQuest, setDestination } from '../src/actions.ts';
 import { hexDistance, isPassable, siteAt } from '../src/hex.ts';
 import { advance, createParty, defaultConfig } from '../src/sim.ts';
 import { STARTER_WORLD as W } from '../src/starter-world.ts';
@@ -161,26 +161,26 @@ describe('orders and dungeons', () => {
   it('walks to a city and the order disappears on arrival', () => {
     const p = strong();
     p.cleared = ['goblin_keep'];
-    p.orders.push({ id: 'o', kind: 'goto', siteId: 'stonebridge' });
+    p.destination = { siteId: 'stonebridge' };
     const r = advance(p, 2 * DAY, W, cfg);
     const arrive = r.events.find((e) => e.kind === 'arrive' && e.payload.siteId === 'stonebridge');
     expect(arrive).toBeDefined();
     expect(r.party.lastCity).toBe('stonebridge');
-    expect(r.party.orders).toHaveLength(0);
+    expect(r.party.destination).toBeUndefined();
   });
 
   it('drops an order it cannot reach (closed region) and keeps playing', () => {
     const p = party();
-    p.orders.push({ id: 'o', kind: 'goto', siteId: 'stonebridge' });
+    p.destination = { siteId: 'stonebridge' };
     const r = advance(p, 3600_000, W, cfg);
     expect(r.events.find((e) => e.kind === 'order_failed')?.payload.reason).toBe('unreachable');
-    expect(r.party.orders).toHaveLength(0);
+    expect(r.party.destination).toBeUndefined();
     expect(r.events.some((e) => e.kind === 'fight')).toBe(true);
   });
 
   it('clears a dungeon: enters, fights every stage, pays out and marks it cleared', () => {
     const p = strong();
-    p.orders.push({ id: 'o', kind: 'goto', siteId: 'goblin_warren' });
+    p.destination = { siteId: 'goblin_warren' };
     const goldBefore = partyGold(p);
     const r = advance(p, 3 * DAY, W, cfg);
     const kinds = r.events.map((e) => e.kind);
@@ -190,13 +190,13 @@ describe('orders and dungeons', () => {
     expect(r.party.cleared).toContain('goblin_warren');
     expect(r.party.dungeon).toBeNull();
     expect(partyGold(r.party)).toBeGreaterThan(goldBefore + 80);
-    expect(r.party.orders).toHaveLength(0);
+    expect(r.party.destination).toBeUndefined();
   });
 
   /** Boss dungeons only open to a party that has taken the boss quest. */
   function withBossQuest(p: PartyState) {
     p.quests.completed = ['clear_the_warren'];
-    expect(acceptQuest(p, W, 'goblin_king', 'quest-order', 0)).toEqual({ ok: true });
+    expect(grantQuest(p, W, 'goblin_king')).toEqual({ ok: true });
   }
 
   it('clearing a boss dungeon unlocks its region and pins the boss replay', () => {
@@ -213,8 +213,11 @@ describe('orders and dungeons', () => {
   it('after a boss region opens the party can travel there', () => {
     const p = strong();
     withBossQuest(p);
-    p.orders.push({ id: 'o2', kind: 'goto', siteId: 'stonebridge' });
-    const r = advance(p, 4 * DAY, W, cfg);
+    // The boss falls first (that opens the region); then the player sends the party on.
+    const first = advance(p, 3 * DAY, W, cfg);
+    expect(first.party.cleared).toContain('goblin_keep');
+    setDestination(first.party, W, 'stonebridge', 3 * DAY);
+    const r = advance(first.party, 5 * DAY, W, cfg);
     expect(r.party.lastCity).toBe('stonebridge');
   });
 
@@ -240,7 +243,7 @@ describe('defeat', () => {
   function doomed(mode: 'standard' | 'hardcore', seed: number) {
     const p = party(seed, mode);
     p.members[0]!.gold = 1000;
-    p.orders.push({ id: 'o', kind: 'goto', siteId: 'goblin_warren' });
+    p.destination = { siteId: 'goblin_warren' };
     return advance(p, 2 * DAY, W, cfg);
   }
 
@@ -269,7 +272,7 @@ describe('defeat', () => {
         value: 1,
         favorite: false,
       });
-      p.orders.push({ id: 'o', kind: 'goto', siteId: 'goblin_warren' });
+      p.destination = { siteId: 'goblin_warren' };
       const r = advance(p, DAY, W, { ...cfg, defeatItemLossPct: 100 });
       if (!r.events.some((e) => e.kind === 'defeat')) continue;
       expect(r.party.members[0]!.bag.map((i) => i.id)).toEqual(['mine']);
@@ -290,7 +293,7 @@ describe('defeat', () => {
         value: 1,
         favorite: true,
       });
-      p.orders.push({ id: 'o', kind: 'goto', siteId: 'goblin_warren' });
+      p.destination = { siteId: 'goblin_warren' };
       const r = advance(p, DAY, W, { ...cfg, defeatItemLossPct: 100 });
       const d = r.events.find((e) => e.kind === 'defeat');
       if (!d) continue;
@@ -335,52 +338,3 @@ function goldEarnedBefore(
   }
   return sum - lost;
 }
-
-describe('hunt orders (go to a hex and hunt there)', () => {
-  const hexNear = (p: PartyState) => {
-    for (let row = 0; row < W.height; row++) {
-      for (let col = 0; col < W.width; col++) {
-        const h = { col, row };
-        const d = hexDistance(p.pos, h);
-        if (d >= 3 && d <= 5 && isPassable(W, h, p.cleared) && !siteAt(W, h)) return h;
-      }
-    }
-    throw new Error('no hex');
-  };
-
-  it('refuses hexes the party cannot walk to, and places', () => {
-    const p = party();
-    const now = 0;
-    const water = {
-      col: W.terrain.findIndex((t) => t === 'water') % W.width,
-      row: Math.floor(W.terrain.findIndex((t) => t === 'water') / W.width),
-    };
-    expect(addHuntOrder(p, W, water, 'a', now, cfg)).toMatchObject({ code: 'not_accessible' });
-    const site = Object.values(W.sites)[0]!;
-    expect(addHuntOrder(p, W, site, 'b', now, cfg)).toMatchObject({ code: 'is_site' });
-    expect(addHuntOrder(p, W, { col: -1, row: 0 }, 'c', now, cfg)).toMatchObject({
-      code: 'not_accessible',
-    });
-    expect(p.orders).toEqual([]);
-  });
-
-  it('walks there and keeps hunting there when nothing else is ordered', () => {
-    const p = strong();
-    const hex = hexNear(p);
-    expect(addHuntOrder(p, W, hex, 'h', 0, cfg)).toMatchObject({ ok: true });
-    expect(addHuntOrder(p, W, hex, 'h2', 0, cfg)).toMatchObject({ code: 'duplicate_order' });
-    const r = advance(p, DAY / 4, W, cfg);
-    expect(r.party.pos).toEqual(hex);
-    expect(r.party.orders.map((o) => o.id)).toEqual(['h']);
-    expect(r.events.filter((e) => e.kind === 'fight').length).toBeGreaterThan(1);
-  });
-
-  it('gives way to the next order after one hunt', () => {
-    const p = strong();
-    const hex = hexNear(p);
-    addHuntOrder(p, W, hex, 'h', 0, cfg);
-    p.orders.push({ id: 'g', kind: 'goto', siteId: 'oakhaven' });
-    const r = advance(p, DAY / 2, W, cfg);
-    expect(r.party.orders.some((o) => o.id === 'h')).toBe(false);
-  });
-});

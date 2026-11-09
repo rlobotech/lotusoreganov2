@@ -278,20 +278,6 @@ export interface ShopItem extends GearStats {
   price: number;
 }
 
-export interface Order {
-  id: string;
-  /**
-   * 'goto' sends the party to a place; 'quest' works on a quest's current objective; 'hunt' walks to
-   * a hex and hunts there (after one hunt it gives way to the next order, if there is one).
-   */
-  kind: 'goto' | 'quest' | 'hunt';
-  /** The hex of a 'hunt' order, and whether the party has already hunted there. */
-  hex?: { col: number; row: number };
-  hunted?: boolean;
-  siteId?: string;
-  questId?: string;
-}
-
 // ---------- quests ----------
 
 export type Objective =
@@ -329,6 +315,10 @@ export interface QuestProgress {
   id: string;
   /** One number per objective: kills so far, or 1 once a visit/clear is done. */
   progress: number[];
+  /** The party works on it (default true). A disabled quest is kept but the party does not go for it. */
+  enabled?: boolean;
+  /** When its objectives were all done (ms). It then waits to be handed in; nothing is paid before that. */
+  doneAt?: number;
 }
 
 export interface FightResult {
@@ -387,7 +377,15 @@ export interface PartyState {
   pet?: PetState;
   /** Quest rewards that did not fit yet. They move to the shared bag as soon as there is room. */
   pendingItems?: Item[];
-  orders: Order[];
+  /** The place the player sent the party to (a city or a dungeon): it goes first, before quests. */
+  destination?: { siteId: string; since?: number };
+  /**
+   * The hunting area: up to ten hexes that touch each other. One hex: the party hunts in place.
+   * Several: it walks `patrol` (a closed loop through every hex) and `at` is where it is in it.
+   */
+  hunt?: { tiles: Hex[]; patrol: Hex[]; at: number };
+  /** Times the party was defeated since its area or destination was last set. */
+  defeatsHere?: number;
   activity: Activity;
   /** When the current activity completes (ms), or null when the party is dead. */
   nextAt: number | null;
@@ -448,6 +446,13 @@ export interface SimConfig {
   teleportBaseCost: number;
   teleportCostPerHex: number;
   teleportTicks: number;
+  /**
+   * Expected fights per 10 ticks of walking: on a road, in the wild and inside the hunting area. A
+   * step's chance is 1 - (1 - rate) ^ (step ticks / 10).
+   */
+  encounterRoad: number;
+  encounterWild: number;
+  encounterHunt: number;
 }
 
 export interface MemberTemplate {

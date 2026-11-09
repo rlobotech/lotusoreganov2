@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { abandonQuest, acceptQuest, addGotoOrder, MAX_ORDERS } from '../src/actions.ts';
+import { abandonQuest, grantQuest, setDestination, takeQuest } from '../src/actions.ts';
 import { MONSTERS } from '../src/monsters.ts';
 import { memberDerived } from '../src/progression.ts';
 import {
@@ -39,7 +39,18 @@ function party(seed = 1, level = 1): PartyState {
   return p;
 }
 
-const accept = (p: PartyState, id: string) => acceptQuest(p, W, id, `o-${id}`, 0);
+const accept = (p: PartyState, id: string) => grantQuest(p, W, id);
+
+/** Plays for `ms`, then sends the party to Oakhaven to hand in what it finished, and plays on. */
+function play(p: PartyState, ms: number) {
+  const first = advance(p, ms, W, cfg);
+  const again = first.party;
+  // The bag fills up with loot on a long run: make room, as a player would, so the quests can be handed in.
+  again.bag = [];
+  setDestination(again, W, 'oakhaven', ms);
+  const second = advance(again, ms + 2 * DAY, W, cfg);
+  return { events: [...first.events, ...second.events], party: second.party };
+}
 
 describe('quest data', () => {
   const quests = Object.values(W.quests);
@@ -106,17 +117,16 @@ describe('availability, accepting and abandoning', () => {
     expect(questAvailability(p, W, W.quests.orc_menace!)).toEqual({ status: 'available' });
   });
 
-  it('accepting adds progress and a quest order; the same quest cannot be taken twice', () => {
+  it('taking a quest adds its progress, enabled; the same quest cannot be taken twice', () => {
     const p = party();
     expect(accept(p, 'pest_control')).toEqual({ ok: true });
-    expect(p.quests.active).toEqual([{ id: 'pest_control', progress: [0] }]);
-    expect(p.orders).toEqual([{ id: 'o-pest_control', kind: 'quest', questId: 'pest_control' }]);
+    expect(p.quests.active).toEqual([{ id: 'pest_control', progress: [0], enabled: true }]);
     expect(accept(p, 'pest_control')).toMatchObject({ code: 'already_active' });
     expect(accept(p, 'nonsense')).toMatchObject({ code: 'no_quest' });
     expect(accept(p, 'clear_the_warren')).toMatchObject({ code: 'quest_locked' });
   });
 
-  it('limits the number of active quests and of orders', () => {
+  it('limits the number of taken quests', () => {
     const p = party(1, 10);
     const ids = [
       'pest_control',
@@ -130,20 +140,14 @@ describe('availability, accepting and abandoning', () => {
     // A sixth quest that is otherwise available is refused because the log is full.
     p.quests.completed = ['scout_the_warren'];
     expect(accept(p, 'clear_the_warren')).toMatchObject({ code: 'too_many_quests' });
-
-    const q = party();
-    for (let i = 0; i < MAX_ORDERS; i++)
-      q.orders.push({ id: `x${i}`, kind: 'goto', siteId: 'oakhaven' });
-    expect(accept(q, 'pest_control')).toMatchObject({ code: 'too_many_orders' });
   });
 
-  it('abandoning removes the quest and its order and loses the progress', () => {
+  it('abandoning removes the quest and loses the progress', () => {
     const p = party();
     accept(p, 'pest_control');
     p.quests.active[0]!.progress[0] = 5;
     expect(abandonQuest(p, 'pest_control')).toEqual({ ok: true });
     expect(p.quests.active).toEqual([]);
-    expect(p.orders).toEqual([]);
     expect(abandonQuest(p, 'pest_control')).toMatchObject({ code: 'no_quest' });
     accept(p, 'pest_control');
     expect(activeQuest(p, 'pest_control')!.progress).toEqual([0]);
@@ -153,24 +157,24 @@ describe('availability, accepting and abandoning', () => {
     const p = party();
     p.activity = { kind: 'town', startedAt: 0, ticks: 60 };
     p.nextAt = 3_600_000;
-    acceptQuest(p, W, 'pest_control', 'o', 5000);
+    expect(takeQuest(p, W, 'pest_control', 5000)).toEqual({ ok: true });
     expect(p.nextAt).toBe(5000);
   });
 
-  it('boss dungeons refuse a plain go-to order until their quest is taken', () => {
+  it('boss dungeons refuse a destination until their quest is taken', () => {
     const p = party(1, 6);
     p.quests.completed = ['clear_the_warren'];
-    expect(addGotoOrder(p, W, 'goblin_keep', 'a', 0)).toMatchObject({ code: 'quest_required' });
-    expect(addGotoOrder(p, W, 'goblin_warren', 'b', 0)).toEqual({ ok: true });
-    expect(addGotoOrder(p, W, 'goblin_warren', 'c', 0)).toMatchObject({ code: 'duplicate_order' });
-    expect(addGotoOrder(p, W, 'nowhere', 'd', 0)).toMatchObject({ code: 'no_site' });
+    expect(setDestination(p, W, 'goblin_keep', 0)).toMatchObject({ code: 'quest_required' });
+    expect(setDestination(p, W, 'goblin_warren', 0)).toEqual({ ok: true });
+    expect(setDestination(p, W, 'goblin_warren', 0)).toMatchObject({ code: 'duplicate_order' });
+    expect(setDestination(p, W, 'nowhere', 0)).toMatchObject({ code: 'no_site' });
     accept(p, 'goblin_king');
-    expect(addGotoOrder(p, W, 'goblin_keep', 'e', 0)).toEqual({ ok: true });
+    expect(setDestination(p, W, 'goblin_keep', 0)).toEqual({ ok: true });
   });
 
-  it('the simulation also drops a gated order that slipped in without the quest', () => {
+  it('the simulation also drops a gated destination that slipped in without the quest', () => {
     const p = party(1, 10);
-    p.orders.push({ id: 'o', kind: 'goto', siteId: 'goblin_keep' });
+    p.destination = { siteId: 'goblin_keep' };
     const r = advance(p, 3600_000, W, cfg);
     expect(r.events.find((e) => e.kind === 'order_failed')?.payload.reason).toBe('quest_required');
     expect(r.events.some((e) => e.kind === 'enter_dungeon')).toBe(false);
@@ -178,19 +182,21 @@ describe('availability, accepting and abandoning', () => {
 });
 
 describe('playing quests', () => {
-  it('a kill quest sends the party after that monster, pays out and finishes the order', () => {
+  it('a kill quest sends the party after that monster, and pays out when it is handed in', () => {
     const p = party(3);
     accept(p, 'pest_control');
-    const r = advance(p, 12 * 3600_000, W, cfg);
+    const r = play(p, 12 * 3600_000);
+    // The objectives finish first (nothing is paid yet), the hand-in pays.
+    const finished = r.events.findIndex((e) => e.kind === 'quest_done');
     const done = r.events.findIndex((e) => e.kind === 'quest_completed');
-    expect(done).toBeGreaterThan(-1);
+    expect(finished).toBeGreaterThan(-1);
+    expect(done).toBeGreaterThan(finished);
     expect(r.events[done]!.payload).toMatchObject({ questId: 'pest_control', gold: 60, xp: 160 });
     expect(r.party.quests.completed).toContain('pest_control');
     expect(r.party.quests.active).toEqual([]);
-    expect(r.party.orders).toEqual([]);
 
     // While the quest was open, every wild fight was against goblins.
-    const fights = r.events.slice(0, done).filter((e) => e.kind === 'fight');
+    const fights = r.events.slice(0, finished).filter((e) => e.kind === 'fight');
     expect(fights.length).toBeGreaterThan(2);
     for (const f of fights) expect(String(f.payload.title)).toContain('Goblin pack');
   });
@@ -199,7 +205,7 @@ describe('playing quests', () => {
     const p = party(4);
     accept(p, 'pest_control');
     accept(p, 'goblin_bounty');
-    const r = advance(p, DAY, W, cfg);
+    const r = play(p, DAY);
     const done = r.events.filter((e) => e.kind === 'quest_completed').map((e) => e.payload.questId);
     expect(done).toContain('pest_control');
     expect(done).toContain('goblin_bounty');
@@ -209,7 +215,7 @@ describe('playing quests', () => {
     const p = party(5);
     accept(p, 'goblin_bounty');
     accept(p, 'pest_control');
-    const r = advance(p, DAY, W, cfg);
+    const r = play(p, DAY);
     expect(questAvailability(r.party, W, W.quests.pest_control!).status).toBe('completed');
     expect(questAvailability(r.party, W, W.quests.goblin_bounty!).status).toBe('available');
   });
@@ -217,7 +223,7 @@ describe('playing quests', () => {
   it('a visit quest is done on arrival, without going into the dungeon', () => {
     const p = party(6, 2);
     accept(p, 'scout_the_warren');
-    const r = advance(p, 6 * 3600_000, W, cfg);
+    const r = play(p, 6 * 3600_000);
     const kinds = r.events.map((e) => e.kind);
     expect(kinds).toContain('arrive');
     expect(r.events.find((e) => e.kind === 'quest_completed')?.payload.questId).toBe(
@@ -230,13 +236,12 @@ describe('playing quests', () => {
     const p = party(7, 20);
     p.quests.completed = ['scout_the_warren'];
     accept(p, 'clear_the_warren');
-    const r = advance(p, 3 * DAY, W, cfg);
+    const r = play(p, 3 * DAY);
     const kinds = r.events.map((e) => e.kind);
     expect(kinds).toContain('dungeon_cleared');
     expect(kinds).toContain('quest_completed');
     const reward = r.party.bag.find((i) => i.name === 'Fine Iron Dagger');
     expect(reward).toMatchObject({ slot: 'weapon', favorite: true });
-    expect(r.party.orders).toEqual([]);
   });
 
   it('a clear objective is met at once if the dungeon was already cleared', () => {
@@ -244,7 +249,7 @@ describe('playing quests', () => {
     p.quests.completed = ['scout_the_warren'];
     p.cleared = ['goblin_warren'];
     accept(p, 'clear_the_warren');
-    const r = advance(p, 3600_000, W, cfg);
+    const r = play(p, 3600_000);
     expect(r.events.some((e) => e.kind === 'quest_completed')).toBe(true);
     expect(r.events.some((e) => e.kind === 'enter_dungeon')).toBe(false);
   });
@@ -253,7 +258,7 @@ describe('playing quests', () => {
     const p = party(9, 20);
     p.quests.completed = ['clear_the_warren'];
     accept(p, 'goblin_king');
-    const r = advance(p, 3 * DAY, W, cfg);
+    const r = play(p, 3 * DAY);
     const kinds = r.events.map((e) => e.kind);
     expect(kinds).toContain('enter_dungeon');
     expect(kinds).toContain('zone_unlocked');
@@ -269,7 +274,7 @@ describe('playing quests', () => {
     p.cleared = ['goblin_keep'];
     p.quests.completed = ['goblin_king'];
     accept(p, 'orc_menace');
-    const r = advance(p, 8 * 3600_000, W, cfg);
+    const r = play(p, 8 * 3600_000);
     const firstFight = r.events.find((e) => e.kind === 'fight')!;
     expect(String(firstFight.payload.title)).toMatch(/^East Moors/);
     expect(r.events.some((e) => e.kind === 'travel')).toBe(true);
@@ -284,7 +289,7 @@ describe('playing quests', () => {
     p.xp = 0;
     const before = p.level;
     accept(p, 'goblin_king');
-    const r = advance(p, 3 * DAY, W, cfg);
+    const r = play(p, 3 * DAY);
     expect(r.party.level).toBeGreaterThan(before);
     expect(r.events.some((e) => e.kind === 'level_up')).toBe(true);
   });
