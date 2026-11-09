@@ -14,7 +14,20 @@ export {
   spellBase,
   weaponRange,
 } from './scaling.ts';
-export { adjacent, distance, hasLineOfSight, makeGrid, pathTo, reach, type Grid } from './grid.ts';
+export {
+  adjacent,
+  distance,
+  footprint,
+  freeSquaresAround,
+  hasLineOfSight,
+  makeGrid,
+  pathTo,
+  reach,
+  sizeOf,
+  squareFits,
+  type Box,
+  type Grid,
+} from './grid.ts';
 export { opportunitySkill, planTurn, skillCost, type Plan } from './ai.ts';
 export { runCombat } from './combat.ts';
 export { formatLog } from './format.ts';

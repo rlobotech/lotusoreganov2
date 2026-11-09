@@ -1,6 +1,6 @@
 # Huge enemies in the combat engine
 
-Status: planned (waiting for the user's review; trample and immobile are statuses, pushing skills added)
+Status: in progress (phase 1 done, phase 2 next)
 
 Source: the user's request for `docs/art/enemy_art.md`: some enemies (Goblin King, Ogre, Dragon...) are **huge**, take **4 tiles (2x2)** and have a **64x64** sprite. Today every unit takes exactly one tile, in the engine, the world and the battle scene. This plan makes the unit's footprint a property of the unit.
 
@@ -56,3 +56,12 @@ A unit has a `size` (default 1). Its position `(x, y)` is the **top-left tile of
 - **Order of pushes:** several units pushed in one step all look for a tile at once; the fixed order keeps the result the same every time but means a unit earlier in the order gets the better tile.
 - **Old saved replays:** play as before (no size = 1).
 - **Art:** the 64x64 sprite does not exist yet; until it does the placeholder (a drawn figure twice the size) is used, as for every missing sprite.
+
+## Phase 1 notes (what exists now)
+
+`packages/engine/src/grid.ts` knows boxes bigger than a tile; nothing else in the engine uses it yet, so every fight is unchanged.
+- **Types and helpers:** `Box` (`{x, y, size?}`, `size` default 1, top-left tile), `sizeOf`, `footprint` (the tiles, row by row), exported from the package.
+- **`distance(a, b)` and `adjacent(a, b)`** take boxes: the gap between the squares (touching on a side or a corner is 1, overlapping is 0). A 2x2 can be touched from 12 tiles, a 3x3 from 16, a single tile from 8. For single tiles the result is exactly the old one.
+- **`hasLineOfSight(g, a, b)`** between boxes runs between their closest pair of tiles (ties: the first in reading order); single tiles use the old code untouched.
+- **`squareFits(g, x, y, size, occupied)`** (inside the arena, off blocked tiles, off occupied tiles), **`reach(g, from, occupied, size = 1)`** for squares (the result is indexed by the top-left tile; a diagonal step needs both of its component steps open of blocked tiles, for the whole square; `pathTo` returns top-left tiles), and **`freeSquaresAround(g, box, size, occupied)`** (the free squares of a given size touching a box, in reading order: where a summon or a teleport may land).
+- **Tests (`geometry.test.ts`):** footprints; distances (sides, corners, inside, symmetric, 8/12/16 touching tiles); line of sight between boxes; fitting squares; free squares around a box; and a regression test that `reach` for size 1 gives identical distances and previous tiles to a copy of the old search on 80 random grids with random pillars and occupied tiles; a 2x2 cannot pass a one-tile gap or an occupied pair, does not cut corners.

@@ -1,5 +1,24 @@
 import type { ArenaDef, Point } from './types.ts';
 
+/**
+ * Anything with a place on the grid. A unit of `size` n (default 1) covers the square of n by n
+ * tiles whose top-left tile is `(x, y)`.
+ */
+export interface Box extends Point {
+  size?: number;
+}
+
+export const sizeOf = (b: Box): number => b.size ?? 1;
+
+/** The tiles of a box, row by row from the top-left. */
+export function footprint(b: Box): Point[] {
+  const n = sizeOf(b);
+  const out: Point[] = [];
+  for (let dy = 0; dy < n; dy++)
+    for (let dx = 0; dx < n; dx++) out.push({ x: b.x + dx, y: b.y + dy });
+  return out;
+}
+
 export interface Grid {
   width: number;
   height: number;
@@ -25,13 +44,21 @@ export function inBounds(g: Grid, x: number, y: number): boolean {
   return x >= 0 && y >= 0 && x < g.width && y < g.height;
 }
 
-/** Distance in tiles with 8-direction movement: a diagonal step counts as one. */
-export function distance(a: Point, b: Point): number {
-  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+/**
+ * Distance in tiles with 8-direction movement: a diagonal step counts as one. For boxes bigger than
+ * a tile it is the gap between the two squares, so touching on any side (a corner included) is 1 and
+ * overlapping is 0. For two single tiles it is the usual distance.
+ */
+export function distance(a: Box, b: Box): number {
+  const an = sizeOf(a);
+  const bn = sizeOf(b);
+  const gapX = Math.max(0, a.x - (b.x + bn - 1), b.x - (a.x + an - 1));
+  const gapY = Math.max(0, a.y - (b.y + bn - 1), b.y - (a.y + an - 1));
+  return Math.max(gapX, gapY);
 }
 
-/** The 8 neighbours (and only them) are adjacent. A tile is not adjacent to itself. */
-export function adjacent(a: Point, b: Point): boolean {
+/** Touching (a gap of exactly one step). A box is not adjacent to itself. */
+export function adjacent(a: Box, b: Box): boolean {
   return distance(a, b) === 1;
 }
 
@@ -39,7 +66,35 @@ export function adjacent(a: Point, b: Point): boolean {
  * Bresenham line between tile centres; blocked tiles strictly between the two
  * endpoints stop the line. Symmetric: LOS(a, b) === LOS(b, a).
  */
-export function hasLineOfSight(g: Grid, a: Point, b: Point): boolean {
+export function hasLineOfSight(g: Grid, a: Box, b: Box): boolean {
+  if (sizeOf(a) > 1 || sizeOf(b) > 1) {
+    // Between bigger boxes the line runs between their closest tiles (ties: the first in reading order).
+    const [p0, q0] = closestTiles(a, b);
+    return tileLineOfSight(g, p0, q0);
+  }
+  return tileLineOfSight(g, a, b);
+}
+
+/** The pair of tiles, one from each box, that are nearest to each other. */
+function closestTiles(a: Box, b: Box): [Point, Point] {
+  let best: [Point, Point] | null = null;
+  let bestD = Infinity;
+  let bestE = Infinity;
+  for (const p of footprint(a)) {
+    for (const q of footprint(b)) {
+      const d = distance(p, q);
+      const e = (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
+      if (d < bestD || (d === bestD && e < bestE)) {
+        best = [p, q];
+        bestD = d;
+        bestE = e;
+      }
+    }
+  }
+  return best!;
+}
+
+function tileLineOfSight(g: Grid, a: Point, b: Point): boolean {
   const aFirst = a.y < b.y || (a.y === b.y && a.x <= b.x);
   const p = aFirst ? a : b;
   const q = aFirst ? b : a;
@@ -83,11 +138,40 @@ export interface Reach {
   prev: Int32Array;
 }
 
+/** Whether a square of `size` with its top-left at (x, y) is inside the arena, off blocked tiles and off `occupied` ones. */
+export function squareFits(
+  g: Grid,
+  x: number,
+  y: number,
+  size: number,
+  occupied: ReadonlySet<number>,
+): boolean {
+  if (x < 0 || y < 0 || x + size > g.width || y + size > g.height) return false;
+  for (let dy = 0; dy < size; dy++) {
+    for (let dx = 0; dx < size; dx++) {
+      const i = (y + dy) * g.width + x + dx;
+      if (g.blocked[i] || occupied.has(i)) return false;
+    }
+  }
+  return true;
+}
+
+/** Whether the square at (x, y) has no blocked tile (units are not looked at). */
+function squareOpen(g: Grid, x: number, y: number, size: number): boolean {
+  if (x < 0 || y < 0 || x + size > g.width || y + size > g.height) return false;
+  for (let dy = 0; dy < size; dy++) {
+    for (let dx = 0; dx < size; dx++) if (g.blocked[(y + dy) * g.width + x + dx]) return false;
+  }
+  return true;
+}
+
 /**
- * Breadth-first search over free tiles (8 directions, every step costs 1). `occupied` tiles cannot
- * be entered. A diagonal step may not cut the corner of a blocked tile.
+ * Breadth-first search over free squares (8 directions, every step costs 1) for a unit of `size`
+ * (1 is a single tile). `occupied` tiles cannot be entered by any tile of the square. A diagonal
+ * step may not cut the corner of a blocked tile: both steps it is made of must be open. The result
+ * is indexed by the top-left tile of the square.
  */
-export function reach(g: Grid, from: Point, occupied: ReadonlySet<number>): Reach {
+export function reach(g: Grid, from: Point, occupied: ReadonlySet<number>, size = 1): Reach {
   const n = g.width * g.height;
   const dist = new Int32Array(n).fill(-1);
   const prev = new Int32Array(n).fill(-1);
@@ -104,11 +188,11 @@ export function reach(g: Grid, from: Point, occupied: ReadonlySet<number>): Reac
     for (const [dx, dy] of DIRS) {
       const nx = cx + dx;
       const ny = cy + dy;
-      if (!inBounds(g, nx, ny)) continue;
-      if (dx !== 0 && dy !== 0 && (g.blocked[cy * g.width + nx] || g.blocked[ny * g.width + cx]))
+      if (nx < 0 || ny < 0 || nx + size > g.width || ny + size > g.height) continue;
+      if (dx !== 0 && dy !== 0 && (!squareOpen(g, nx, cy, size) || !squareOpen(g, cx, ny, size)))
         continue;
       const ni = ny * g.width + nx;
-      if (dist[ni] !== -1 || g.blocked[ni] || occupied.has(ni)) continue;
+      if (dist[ni] !== -1 || !squareFits(g, nx, ny, size, occupied)) continue;
       dist[ni] = dist[cur]! + 1;
       prev[ni] = cur;
       queue[tail++] = ni;
@@ -117,7 +201,28 @@ export function reach(g: Grid, from: Point, occupied: ReadonlySet<number>): Reac
   return { dist, prev };
 }
 
-/** Tiles to walk from the search start to `to` (start excluded). */
+/**
+ * The squares of `size` that fit on free tiles and touch `around` (at distance 1), in reading
+ * order of their top-left tile: the places a unit of that size can be put beside a box.
+ */
+export function freeSquaresAround(
+  g: Grid,
+  around: Box,
+  size: number,
+  occupied: ReadonlySet<number>,
+): Point[] {
+  const n = sizeOf(around);
+  const out: Point[] = [];
+  for (let y = around.y - size; y <= around.y + n; y++) {
+    for (let x = around.x - size; x <= around.x + n; x++) {
+      if (distance({ x, y, size }, around) !== 1) continue;
+      if (squareFits(g, x, y, size, occupied)) out.push({ x, y });
+    }
+  }
+  return out;
+}
+
+/** Squares to walk to from the search start to `to` (start excluded; each is a top-left tile). */
 export function pathTo(g: Grid, r: Reach, to: number): Point[] {
   const path: Point[] = [];
   let cur = to;
