@@ -1,6 +1,6 @@
 # Quests, orders and hunting areas rebuild
 
-Status: planned (waiting for the user's review of the assumptions at the end)
+Status: planned (the user's answers of the second round are in; waiting for the go-ahead on the encounter rates below)
 
 Source: the user's request of 2026-11-09. The party gets **quests** (taken in cities or through the carrier, with a bag-space rule), a **hunting area** of up to 10 adjacent hexes, and a clear order of priority. The old order queue goes away.
 
@@ -11,7 +11,8 @@ In a city the player takes 3 quests, selects 3 hexes to hunt on (two of level 5-
 ## Decisions (from the user)
 
 - **Rewards wait for the turn-in.** A finished quest pays nothing (gold, XP and items alike) until it is handed in, at a city or by the carrier, and only if there is room for its items. Otherwise it stays on the list as "done, not delivered" and is tracked. The party does not go to a city on its own to hand in: the player sends the party there ("Go there") or sends the carrier.
-- **Quest givers:** every city has a board; a quest can be taken at any city and handed in at any city (or by the carrier at the nearest one). The party takes quests while it is in or beside a city; the carrier brings back the ones the player picked.
+- **Quest givers:** **each city has its own list of quests.** A quest appears on a city's board when it is unlocked: by finishing other quests (the tasks that lead to it), by clearing a dungeon, or by level. A quest can be taken only at the city that offers it (or by the carrier, from that city's board); it can be handed in at any city (or by the carrier at the nearest one).
+- **Quests can mark the map:** a quest can ask the party to reach a specific point on the map, and can make dungeons appear on the map for the party to clear.
 - **Hunting area:** one tile means the party stays there and hunts, as it does today. Several tiles mean the party **patrols them in a fixed loop** and keeps moving; it does not stop for one fight per tile: each step may trigger a fight, as usual.
 - **Priorities:** 1) a "Go there" destination (a city or a dungeon, one at a time, as today's go-to order), 2) enabled quests, the closest first, 3) the hunting area. The order queue and the "hunt on this hex" order of the last rebuild go away.
 - **Limits:** at most 10 hexes in the area (a setting, 10 for now). New quests start enabled. A quest can be disabled and enabled again by the player; a disabled quest is kept, not worked on, and not abandoned.
@@ -26,35 +27,63 @@ In a city the player takes 3 quests, selects 3 hexes to hunt on (two of level 5-
 ## The new rules
 
 1. **Quest states.** Each taken quest is `taken` (being worked on or waiting), with `enabled` (default true), and when its objectives are done it becomes `done` (awaiting turn-in): progress stops, nothing is paid, the party stops working on it. A handed-in quest moves to `completed` (repeatable quests can be taken again). The player can enable or disable a taken quest at any time; a done quest cannot be disabled or abandoned.
-2. **Taking quests.** At a city (the party is on it or beside it, the same range as trading) the player sees the board: the quests the party could take (level, requirements and reachability, as `questAvailability` decides today) and takes any of them while it has fewer than 5 taken (done ones count until handed in). The carrier takes quests too: the player picks them when sending it, from the board of the city it will visit; they reach the party when the carrier is back and start enabled.
+2. **Taking quests.** At a city (the party is on it or beside it, the same range as trading) the player sees that city's board: its quests that are unlocked and that the party could take (level, requirements and reachability, as `questAvailability` decides today, plus what the city unlocks by finished quests and cleared dungeons) and takes any of them while fewer than 5 are taken (done ones count until handed in). The carrier takes quests too: the player picks them when sending it, from the board of the city it will visit; they reach the party when the carrier is back and start enabled.
 3. **Turn-in.** A done quest is handed in when the party is at a city and the player asks, or automatically when the party arrives at a city on a "Go there"; or by the carrier when it reaches a city (all quests that are done at that moment). Handing in pays gold (shared), XP (with its level-ups), and delivers the items (reward item, accessory). **Room rule:** a quest is handed in only if every item it gives fits: the shared bag for the party, the carrier's bag for the carrier (its capacity less what it carries). If not, that quest stays done and tracked, and the next one is tried (one that fits can go through). Gold and XP are never blocked by room, but they are paid with the items: a quest is handed in whole or not at all.
 4. **Carrier timing.** The carrier hands in at the city when it arrives there and carries the rewards back; gold, XP and items reach the party when it is back (and the items still wait for room in the shared bag if it is full, as the goods do today). New quests also reach the party when it is back.
 5. **The hunting area.** A set of up to 10 hexes, every one connected to another by adjacency, all walkable and in open regions. Selecting a new area replaces the old one; the player can clear it. One tile: the party walks there and hunts in place. Several tiles: the party walks the area as a **loop**: a closed walk that visits every tile through adjacent steps (a walk around a spanning tree of the area, so it goes out along each branch and back), starting from the tile of the area nearest to it, repeated for ever.
-6. **Fights on the road.** Every step the party takes on a wild hex (not a city or a dungeon) has a chance to start a wild fight there, with the level range of that hex's region (the same encounters as when hunting). After the fight the party rests if it needs to and goes on with the walk. This is the mechanic that makes quests, the road to the area and the patrol feel alive; it is **new** (today travel has no fights) and needs tuning: a setting (the chance per step) tested with the balance scripts.
+6. **Fights on the way and when hunting (new; today travel has no fights).** Every step has a chance to start a wild fight, with the encounters of that hex's region. The chance depends on where the party is walking: **on a road** it is low, **in the wild** it is higher, and **inside its hunting area** it is higher still (see "Encounter chance" below). One hunting tile means fights back to back, as today. Cities and dungeon hexes have none. After a fight the party rests if it needs to and goes on.
 7. **Priority, each time the party decides what to do** (after every step, fight or rest): rest if hurt (as now) > inside a dungeon, continue it > a "Go there" destination > enabled quests that are not done, the one whose next target is **closest** (by walking time) first > the hunting area > the automatic hunting spot (as today, when nothing is set). A quest's next target is its first unfinished objective: the hex of a place to visit or clear, or the nearest hunting ground of a monster to kill (as `huntFor` finds it today).
 8. **Dungeons.** "Go there" on a dungeon enters it as today. A boss dungeon still needs its quest to be *taken* (enabled or not).
+
+## Encounter chance (my proposal, to be tuned)
+
+The user wants fewer fights on roads, more in the wild, the most when hunting, and is not sure how to compute it. A simple way that stays fair across terrain: give each situation a **rate**, in expected fights per 10 ticks of walking (a plains hex costs 10 ticks, a road hex 5, a mountain more), and turn it into a chance for each step from the time the step takes: `p = 1 - (1 - rate) ^ (stepTicks / 10)`. A slow, rough hex therefore has more chances than a quick road hex, and the encounter rate per hour of walking is the same in any terrain of the same kind.
+
+| Where the party walks | Rate (first guess) | About one fight every |
+|---|---|---|
+| On a road or a bridge | 0.06 | 17 plains hexes |
+| In the wild (any other hex outside the area) | 0.25 | 4 plains hexes |
+| Inside its hunting area (several tiles, patrolling) | 0.60 | 1.7 plains hexes |
+| A single hunting tile | a fight after another, as today | |
+| A city or a dungeon hex | 0 | |
+
+A hex is "road" when its overlay is a road or a bridge, "hunting" when the party is on a tile of its area (also on a road inside the area, since that is where the player wants fights), otherwise "wild". The three rates are settings, tuned with a balance script that walks a party along each kind of route and counts fights per game hour. The level of the fight comes from the hex it happens on (`startWildFight`), as when hunting.
+
+## Death
+
+Unchanged in the rules and kept in the new flow: a defeated party is teleported to the last city it visited, loses its share of gold and some items as now, **rests to full health there**, and then decides again with the usual priority, so it **goes back to its last objective** (the destination, the quest, or the hunting area) on its own. Nothing protects a party from an area that is too strong for it: it will keep dying and walking back. The player has to notice and change the area. To help with that, the party card and the away summary say how many times the party was defeated since the current area (or destination) was set ("Defeated 3 times in this area"). A hardcore party is still lost for good.
+
+## Quests that mark the map (new content rules)
+
+- **Per-city boards:** `QuestDef.giver` (a city id) says whose board it is on; `requires` (quests) and a new `requiresCleared` (dungeon sites) unlock it; `minLevel` as today. Every existing quest is given a city (the one in the region of its first objective, or the starting city).
+- **Points on the map:** a new objective `{ type: 'reach', hex, label }`: the party must stand on that hex (the hex is not a site). It is drawn on the map as a marker while the quest is taken (dimmed while it is disabled) and counts as the quest's next target for "closest first".
+- **Dungeons that appear:** `QuestDef.spawns?: SiteDef[]` (dungeons, with their own stages and level). They appear on the map for that party when the quest is taken and stay until the quest is handed in or abandoned; a `clear` objective can name one. They are party-specific (`PartyState.questSites`), so the world data is never changed: a helper builds the world the party sees by adding its quest sites to the shared one, and every rule that looks up a site uses it.
 
 ## Data model
 
 - `QuestProgress` gets `enabled: boolean` and `doneAt?: number` (when its objectives were met). `PartyState.quests`: `{ active, completed }` stays, with `active` holding taken and done quests.
 - `PartyState.orders` is removed. New: `destination?: { siteId }` (the "Go there" target) and `hunt?: { tiles: Hex[]; patrol: Hex[]; at: number }` (the area, its loop and the position in it). Old saved parties are reset (the game is not released), as in the earlier rebuilds.
 - `PetTrip` gets `takeQuests: string[]` (what to take at the city), `delivered: Array<{ questId, ... }>` (quests handed in at the city, with their rewards held) and `newQuests: string[]` (to start when it is back).
-- Config: `MAX_TAKEN_QUESTS = 5`, `MAX_HUNT_TILES = 10`, `travelFightChancePct`.
+- `QuestDef` gets `giver`, `requiresCleared` and `spawns`; `Objective` gets the `reach` type; `PartyState` gets `questSites` (dungeons the quests made appear) and `lastDeaths` (defeats since the area or destination was set).
+- Config: `MAX_TAKEN_QUESTS = 5`, `MAX_HUNT_TILES = 10`, and the three encounter rates (road, wild, hunting).
 
 ## Phases
 
-1. **World rules** (`packages/world`): the new quest states, taking and handing in with the room rule, enable/disable, the hunting area and its loop, the new priority in `decide`, fights on the road, removal of the order queue. Tests for every rule above (a scripted version of the user's story as one long test).
-2. **The carrier** (`caravan.ts`): taking quests and handing in at the city, rewards carried back, room in the carrier's bag, new quests started on return; feed events. Tests.
-3. **Server and API:** routes to take a quest at a city, enable or disable it, hand in at a city, set and clear the hunting area, set a destination; the party summary (taken/done/disabled quests, the area and loop, the destination, the city board); the carrier send request with quests; the old order routes go away; saved parties are reset by a migration. Tests.
-4. **Web:** the world map: tapping tiles adds or removes them from a selection (adjacent only, up to 10), the popup shows the levels of the selected tiles and a **Hunt** button, the active area is drawn on the map (with the patrol loop faintly); "Go there" for cities and dungeons stays as a single destination. A quests screen: the city board (only at a city), the taken list with an enable switch, "done, not delivered" with the reason (no room), hand in. The carrier form gets the quest picks. The old Orders tab and its tests go. The away summary and cards mention quests done and waiting for delivery.
-5. **Cleanup and docs:** remove dead order code and text, update the README/design notes, balance scripts for the travel fight chance, notes in this plan.
+1. **World rules** (`packages/world`): the new quest states, taking and handing in with the room rule, enable/disable, the hunting area and its loop, the new priority in `decide`, fights on the way with the three rates, death resuming the last objective, removal of the order queue. Tests for every rule above (a scripted version of the user's story as one long test).
+2. **Quest content rules** (`quests.ts`, `types.ts`, the world data): per-city boards (`giver`, `requiresCleared`), the `reach` objective, quest dungeons that appear (`questSites` and the world-as-the-party-sees-it helper), every existing quest given a city and its unlocks; the balance script for the encounter rates. Tests.
+3. **The carrier** (`caravan.ts`): taking quests and handing in at the city, rewards carried back, room in the carrier's bag, new quests started on return; feed events. Tests.
+4. **Server and API:** routes to take a quest at a city, enable or disable it, hand in at a city, set and clear the hunting area, set a destination; the party summary (taken/done/disabled quests, the area and loop, the destination, the city board); the carrier send request with quests; the old order routes go away; saved parties are reset by a migration. Tests.
+5. **Web:** the world map: tapping tiles adds or removes them from a selection (adjacent only, up to 10), the popup shows the levels of the selected tiles and a **Hunt** button, the active area is drawn on the map (with the patrol loop faintly); "Go there" for cities and dungeons stays as a single destination. A quests screen: the city board (only at a city), the taken list with an enable switch, "done, not delivered" with the reason (no room), hand in. The carrier form gets the quest picks. Quest markers (points and quest dungeons) on the map. The old Orders tab and its tests go. The away summary and cards mention quests done and waiting for delivery.
+6. **Cleanup and docs:** remove dead order code and text, update the README/design notes, balance scripts for the travel fight chance, notes in this plan.
 
 ## Assumptions (please correct)
 
-- **A city's board:** every city offers every quest the party can take (level, requirements and reachability as today). The user's "suited to its region and level" is covered by level; per-city region lists are not built unless you want them.
-- **Closest first** is by walking time from where the party stands, recomputed after each step, so the order can change when the party is blocked or rests.
-- **Fights on the road** use a chance per step (to be tuned, a first guess of about a third of the steps on wild hexes) and no fight on a city or dungeon hex.
-- **A done quest that cannot be handed in** (no room) just waits; the player sees why. The party does not stop or go anywhere because of it.
-- **The loop** starts from the tile of the area nearest the party and goes out along each branch and back; one tile means no loop.
-- **The carrier** hands in the quests that are done when it reaches the city (not the ones done later), and gold and XP of the delivered quests arrive when it is back, with the items.
-- **Existing saves** are reset.
+- **Closest first** is by walking time from where the party stands, recomputed after each step. (Confirmed.)
+- **A done quest that cannot be handed in** just waits; the party does not stop or go anywhere because of it. (Confirmed.)
+- **The loop** starts from the tile of the area nearest the party and walks each branch out and back; one tile means no loop. (Confirmed.)
+- **The carrier** hands in only the quests done when it reaches the city; gold, XP and items arrive when it is back. (Confirmed.)
+- **Existing saves** are reset. (Confirmed.)
+- **Encounter rates** are the table above, for the user to change.
+- **A quest dungeon** stays on the map until its quest is handed in (so a cleared one is still shown); abandoning the quest removes it. A `reach` point is done the moment the party stands on it, wherever it stands (as a visit objective is).
+- **Hand-in in any city** stays as the user answered, even though boards are per city.
+- **Defeats** keep their current cost (gold share and some items, as now).
