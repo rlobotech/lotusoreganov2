@@ -5,6 +5,7 @@
   import { Playback } from '../viewer/playback.ts';
   import { buildWheel, wheelOpacity } from '../viewer/wheel.ts';
   import { Scene } from '../viewer/scene.ts';
+  import { percent } from '../viewer/percent.ts';
   import { enemyColumns, enemyColumnSize, enemyList } from '../viewer/enemyList.ts';
 
   let {
@@ -164,14 +165,14 @@
             <Portrait name={u.name} sprite={u.sprite} team="party" size={40} />
             <div class="bars">
               <div class="mname">{u.name}</div>
-              <div class="bar hp">
-                <div style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"></div>
-                <span class="num">{Math.max(0, Math.ceil(u.hp))}/{u.maxHp}</span>
+              <div class="bar health">
+                <div style="width:{percent(u.hp, u.maxHp)}%"></div>
+                <span class="num">{percent(u.hp, u.maxHp)}%</span>
               </div>
               {#if u.maxMana > 0}
-                <div class="bar mp">
+                <div class="bar mana">
                   <div style="width:{Math.max(0, (u.mana / u.maxMana) * 100)}%"></div>
-                  <span class="num">{Math.max(0, Math.ceil(u.mana))}/{u.maxMana}</span>
+                  <span class="num">{percent(u.mana, u.maxMana)}%</span>
                 </div>
               {/if}
             </div>
@@ -195,10 +196,9 @@
                   <Portrait name={u.name} sprite={u.sprite} team="enemy" size={40} />
                   <span class="bars">
                     <span class="mname">{u.name}</span>
-                    <span class="bar hp foe">
-                      <span class="fill" style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"
-                      ></span>
-                      <span class="num">{Math.max(0, Math.ceil(u.hp))}/{u.maxHp}</span>
+                    <span class="bar health foe">
+                      <span class="fill" style="width:{percent(u.hp, u.maxHp)}%"></span>
+                      <span class="num">{percent(u.hp, u.maxHp)}%</span>
                     </span>
                   </span>
                 </button>
@@ -449,6 +449,7 @@
   }
   .bar.foe {
     display: block;
+    height: 17px;
   }
   .bar.foe > .fill {
     display: block;
@@ -499,10 +500,10 @@
   .bar > div {
     height: 100%;
   }
-  .bar.hp > div {
+  .bar.health > div {
     background: var(--green);
   }
-  .bar.mp > div {
+  .bar.mana > div {
     background: #4a8ae0;
   }
   .unit-card {
