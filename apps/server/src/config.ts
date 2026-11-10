@@ -3,6 +3,7 @@ import { z } from 'zod';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  HOST: z.string().default('0.0.0.0'),
   DATABASE_URL: z.string().min(1),
   ALLOWED_ORIGIN: z.string().optional(),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
@@ -16,6 +17,8 @@ const envSchema = z.object({
 export interface Config {
   nodeEnv: 'development' | 'test' | 'production';
   port: number;
+  /** Address to listen on. The Lightsail server uses 127.0.0.1 so only Caddy can reach it. */
+  host: string;
   databaseUrl: string;
   allowedOrigin: string | undefined;
   sessionTtlDays: number;
@@ -36,6 +39,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
     nodeEnv: e.NODE_ENV,
     port: e.PORT,
+    host: e.HOST,
     databaseUrl: e.DATABASE_URL,
     allowedOrigin: e.ALLOWED_ORIGIN,
     sessionTtlDays: e.SESSION_TTL_DAYS,

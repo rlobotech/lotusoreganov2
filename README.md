@@ -310,7 +310,7 @@ sudo systemctl start lotus
 ```
 Also take Lightsail snapshots (instance page, Snapshots) before big changes. To move to a bigger plan, snapshot, then create a new instance from the snapshot and move the static IP.
 
-**Security:** SSH accepts the key only (no passwords, no root), the firewall allows only 22, 80 and 443, and security updates install by themselves. Keep the `.pem` out of the project (it is git-ignored) and back it up somewhere safe.
+**Security:** SSH accepts the key only (no passwords, no root) and is rate-limited by the firewall, fail2ban bans addresses that keep failing SSH logins (1 hour), the firewall allows only 22, 80 and 443, the game listens on 127.0.0.1 only (`HOST` in the server `.env`), Postgres is localhost-only, Caddy adds security headers (HSTS, no framing, no sniffing), caps request bodies at 256 KB and times out slow clients, the API limits each address to 600 requests a minute and logins to 10 a minute, and security updates install by themselves. A small server cannot absorb a large flood of traffic; if that ever matters, put a free Cloudflare proxy in front (needs your own domain, DuckDNS names cannot use it). Keep the `.pem` out of the project (it is git-ignored) and back it up somewhere safe.
 
 ## Project layout
 ```

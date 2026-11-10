@@ -39,7 +39,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   await app.register(cookie);
   if (opts.rateLimit ?? true) {
-    await app.register(rateLimit, { global: false });
+    // A generous per-IP ceiling for everything; the login routes set their own, much lower limit.
+    await app.register(rateLimit, { global: true, max: 600, timeWindow: '1 minute' });
   }
 
   // CSRF defence in depth on top of SameSite=Lax: state-changing requests must come from our origin.
