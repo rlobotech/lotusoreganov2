@@ -271,6 +271,8 @@ What you get:
 
 Replay controls: play/pause, 1x/2x/4x, previous/next turn, scrub bar, End. Camera: drag to pan, mouse wheel or pinch or the +/- buttons to zoom (whole-number steps), Fit to see the whole arena. Tap a unit to see its HP and statuses.
 
+Battle window extras: the **Full screen** button (top right) fills the screen with the battle and the controls (on browsers without full screen, such as iPhone Safari, it fills the window instead); Esc or the same button exits. The **enemy list** on the right shows the strongest enemies first (level, then max HP) and as many as fit the height; "+N more" adds columns until everyone shows, "Less" folds it back. Defeated enemies go to the bottom, greyed. Summoned units (skeletons and so on) disappear from the lists and the battle when they die.
+
 Sprites: units are drawn as placeholders until a PNG with the sprite's name exists in `apps/web/public/sprites/` (for example `human_warrior.png`, `goblin.png`; the names come from each unit's `sprite` field). A 32x32 image facing south-east is expected, the west-facing version is the same image flipped.
 
 Build for production:
