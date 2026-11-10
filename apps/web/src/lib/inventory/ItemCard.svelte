@@ -10,6 +10,7 @@
     DAMAGE_TYPE_ORDER,
     RARITY_COLORS,
     damageGroup,
+    effectText,
     pieceType,
   } from './itemUi.ts';
 
@@ -104,10 +105,11 @@
     </section>
   {/if}
 
-  {#if skill}
+  {#if skill || item.effect}
     <section>
       <div class="sub">Special</div>
-      <div class="effect">Teaches <strong>{skill}</strong>.</div>
+      {#if skill}<div class="effect">Teaches <strong>{skill}</strong>.</div>{/if}
+      {#if item.effect}<div class="effect">{effectText(item.effect)}</div>{/if}
     </section>
   {/if}
 

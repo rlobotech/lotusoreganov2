@@ -20,6 +20,7 @@ import {
   tileIndex,
   type Grid,
 } from './grid.ts';
+import { effectStatus } from './effects.ts';
 import { createRng, type Rng } from './rng.ts';
 import {
   attrMult,
@@ -203,6 +204,15 @@ export function runCombat(input: CombatInput): CombatResult {
     }
   }
 
+  // The opening effects of gear: a status the wearer starts the fight with.
+  for (const u of units) {
+    for (const e of u.def.effects ?? []) {
+      if (e.kind === 'opening') {
+        applyStatus(u, u, effectStatus(e), { attr: 'vit', id: 'item_opening' });
+      }
+    }
+  }
+
   // A team has lost when its units are gone; summons do not keep it in the fight.
   const alive = (team: 'party' | 'enemy') =>
     units.some((u) => u.alive && u.team === team && !u.owner);
@@ -222,7 +232,12 @@ export function runCombat(input: CombatInput): CombatResult {
   const resistOf = (target: UnitState, type: DamageType): number =>
     resistPct(target.resist[type] ?? 0, target.def.level);
 
-  function applyStatus(target: UnitState, caster: UnitState, def: StatusDef, skill: SkillDef) {
+  function applyStatus(
+    target: UnitState,
+    caster: UnitState,
+    def: StatusDef,
+    skill: Pick<SkillDef, 'attr' | 'id'>,
+  ) {
     if (!target.alive) return;
     const amount =
       def.kind === 'dot' || def.kind === 'hot'
@@ -294,11 +309,65 @@ export function runCombat(input: CombatInput): CombatResult {
       ...(flags.ricochet ? { ricochet: true as const } : {}),
       ...(flags.ambush ? { ambush: true as const } : {}),
     });
+    if (skill.source === 'weapon' && !flags.extra) itemEffects(target, caster, skill, amount, type);
     if (target.hp === 0) {
       kill(target);
       return false;
     }
     return true;
+  }
+
+  /** What the gear of the attacker and of the one hit does when a weapon hit lands. */
+  function itemEffects(
+    target: UnitState,
+    caster: UnitState,
+    skill: SkillDef,
+    amount: number,
+    type: DamageType,
+  ) {
+    for (const e of caster.def.effects ?? []) {
+      if (e.kind === 'steal') {
+        const got = Math.max(1, Math.round((amount * e.pct) / 100));
+        if (e.resource === 'hp') {
+          const gain = Math.min(got, caster.base.maxHp - caster.hp);
+          if (gain > 0) {
+            caster.hp += gain;
+            events.push({
+              t: 'heal',
+              target: caster.id,
+              source: caster.id,
+              skill: 'item_steal',
+              amount: gain,
+              hp: caster.hp,
+            });
+          }
+        } else {
+          caster.mana = Math.min(caster.base.maxMana, caster.mana + got);
+        }
+      } else if (e.kind === 'on_hit' && target.hp > 0 && rng.chance(e.chance)) {
+        applyStatus(target, caster, effectStatus(e), skill);
+      }
+    }
+    for (const e of target.def.effects ?? []) {
+      if (e.kind !== 'thorns' || !caster.alive || caster.hp <= 1 || distance(target, caster) > 1) {
+        continue;
+      }
+      const resist = resistOf(caster, type);
+      const back = Math.max(1, Math.round(((amount * e.pct) / 100) * (1 - resist)));
+      // Thorns hurt but never kill.
+      caster.hp = Math.max(1, caster.hp - back);
+      events.push({
+        t: 'damage',
+        target: caster.id,
+        source: target.id,
+        skill: 'item_thorns',
+        amount: back,
+        crit: false,
+        hp: caster.hp,
+        type,
+        resist: Math.round(resist * 100),
+      });
+    }
   }
 
   /** How many of each kind a unit has called up in this fight (to give every summon its own id). */

@@ -46,6 +46,13 @@ const DAMAGE_COLORS: Record<string, number> = {
 
 const STATUS_COLORS: Record<string, number> = {
   poison: 0x6adf3a,
+  burn: 0xff8a3a,
+  bleed: 0xc01838,
+  chill: 0x5ab0ff,
+  might: 0xf2a04a,
+  haste: 0xf2e24a,
+  evasive: 0x9ad0f2,
+  regen: 0x5af08a,
   stun: 0xf2d04a,
   war_cry: 0x4aa0f2,
   trample: 0xd09a5a,

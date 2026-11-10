@@ -30,5 +30,6 @@ export {
 } from './grid.ts';
 export { opportunitySkill, planTurn, skillCost, type Plan } from './ai.ts';
 export { runCombat } from './combat.ts';
+export { effectStatus } from './effects.ts';
 export { formatLog } from './format.ts';
 export * as samples from './samples.ts';

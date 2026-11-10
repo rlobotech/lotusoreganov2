@@ -3,6 +3,7 @@ import type {
   Attributes,
   CombatEvent,
   ExtraDamage,
+  ItemEffect,
   Outcome,
   Resistances,
   WeaponDef,
@@ -205,6 +206,8 @@ export interface GearStats {
   extra?: ExtraDamage[];
   /** Armor: resistance points per damage type (they add up over everything worn). */
   resist?: Resistances;
+  /** A special effect (rare and epic drops): what it does in a fight, see `ItemEffect`. */
+  effect?: ItemEffect;
 }
 
 export interface Item extends GearStats {

@@ -3,6 +3,7 @@ import {
   weaponRange,
   type Attributes,
   type DamageType,
+  type ItemEffect,
   type Rng,
   type WeaponKind,
 } from '@game/engine';
@@ -212,6 +213,43 @@ export function makeBonuses(
   return { [base.main]: main, [base.second]: Math.max(1, total - main) };
 }
 
+/** The effects a piece of gear can roll, by where it is worn: [rare, epic] strengths. */
+function effectOptions(slot: Slot, rarity: 'rare' | 'epic'): ItemEffect[] {
+  const k = rarity === 'rare' ? 0 : 1;
+  const pick = <T,>(a: [T, T]): T => a[k]!;
+  switch (slot) {
+    case 'weapon':
+      return [
+        { kind: 'on_hit', status: 'burn', chance: pick([15, 25]), power: pick([6, 10]) },
+        { kind: 'on_hit', status: 'poison', chance: pick([15, 25]), power: pick([6, 10]) },
+        { kind: 'on_hit', status: 'bleed', chance: pick([15, 25]), power: pick([6, 10]) },
+        { kind: 'on_hit', status: 'chill', chance: pick([20, 30]), power: 0 },
+        { kind: 'on_hit', status: 'stun', chance: pick([6, 10]), power: 0 },
+        { kind: 'steal', resource: 'hp', pct: pick([8, 14]) },
+      ];
+    case 'offhand':
+      return [
+        { kind: 'thorns', pct: pick([15, 25]) },
+        { kind: 'opening', status: 'evasive', rounds: 3, amount: pick([15, 25]) },
+        { kind: 'opening', status: 'regen', rounds: 3, amount: pick([6, 10]) },
+      ];
+    case 'head':
+    case 'body':
+    case 'feet':
+      return [
+        { kind: 'thorns', pct: pick([15, 25]) },
+        { kind: 'opening', status: 'regen', rounds: 3, amount: pick([6, 10]) },
+        { kind: 'opening', status: 'might', rounds: 3, amount: pick([12, 20]) },
+      ];
+    default:
+      return [
+        { kind: 'steal', resource: 'mana', pct: pick([10, 18]) },
+        { kind: 'opening', status: 'might', rounds: 3, amount: pick([12, 20]) },
+        { kind: 'opening', status: 'haste', rounds: 3, amount: pick([2, 4]) },
+      ];
+  }
+}
+
 /** Combat stats of an item: weapon damage, resistances, requirements, and rolled extra damage. */
 export function makeGear(base: ItemBase, itemLevel: number, rarity: Rarity, rng?: Rng): GearStats {
   const gear: GearStats = {};
@@ -234,6 +272,10 @@ export function makeGear(base: ItemBase, itemLevel: number, rarity: Rarity, rng?
   if (base.armor) {
     const points = Math.round(armorPoints(itemLevel) * base.armor.share * RARITY_GEAR[rarity]);
     gear.resist = Object.fromEntries(base.armor.types.map((t) => [t, Math.max(1, points)]));
+  }
+  if (rng && (rarity === 'rare' || rarity === 'epic')) {
+    const options = effectOptions(base.slot, rarity);
+    gear.effect = options[rng.int(0, options.length - 1)]!;
   }
   return gear;
 }
@@ -399,10 +441,10 @@ export function addToBag(bag: Item[], item: Item, capacity: number): boolean {
 
 /** The combat stats of an item or shop entry, copied so the new item shares nothing with it. */
 export function gearOf(s: GearStats): GearStats {
-  const { requires, kind, hands, weapon, extra, resist } = s;
+  const { requires, kind, hands, weapon, extra, resist, effect } = s;
   return structuredClone(
     Object.fromEntries(
-      Object.entries({ requires, kind, hands, weapon, extra, resist }).filter(
+      Object.entries({ requires, kind, hands, weapon, extra, resist, effect }).filter(
         ([, v]) => v !== undefined,
       ),
     ),

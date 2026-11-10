@@ -1,6 +1,6 @@
 # Inventory layout, item tooltips and item effects
 
-Status: in progress (phases 1 and 3 done)
+Status: done
 
 ## What the user asked
 
@@ -49,3 +49,11 @@ Inventory screen (shared bag):
 - Content: Bog Lurker, Fen Witch and Bog Hag resist Poison; Fen Wisp and Storm Caller resist Air. Cloth and caster gear (Spell Tome, Cloth Hood, Cloth Robe) now spread their resistances over seven magical types instead of five, so each single resistance is a little smaller. Gear can roll extra Air or Poison damage. Elemental masteries train on Air and Poison spells.
 - No new Air skill yet: Air comes from items and monsters for now (a skill would be a class-tree content change of its own).
 - Golden hashes re-recorded on purpose: all 30 engine sample fights (the sample armor and poison changed) and 3 of the 8 world runs. The other 5 are unchanged. New test file `damage-types.test.ts`.
+
+## Phase 4 notes (done)
+
+- Engine (version 1.3.0): `ItemEffect` on `UnitDef.effects`. Four kinds: **on_hit** (chance of burn, poison, bleed, chill or stun on a weapon hit), **steal** (health or mana as a share of the damage a weapon hit deals), **thorns** (sends back a share of a weapon hit from the next tile; never kills) and **opening** (a status the wearer starts every fight with: might, haste, evasive or regen, for a few rounds). Logged with the existing events: statuses as `status`, life steal as `heal` (skill `item_steal`), thorns as `damage` (skill `item_thorns`). Units without effects fight exactly as before, so the 30 sample-fight hashes did not change.
+- World: `GearStats.effect` (one per item, kept by `gearOf`); only drops roll one, and only rare (weaker) and epic (stronger) ones; shop items and common/uncommon gear have none. Weapons roll on-hit or life steal; off hand and armor roll thorns, regeneration, evasion or might; rings and charms roll mana steal, might or haste. `memberGear` gathers the effects of everything worn and `memberUnit` passes them to combat.
+- Shared and web: `ItemEffectInfo`, the card's Special section words each effect (`effectText`), the battle scene colors the new statuses. The inventory lab has one sword with a burn effect to look at.
+- Re-recorded on purpose: 2 of the 8 world golden runs (loot rolls draw one more number, and worn effects change fights). Tests: engine `item-effects.test.ts` (6), world `item-effects.test.ts` (4), web `effectText`.
+- Not done: a shield that absorbs damage (the engine has no absorb mechanic; the start-of-fight effects are evasion, regeneration, damage and speed instead), shop-sold effects, and balance runs of the effect strengths over long play. Two 48 hour simulations ran fine.

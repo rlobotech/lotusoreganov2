@@ -6,6 +6,7 @@ import {
   type DamageType,
   type Derived,
   type ExtraDamage,
+  type ItemEffect,
   type Resistances,
   type WeaponDef,
   type WeaponKind,
@@ -233,6 +234,8 @@ export function memberGear(m: Pick<Member, 'equipment'>): {
   kind: WeaponKind | undefined;
   extra: ExtraDamage[];
   resist: Resistances;
+  /** The special effects of everything worn. */
+  effects: ItemEffect[];
   /** The off-hand weapon, when the member dual wields (one-handed weapons in both hands). */
   offWeapon: WeaponDef | undefined;
   offKind: WeaponKind | undefined;
@@ -251,6 +254,7 @@ export function memberGear(m: Pick<Member, 'equipment'>): {
     kind: weapon?.kind,
     extra: weapon?.extra ?? [],
     resist,
+    effects: Object.values(m.equipment).flatMap((it) => (it?.effect ? [it.effect] : [])),
     offWeapon: dual ? off!.weapon : undefined,
     offKind: dual ? off!.kind : undefined,
   };

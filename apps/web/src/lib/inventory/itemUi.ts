@@ -2,6 +2,7 @@ import type {
   DamageRange,
   DamageTypeName,
   GearInfo,
+  ItemEffectInfo,
   ItemInfo,
   SlotName,
 } from '@game/shared';
@@ -189,4 +190,35 @@ export function gearLines(g: GearInfo): string[] {
   );
   if (need.length) out.push(`Needs ${need.join(', ')}`);
   return out;
+}
+
+const ON_HIT: Record<Extract<ItemEffectInfo, { kind: 'on_hit' }>['status'], string> = {
+  burn: 'set the target ablaze',
+  poison: 'poison the target',
+  bleed: 'make the target bleed',
+  chill: 'chill the target (it moves and acts slower)',
+  stun: 'stun the target for a turn',
+};
+
+const OPENING: Record<Extract<ItemEffectInfo, { kind: 'opening' }>['status'], (n: number) => string> = {
+  might: (n) => `+${n}% damage`,
+  haste: (n) => `+${n} speed`,
+  evasive: (n) => `+${n}% evasion`,
+  regen: () => 'regeneration',
+};
+
+/** What a special effect of gear does, as a sentence for the item card. */
+export function effectText(e: ItemEffectInfo): string {
+  switch (e.kind) {
+    case 'on_hit':
+      return `${e.chance}% chance on hit to ${ON_HIT[e.status]}.`;
+    case 'steal':
+      return e.resource === 'hp'
+        ? `Heals you for ${e.pct}% of the damage your weapon deals.`
+        : `Restores mana equal to ${e.pct}% of the damage your weapon deals.`;
+    case 'thorns':
+      return `Sends back ${e.pct}% of the damage taken from attackers next to you (it never kills).`;
+    case 'opening':
+      return `Start every fight with ${OPENING[e.status](e.amount)} for ${e.rounds} rounds.`;
+  }
 }

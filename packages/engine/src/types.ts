@@ -1,6 +1,6 @@
 /** Bump LOG_FORMAT_VERSION only for breaking changes to the event log (see PLAN.md, Versioning). */
 export const LOG_FORMAT_VERSION = 3;
-export const ENGINE_VERSION = '1.2.0';
+export const ENGINE_VERSION = '1.3.0';
 /** Hard cap so a fight can never hang a tick. Reaching it ends the fight as a draw. */
 export const MAX_ROUNDS = 50;
 
@@ -105,6 +105,28 @@ type StatusKind =
    * walk and act on its own turn.
    */
   | { id: string; kind: 'immobile'; duration: number };
+
+/**
+ * A special effect of a piece of gear (rare and epic drops carry one). A unit gets the effects of
+ * everything it wears.
+ * - on_hit: a weapon hit puts a status on the target, with `chance` percent (`power` is the strength of
+ *   a damage over time).
+ * - steal: a weapon hit gives the wearer back `pct` percent of the damage dealt, as health or mana.
+ * - thorns: a unit that is hit by a weapon from the next tile sends back `pct` percent of the damage
+ *   (it never kills).
+ * - opening: the wearer starts every fight with a status for `rounds` rounds (`amount` is the
+ *   percent of damage or evasion, the flat speed, or the power of the healing).
+ */
+export type ItemEffect =
+  | {
+      kind: 'on_hit';
+      status: 'burn' | 'poison' | 'bleed' | 'chill' | 'stun';
+      chance: number;
+      power: number;
+    }
+  | { kind: 'steal'; resource: 'hp' | 'mana'; pct: number }
+  | { kind: 'thorns'; pct: number }
+  | { kind: 'opening'; status: 'might' | 'haste' | 'evasive' | 'regen'; rounds: number; amount: number };
 
 /** What a weapon is. Skills can ask for one of several kinds. */
 export type WeaponKind = 'sword' | 'dagger' | 'axe' | 'mace' | 'hammer' | 'staff' | 'bow';
@@ -304,6 +326,8 @@ export interface UnitDef {
   /** The kind of weapon held, for skills that need one. Units without a kind hold none. */
   weaponKind?: WeaponKind;
   extraDamage?: ExtraDamage[];
+  /** Special effects of the gear worn (see `ItemEffect`). */
+  effects?: ItemEffect[];
   /**
    * A weapon in the off hand (dual wielding): a melee weapon skill that fits it strikes again with it
    * for part of the damage. Only set when both hands hold one-handed weapons.

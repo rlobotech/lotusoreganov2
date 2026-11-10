@@ -10,6 +10,7 @@ import {
 import {
   canDrop,
   damageGroup,
+  effectText,
   pieceType,
   wornInSameSlot,
   decodeTarget,
@@ -48,6 +49,18 @@ describe('item sprites', () => {
 });
 
 describe('item card helpers', () => {
+  it('words the special effects', () => {
+    expect(effectText({ kind: 'on_hit', status: 'burn', chance: 25, power: 10 })).toBe(
+      '25% chance on hit to set the target ablaze.',
+    );
+    expect(effectText({ kind: 'steal', resource: 'hp', pct: 14 })).toContain('Heals you for 14%');
+    expect(effectText({ kind: 'steal', resource: 'mana', pct: 10 })).toContain('Restores mana');
+    expect(effectText({ kind: 'thorns', pct: 15 })).toContain('15%');
+    expect(effectText({ kind: 'opening', status: 'might', rounds: 3, amount: 20 })).toBe(
+      'Start every fight with +20% damage for 3 rounds.',
+    );
+  });
+
   it('names the piece type from slot, kind and hands', () => {
     expect(pieceType(item({ kind: 'axe', hands: 2 }))).toBe('Two Handed Axe');
     expect(pieceType(item({ kind: 'sword', hands: 1 }))).toBe('One Handed Sword');

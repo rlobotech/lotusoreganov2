@@ -8,7 +8,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Class skill system](plans/plan_2026_11_09_16_40_class_skill_system.md) - done
 - [Huge enemies in the combat engine](plans/plan_2026_11_09_20_00_huge_enemies_engine.md) - done
 - [Quests, orders and hunting areas rebuild](plans/plan_2026_11_09_22_00_quests_orders_hunting_rebuild.md) - done
-- [Inventory layout, item tooltips and item effects](plans/plan_2026_11_09_23_30_inventory_tooltips_item_effects.md) - phases 1 and 3 done
+- [Inventory layout, item tooltips and item effects](plans/plan_2026_11_09_23_30_inventory_tooltips_item_effects.md) - done
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 
 

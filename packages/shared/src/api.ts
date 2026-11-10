@@ -25,6 +25,23 @@ export interface DamageRange {
 }
 
 /** Combat stats an item may have, besides its attribute bonuses. */
+/** A special effect of gear, as the engine plays it (see ItemEffect in the engine). */
+export type ItemEffectInfo =
+  | {
+      kind: 'on_hit';
+      status: 'burn' | 'poison' | 'bleed' | 'chill' | 'stun';
+      chance: number;
+      power: number;
+    }
+  | { kind: 'steal'; resource: 'hp' | 'mana'; pct: number }
+  | { kind: 'thorns'; pct: number }
+  | {
+      kind: 'opening';
+      status: 'might' | 'haste' | 'evasive' | 'regen';
+      rounds: number;
+      amount: number;
+    };
+
 export interface GearInfo {
   /** Attribute points the wearer needs (base and spent points; gear does not count). */
   requires?: Partial<AttrMap>;
@@ -35,6 +52,8 @@ export interface GearInfo {
   extra?: DamageRange[];
   /** Armor: resistance points per damage type. */
   resist?: Partial<Record<DamageTypeName, number>>;
+  /** A special effect of rare and epic gear. */
+  effect?: ItemEffectInfo;
 }
 
 export type CaravanKindName = 'mount' | 'pet' | 'bag' | 'tent';

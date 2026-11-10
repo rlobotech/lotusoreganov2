@@ -3,6 +3,7 @@
   import {
     createParty,
     discardItem,
+    gearOf,
     equipItem,
     moveItem,
     setFavorite,
@@ -30,6 +31,7 @@
       favorite: false,
       slot: s.slot,
       bonuses: { ...s.bonuses },
+      ...gearOf(s),
     };
   };
 
@@ -46,7 +48,10 @@
   });
   start.members[0]!.equipment.weapon = make('Iron Dagger', 3, 'common', 'w1');
   start.bag.push(
-    make('Rusty Sword', 5, 'rare', 'a1'),
+    {
+      ...make('Rusty Sword', 5, 'rare', 'a1'),
+      effect: { kind: 'on_hit', status: 'burn', chance: 15, power: 6 },
+    },
     make('Iron Dagger', 6, 'uncommon', 'a2'),
     make('Gnarled Staff', 4, 'epic', 'a3'),
     make('Leather Cap', 2, 'common', 'a4'),
