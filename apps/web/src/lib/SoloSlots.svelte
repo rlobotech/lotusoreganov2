@@ -137,6 +137,7 @@
     top: 10px;
     right: 12px;
     min-height: 0;
+    min-width: 0;
     padding: 4px 6px;
     background: var(--panel-2);
     color: var(--muted);
@@ -239,7 +240,7 @@
   }
   .top {
     min-height: 28px;
-    padding-right: 40px;
+    padding-right: 52px;
     display: flex;
     justify-content: space-between;
     gap: 10px;
