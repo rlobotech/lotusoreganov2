@@ -11,6 +11,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Inventory layout, item tooltips and item effects](plans/plan_2026_11_09_23_30_inventory_tooltips_item_effects.md) - done
 - [Main menu, two save slots, new game and delete](plans/plan_2026_11_10_00_30_save_slots_main_menu.md) - done
 - [Lightsail server and one-command deploy](plans/plan_2026_11_10_14_00_lightsail_server_deploy.md) - done
+- [Battle viewer polish: flicker, summons, full screen, enemy list](plans/plan_2026_11_10_17_00_battle_viewer_polish.md) - planned
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 
 
