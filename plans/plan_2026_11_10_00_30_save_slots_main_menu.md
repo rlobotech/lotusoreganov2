@@ -58,3 +58,9 @@ Main menu: **Play Solo**, **Play in Group** (coming soon), **Shop** (coming soon
 - `session.party` is set by `openParty(id)`; `refreshParty` re-reads the open save; the `myParty` bridge is gone. Exit to Main Menu clears the open save.
 - New Game (phase 3 content done early): `CreateParty` takes the chosen slot, party name, 4 default heroes, a removable 5th hero, Back. Live-checked: created a 5-hero save in slot 2, it shows on the slots screen.
 - Left: trash icon and delete confirmation (phase 4), README and a full live pass (phase 5).
+
+## Phase 4 notes (done)
+
+- Slot cards have a trash icon at the top left; it opens a confirm dialog naming the party ("removes the characters, replays and history for good", Cancel / Delete). Delete calls `DELETE /parties/:id` and reloads the slots.
+- Live check: deleted a 5-hero save from the UI; the slots screen showed both slots empty and `parties`, `combat_replays`, `party_events` and `user_party_seen` all had 0 rows.
+- Left: README and a full live pass (phase 5).

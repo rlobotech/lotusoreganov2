@@ -9,7 +9,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Huge enemies in the combat engine](plans/plan_2026_11_09_20_00_huge_enemies_engine.md) - done
 - [Quests, orders and hunting areas rebuild](plans/plan_2026_11_09_22_00_quests_orders_hunting_rebuild.md) - done
 - [Inventory layout, item tooltips and item effects](plans/plan_2026_11_09_23_30_inventory_tooltips_item_effects.md) - done
-- [Main menu, two save slots, new game and delete](plans/plan_2026_11_10_00_30_save_slots_main_menu.md) - phase 1-3 done (delete and docs left)
+- [Main menu, two save slots, new game and delete](plans/plan_2026_11_10_00_30_save_slots_main_menu.md) - phase 1-4 done (docs left)
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 
 

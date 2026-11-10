@@ -16,6 +16,24 @@
 
   let slots = $state<SlotInfo[] | null>(null);
   let error = $state('');
+  let confirming = $state<{ id: string; name: string } | null>(null);
+  let deleting = $state(false);
+  let deleteError = $state('');
+
+  async function confirmDelete() {
+    if (!confirming) return;
+    deleting = true;
+    deleteError = '';
+    try {
+      await api.deleteParty(confirming.id);
+      confirming = null;
+      await load();
+    } catch (err) {
+      deleteError = err instanceof ApiError ? err.message : 'Could not reach the server.';
+    } finally {
+      deleting = false;
+    }
+  }
 
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -60,6 +78,29 @@
                 {/each}
               </span>
             </button>
+            <button
+              class="trash"
+              title="Delete this save"
+              aria-label="Delete {p.name}"
+              onclick={() => {
+                deleteError = '';
+                confirming = { id: p.id, name: p.name };
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+              </svg>
+            </button>
           {:else}
             <div class="empty">
               <span class="label">Slot {s.slot}</span>
@@ -72,7 +113,78 @@
   {/if}
 </section>
 
+{#if confirming}
+  <div class="backdrop" role="presentation">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="del-title">
+      <h3 id="del-title">Delete "{confirming.name}"?</h3>
+      <p>
+        This removes the characters, replays and history of this save for good. It cannot be undone.
+      </p>
+      {#if deleteError}<p class="error">{deleteError}</p>{/if}
+      <div class="buttons">
+        <button onclick={() => (confirming = null)} disabled={deleting}>Cancel</button>
+        <button class="danger" onclick={confirmDelete} disabled={deleting}>
+          {deleting ? 'Deleting...' : 'Delete'}
+        </button>
+      </div>
+    </div>
+  </div>
+{/if}
+
 <style>
+  .trash {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    min-height: 0;
+    padding: 4px 6px;
+    background: var(--panel-2);
+    color: var(--muted);
+  }
+  .trash:hover {
+    color: #ff8a8a;
+  }
+  .open {
+    padding-left: 48px !important;
+  }
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .dialog {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dialog h3 {
+    margin: 0;
+    color: var(--gold);
+  }
+  .dialog p {
+    margin: 0;
+    font-size: 14px;
+  }
+  .buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+  .danger {
+    background: #7a2323;
+    border-color: #a33;
+    color: #fff;
+  }
   .solo {
     display: flex;
     flex-direction: column;
