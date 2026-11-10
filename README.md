@@ -1,6 +1,6 @@
 # Lotus Oregano
 
-An idle party RPG for the web. A party of 2 to 6 adventurers explores a hex world, hunts monsters, clears dungeons and does quests on its own, around the clock. Players check in once or a few times a day to watch what happened, adjust their characters and give the party a destination, a hunting area or quests.
+An idle party RPG for the web. A party of 4 or 5 adventurers explores a hex world, hunts monsters, clears dungeons and does quests on its own, around the clock. Players check in once or a few times a day to watch what happened, adjust their characters and give the party a destination, a hunting area or quests.
 
 All combat is calculated on the backend server. The client only plays it back as a replay.
 
@@ -14,8 +14,8 @@ All combat is calculated on the backend server. The client only plays it back as
 
 ### Parties
 
-- A party has 2 to 6 characters.
-- Solo: you choose the size of your group (2 to 6).
+- A party has 4 or 5 characters (the game is balanced for both sizes).
+- Solo: each account has 2 save slots. New Game picks a party name, 4 heroes (name, race, class each) and optionally a 5th. The slots screen shows each save's party name, level and heroes; the trash icon deletes a save after a confirmation and removes every trace of it (characters, replays, feed, seen marks) from the database.
 - Multiplayer: each player creates their own character and adds it to the group.
 - The party shares its level, experience and bag.
 - Each player also has a personal bag of 5 slots that other players cannot access (in solo you can use it freely).
@@ -72,7 +72,7 @@ Players are expected to log in once a day or a few times a day. They watch the r
 
 ### Modes and leaderboard
 
-There is a leaderboard and there are two game modes: standard and hardcore. In hardcore, the game is over for the party if the whole party is defeated.
+A leaderboard is planned. There is one game mode; hardcore was removed, so a party is never lost for good.
 
 ## Combat
 
@@ -199,7 +199,7 @@ pnpm --filter @game/engine balance --fights 2000
 ## World simulation (idle loop)
 `packages/world` is the pure game simulation: hex map, starter world (2 regions, 2 cities, 3 dungeons), party state machine (travel, hunt, rest, dungeons, defeat), XP and loot. The server's scheduler calls it for every party whose activity has finished.
 
-Play a party through time and print its feed (a 12 hour absence by default; `--order` sends it to a place, `--hardcore` makes a defeat permanent):
+Play a party through time and print its feed (a 12 hour absence by default; `--order` sends it to a place):
 ```bash
 pnpm --filter @game/world simulate --hours 12 --order goblin_warren
 ```
@@ -213,8 +213,10 @@ Watch it run for real: set `TIME_SCALE=60` in `.env` (dev only, one tick per sec
 
 API (needs the login cookie from `/auth/login`, except `/world`):
 - `GET /world` map, zones and sites
-- `POST /parties` create your party `{name, mode, members:[{name, race, cls}]}` (races human/elf/dwarf/orc, classes warrior/mage/priest/ranger, 2-6 members)
-- `GET /parties/me`, `GET /parties/:id` status, members, bag, quests, destination, hunting area
+- `GET /parties` your 2 save slots (each empty or `{id, name, level, members}`)
+- `POST /parties` create a save `{name, slot?, members:[{name, race, cls}]}` (4 or 5 members; 409 `slot_taken` / `slots_full`)
+- `DELETE /parties/:id` delete a save and all its data (204; owner only)
+- `GET /parties/:id` status, members, bag, quests, destination, hunting area
 - `GET /parties/:id/feed` events since you last watched (`?after=` to choose), `POST /parties/:id/feed/seen {upTo}`
 - `GET /parties/:id/replays`, `GET /replays/:id` stored fight logs (last 100 plus 20 pinned boss/defeat/epic fights)
 - `PUT /parties/:id/destination {siteId}`, `DELETE /parties/:id/destination` send the party to a city or dungeon
@@ -240,7 +242,7 @@ pnpm --filter @game/server dev
 pnpm --filter @game/web dev
 ```
 
-Open http://127.0.0.1:5173. Create an invite code first (see above), then **Create account** with it, form your party (2 to 6 adventurers), and watch the hex map. Set `TIME_SCALE=60` in `.env` to see things happen in seconds instead of minutes.
+Open http://127.0.0.1:5173. Create an invite code first (see above), then **Create account** with it, choose **Play Solo**, start a New Game in a slot (4 or 5 adventurers), and watch the hex map. Set `TIME_SCALE=60` in `.env` to see things happen in seconds instead of minutes.
 
 What you get:
 - **Return slideshow:** whenever you come back, the fights and events since your last visit play one at a time (skip this / skip all). Long absences roll routine victories into summaries and keep the notable fights (bosses, defeats, rare loot, anyone falling). What you watched or skipped is remembered on the server, so it works across devices.

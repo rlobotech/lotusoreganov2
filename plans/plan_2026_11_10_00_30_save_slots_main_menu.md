@@ -1,6 +1,6 @@
 # Main menu, two save slots, new game and delete
 
-Status: phase 1 and 2 done (menu, slots screen, New Game with a 5th hero); delete and docs left
+Status: done (all five phases)
 
 ## What the user asked
 
@@ -64,3 +64,9 @@ Main menu: **Play Solo**, **Play in Group** (coming soon), **Shop** (coming soon
 - Slot cards have a trash icon at the top left; it opens a confirm dialog naming the party ("removes the characters, replays and history for good", Cancel / Delete). Delete calls `DELETE /parties/:id` and reloads the slots.
 - Live check: deleted a 5-hero save from the UI; the slots screen showed both slots empty and `parties`, `combat_replays`, `party_events` and `user_party_seen` all had 0 rows.
 - Left: README and a full live pass (phase 5).
+
+## Phase 5 notes (done)
+
+- README updated (party size 4 to 5, two save slots, menu and delete behaviour, new API routes, hardcore removed, simulate tool); PLAN.md MVP row too.
+- Live pass: slot 2 created from the UI with 4 heroes and opened; a third save is refused (`slots_full`); 3 heroes refused (400); both saves deleted (204) leaving 0 rows in `combat_replays`, `party_events`, `user_party_seen`; a new save then went into the freed slot. Test saves were removed afterwards.
+- All checks pass: tsc, svelte-check, eslint, engine 143, world 412, web 83, server 68.

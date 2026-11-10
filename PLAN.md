@@ -9,7 +9,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Huge enemies in the combat engine](plans/plan_2026_11_09_20_00_huge_enemies_engine.md) - done
 - [Quests, orders and hunting areas rebuild](plans/plan_2026_11_09_22_00_quests_orders_hunting_rebuild.md) - done
 - [Inventory layout, item tooltips and item effects](plans/plan_2026_11_09_23_30_inventory_tooltips_item_effects.md) - done
-- [Main menu, two save slots, new game and delete](plans/plan_2026_11_10_00_30_save_slots_main_menu.md) - phase 1-4 done (docs left)
+- [Main menu, two save slots, new game and delete](plans/plan_2026_11_10_00_30_save_slots_main_menu.md) - done
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 
 
@@ -24,7 +24,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 | Client | PWA: Vite + Svelte (or React) for menus, PixiJS for map and combat replay | Installable on phones, 60fps pixel rendering, integer scaling |
 | Hosting | Docker Compose on one VPS (app + worker + Postgres + Caddy) | Cheap; portable to AWS later |
 | Scale target | Hundreds now, tens of thousands later | Design stateless workers so scaling out is just "more workers" |
-| MVP | Solo only, party size 2-6 | Add shared parties, orders voting after core loop works |
+| MVP | Solo only, 2 save slots, party size 4-5 | Add shared parties, orders voting after core loop works |
 
 ## 2. Architecture
 
