@@ -3,8 +3,8 @@ import type { UnitView, ViewState } from './state.ts';
 /** Height one enemy row takes in the list (about 36px plus the gap), and the height of the More button. */
 export const ENEMY_ROW = 42;
 export const ENEMY_MORE = 30;
-/** Vertical space the list leaves free at the top and bottom of the battle window. */
-export const ENEMY_MARGIN = 16;
+/** Vertical space the list leaves free at the bottom of the battle window and below the full screen button at the top. */
+export const ENEMY_MARGIN = 52;
 
 /**
  * The enemies for the right-hand list: alive ones first, strongest at the top (higher level, then

@@ -305,7 +305,7 @@
   .fs {
     position: absolute;
     top: 8px;
-    left: 8px;
+    right: 8px;
     z-index: 5;
     display: flex;
     align-items: center;
@@ -336,7 +336,7 @@
   }
   .chip {
     position: absolute;
-    top: 44px;
+    top: 8px;
     left: 8px;
     padding: 4px 10px;
     background: rgba(13, 11, 16, 0.8);
@@ -413,7 +413,7 @@
   }
   .enemies {
     position: absolute;
-    top: 8px;
+    top: 44px;
     right: 8px;
     display: flex;
     flex-direction: column;
