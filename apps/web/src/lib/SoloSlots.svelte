@@ -134,8 +134,8 @@
 <style>
   .trash {
     position: absolute;
-    top: 8px;
-    left: 8px;
+    top: 10px;
+    right: 12px;
     min-height: 0;
     padding: 4px 6px;
     background: var(--panel-2);
@@ -143,9 +143,6 @@
   }
   .trash:hover {
     color: #ff8a8a;
-  }
-  .open {
-    padding-left: 48px !important;
   }
   .backdrop {
     position: fixed;
@@ -241,10 +238,12 @@
     background: var(--panel-2);
   }
   .top {
+    min-height: 28px;
+    padding-right: 40px;
     display: flex;
     justify-content: space-between;
     gap: 10px;
-    align-items: baseline;
+    align-items: center;
   }
   .pname {
     color: var(--gold);
