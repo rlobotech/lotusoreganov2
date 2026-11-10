@@ -12,12 +12,12 @@
     type Item,
     type PartyState,
   } from '@game/world';
-  import type { ItemInfo } from '@game/shared';
+  import type { ItemInfo, SlotName } from '@game/shared';
   import BagGrid from './BagGrid.svelte';
   import { InventoryDnd, provideDnd, type Held } from './dnd.svelte.ts';
   import ItemPopover from './ItemPopover.svelte';
   import ItemSlot from './ItemSlot.svelte';
-  import type { DropTarget, ItemPlace } from './itemUi.ts';
+  import { wornInSameSlot, type DropTarget, type ItemPlace } from './itemUi.ts';
 
   const make = (base: string, level: number, rarity: Item['rarity'], id: string): Item => {
     const s = shopItem(base, level, rarity);
@@ -76,12 +76,11 @@
   provideDnd(dnd);
 
   const wornFor = (item: ItemInfo) => {
-    if (!item.slot) return null;
     for (const m of party.members) {
-      const w = m.equipment[item.slot];
-      if (w) return { item: w as ItemInfo, by: m.name };
+      const w = wornInSameSlot(item, m.equipment as Partial<Record<SlotName, ItemInfo>>);
+      if (w.length) return w.map((x) => ({ item: x, by: m.name }));
     }
-    return null;
+    return [];
   };
 
   const placeOf = (h: Held): ItemPlace => h.from;
@@ -128,7 +127,7 @@
   </section>
 </div>
 
-<ItemPopover compare={wornFor}>
+<ItemPopover worn={wornFor}>
   {#snippet actions(held, close)}
     {#if held.item.slot && held.from.kind !== 'equip'}
       {#each party.members as m (m.id)}

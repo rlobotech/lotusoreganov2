@@ -1,6 +1,6 @@
 # Inventory layout, item tooltips and item effects
 
-Status: planned (decisions made, waiting for the go-ahead)
+Status: in progress (phase 1 done)
 
 ## What the user asked
 
@@ -34,3 +34,10 @@ Inventory screen (shared bag):
 - Item effects: on hit apply a status, life/mana steal, and reactive/start-of-fight effects (thorns, shield or buff at the start of a fight). Stat boosts are not effects: they stay in the attribute lines.
 - Effects roll on rare (one effect) and epic (one stronger effect) gear; common and uncommon stay plain.
 - Slots stay 40 px; the worn item(s) of the same slot show beside the hovered item, both hands for weapons.
+
+## Phase 1 notes (done)
+
+- Shared bag: title and count on the left of the header row, Sort on the right; 10 columns of 40 px slots centered, vertical scroll when there are more rows (`BagGrid` has a `center` option).
+- Hover and tap sheet show the item card with the cards of what the selected character wears in the same slot(s) beside it (a weapon: weapon and off hand), with an "Equipped by" tag and no difference numbers. `compareItems` is gone; `wornInSameSlot`, `pieceType` and `damageGroup` are in `itemUi.ts` with tests.
+- New card: name in the rarity color, piece type (Two Handed Axe, Body Armor, Skill Book), damage with Physical or Magical group and type (plus extra damage), attributes, resistances, a "Special" section (for now only the skill a book teaches), requirements and properties, rarity, level and value. Phase 3 adds air and poison to the type lists; phase 4 fills the Special section.
+- Checked in the browser with the real game and the inventory lab (`?lab=inventory`).

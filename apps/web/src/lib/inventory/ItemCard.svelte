@@ -1,81 +1,131 @@
 <script lang="ts">
   import type { ItemInfo } from '@game/shared';
   import type { Snippet } from 'svelte';
-  import { ATTR_LABELS, cap, SLOT_LABELS } from '../labels.ts';
+  import { ATTR_LABELS, ATTRS, cap } from '../labels.ts';
   import { session } from '../session.svelte.ts';
   import ItemIcon from './ItemIcon.svelte';
-  import { compareItems, gearLines } from './itemUi.ts';
+  import {
+    DAMAGE_COLORS,
+    DAMAGE_LABELS,
+    DAMAGE_TYPE_ORDER,
+    RARITY_COLORS,
+    damageGroup,
+    pieceType,
+  } from './itemUi.ts';
 
   let {
     item,
-    worn = null,
     wornBy = '',
     actions,
   }: {
     item: ItemInfo;
-    /** The item currently worn in the same slot, to compare against. */
-    worn?: ItemInfo | null;
-    /** Name of who wears it, for the comparison line. */
+    /** Set for an item a character wears: "Equipped by Lyra". */
     wornBy?: string;
     actions?: Snippet;
   } = $props();
 
-  const lines = $derived(compareItems(item, worn));
-  const combat = $derived(gearLines(item));
-  const total = $derived(lines.reduce((s, l) => s + (l.diff ?? 0), 0));
+  const bonuses = $derived(
+    ATTRS.filter((a) => item.bonuses?.[a]).map((a) => ({
+      label: ATTR_LABELS[a],
+      value: item.bonuses![a]!,
+    })),
+  );
+  const resists = $derived(
+    DAMAGE_TYPE_ORDER.filter((t) => item.resist?.[t]).map((t) => ({
+      type: t,
+      value: item.resist![t]!,
+    })),
+  );
+  const requires = $derived(
+    ATTRS.filter((a) => item.requires?.[a]).map((a) => `${item.requires![a]} ${ATTR_LABELS[a]}`),
+  );
+  const skill = $derived(
+    item.teaches ? (session.skills.find((s) => s.id === item.teaches)?.name ?? item.teaches) : '',
+  );
+  const properties = $derived([
+    ...(item.hands ? [item.hands === 2 ? 'Two-handed' : 'One-handed'] : []),
+    ...(item.weapon && item.kind === 'bow' ? ['Ranged'] : []),
+  ]);
+  const color = $derived(RARITY_COLORS[item.rarity]);
 </script>
 
-<div class="card-item">
+<div class="card-item" style:--rarity={color}>
   <div class="head">
     <ItemIcon {item} size={40} />
-    <div>
-      <div class="name {item.rarity}">{item.name}</div>
-      <div class="muted small">
-        {cap(item.rarity)} · Level {item.itemLevel}{item.slot ? ` · ${SLOT_LABELS[item.slot]}` : ''}
-      </div>
+    <div class="titles">
+      <div class="name">{item.name}</div>
+      <div class="kind">{pieceType(item)}</div>
     </div>
   </div>
+  {#if wornBy}<div class="tag">Equipped by {wornBy}</div>{/if}
 
-  {#if item.teaches}
-    <p class="small">
-      Teaches {session.skills.find((s) => s.id === item.teaches)?.name ?? item.teaches}.
-    </p>
-  {/if}
-
-  {#if combat.length}
-    <ul class="gear">
-      {#each combat as line (line)}<li>{line}</li>{/each}
-    </ul>
-  {/if}
-
-  {#if lines.length}
-    <ul class="stats">
-      {#each lines as l (l.attr)}
-        <li>
-          <span>{ATTR_LABELS[l.attr]}</span>
-          <span class="val">
-            {l.value >= 0 ? '+' : ''}{l.value}
-            {#if l.diff !== undefined && l.diff !== 0}
-              <span class={l.diff > 0 ? 'up' : 'down'}>({l.diff > 0 ? '+' : ''}{l.diff})</span>
-            {/if}
-          </span>
-        </li>
+  {#if item.weapon || item.extra?.length}
+    <section>
+      {#if item.weapon}
+        <div class="damage">
+          <span class="big">{item.weapon.min}-{item.weapon.max}</span>
+          <span class="muted">damage</span>
+        </div>
+        <div class="dtype" style:--c={DAMAGE_COLORS[item.weapon.type]}>
+          <i></i>{damageGroup(item.weapon.type)} · {DAMAGE_LABELS[item.weapon.type]}
+        </div>
+      {/if}
+      {#each item.extra ?? [] as e}
+        <div class="dtype extra" style:--c={DAMAGE_COLORS[e.type]}>
+          <i></i>+{e.min}-{e.max}
+          {DAMAGE_LABELS[e.type]} <span class="muted">({damageGroup(e.type)})</span>
+        </div>
       {/each}
-    </ul>
-  {:else}
-    <p class="muted small">No attribute bonuses.</p>
+    </section>
   {/if}
 
-  {#if worn}
-    <p class="small cmp">
-      Compared with {worn.name}{wornBy ? ` worn by ${wornBy}` : ''}:
-      <span class={total > 0 ? 'up' : total < 0 ? 'down' : 'muted'}>
-        {total > 0 ? 'better' : total < 0 ? 'worse' : 'equal'}
-      </span>
-    </p>
+  {#if bonuses.length}
+    <section>
+      {#each bonuses as b (b.label)}
+        <div class="row">
+          <span>{b.label}</span>
+          <span class={b.value > 0 ? 'up' : 'down'}>{b.value > 0 ? '+' : ''}{b.value}</span>
+        </div>
+      {/each}
+    </section>
   {/if}
 
-  <div class="muted small">Worth {item.value} gold{item.favorite ? ' · favorite' : ''}</div>
+  {#if resists.length}
+    <section>
+      <div class="sub">Resistances</div>
+      {#each resists as r (r.type)}
+        <div class="row">
+          <span class="dtype" style:--c={DAMAGE_COLORS[r.type]}>
+            <i></i>{DAMAGE_LABELS[r.type]}
+          </span>
+          <span class={r.value > 0 ? 'up' : 'down'}>{r.value > 0 ? '+' : ''}{r.value}</span>
+        </div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if skill}
+    <section>
+      <div class="sub">Special</div>
+      <div class="effect">Teaches <strong>{skill}</strong>.</div>
+    </section>
+  {/if}
+
+  {#if requires.length || properties.length}
+    <section>
+      {#if requires.length}
+        <div class="row"><span class="muted">Requires</span><span>{requires.join(', ')}</span></div>
+      {/if}
+      {#if properties.length}
+        <div class="row"><span class="muted">Properties</span><span>{properties.join(', ')}</span></div>
+      {/if}
+    </section>
+  {/if}
+
+  <footer>
+    <span class="rarity">{cap(item.rarity)} · Level {item.itemLevel}</span>
+    <span class="gold">{item.value} gold{item.favorite ? ' · ★' : ''}</span>
+  </footer>
 
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
 </div>
@@ -84,38 +134,96 @@
   .card-item {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    min-width: 200px;
+    gap: 10px;
+    width: 250px;
+    box-sizing: border-box;
+    padding: 12px 14px 10px;
+    background: linear-gradient(180deg, #221d2b, #15121b);
+    border: 1px solid #4a3f2a;
+    border-top: 3px solid var(--rarity);
+    border-radius: 6px;
+    box-shadow: 0 8px 28px #000b;
   }
   .head {
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
+  }
+  .titles {
+    min-width: 0;
   }
   .name {
     font-weight: bold;
+    font-size: 1.05em;
+    color: var(--rarity);
+    line-height: 1.2;
   }
-  .stats {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .kind {
+    margin-top: 2px;
+    font-size: 0.8em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .tag {
+    align-self: flex-start;
+    font-size: 0.72em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border: 1px solid #4a3f2a;
+    border-radius: 3px;
+    padding: 1px 6px;
+    margin-top: -2px;
+  }
+  section {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
+    padding-top: 9px;
+    border-top: 1px solid #ffffff14;
   }
-  li {
+  .sub {
+    font-size: 0.72em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .row {
     display: flex;
     justify-content: space-between;
     gap: 16px;
+    font-size: 0.92em;
   }
-  .gear {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .damage {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 0.85em;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .big {
+    font-size: 1.5em;
+    font-weight: bold;
+  }
+  .dtype {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9em;
+    color: var(--c);
+  }
+  .dtype i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 6px var(--c);
+    flex: none;
+  }
+  .extra {
+    padding-left: 1px;
+  }
+  .effect {
+    font-size: 0.9em;
   }
   .up {
     color: var(--green);
@@ -123,14 +231,23 @@
   .down {
     color: #e06a6a;
   }
-  .cmp,
-  p {
-    margin: 0;
+  footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 9px;
+    border-top: 1px solid #ffffff14;
+    font-size: 0.8em;
+  }
+  .rarity {
+    color: var(--rarity);
+  }
+  .gold {
+    color: var(--muted);
   }
   .actions {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
-    margin-top: 4px;
   }
 </style>

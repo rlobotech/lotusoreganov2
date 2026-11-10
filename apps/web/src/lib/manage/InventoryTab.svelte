@@ -6,7 +6,7 @@
   import CharacterPanel from '../inventory/CharacterPanel.svelte';
   import { InventoryDnd, provideDnd, type Held } from '../inventory/dnd.svelte.ts';
   import ItemPopover from '../inventory/ItemPopover.svelte';
-  import type { DropTarget, ItemPlace } from '../inventory/itemUi.ts';
+  import { wornInSameSlot, type DropTarget, type ItemPlace } from '../inventory/itemUi.ts';
   import TeamStrip from '../inventory/TeamStrip.svelte';
   import { mineFirst } from '../members.ts';
   import { manage, session } from '../session.svelte.ts';
@@ -43,11 +43,9 @@
   });
   provideDnd(dnd);
 
-  /** The item the focused character wears in the same slot, to compare against. */
-  const wornFor = (item: ItemInfo) => {
-    const w = item.slot ? focus.equipment[item.slot] : undefined;
-    return w ? { item: w, by: focus.name } : null;
-  };
+  /** What the focused character wears in the slot(s) of an item, shown beside it. */
+  const wornFor = (item: ItemInfo) =>
+    wornInSameSlot(item, focus.equipment).map((w) => ({ item: w, by: focus.name }));
 
   const ownerOf = (from: ItemPlace) => (from.kind === 'bag' ? null : from.memberId);
 
@@ -93,6 +91,12 @@
 
   <section class="shared">
     <div class="bar-row">
+      <div class="title">
+        <span>Shared bag</span>
+        <span class="count" class:full={party.bag.length >= party.bagSize}>
+          {party.bag.length} / {party.bagSize}
+        </span>
+      </div>
       <button onclick={() => run(() => api.sortBag(party.id))}>Sort</button>
     </div>
     {#if party.pendingItems.length}
@@ -102,12 +106,12 @@
     {/if}
     <div class="scroll">
       <BagGrid
-        title="Shared bag"
         items={party.bag}
         capacity={party.bagSize}
         place={{ kind: 'bag' }}
-        columns={40}
+        columns={10}
         size={40}
+        center
       />
     </div>
   </section>
@@ -115,7 +119,7 @@
 
 {#if sending}<SendGold member={sending} onclose={() => (sending = null)} />{/if}
 
-<ItemPopover compare={wornFor}>
+<ItemPopover worn={wornFor}>
   {#snippet actions(held: Held, close: () => void)}
     {@const owner = ownerOf(held.from)}
     {#if owner !== null && !owns(owner)}
@@ -210,8 +214,22 @@
   .bar-row {
     flex: none;
     display: flex;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
+    gap: 12px;
+  }
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    color: var(--gold);
+  }
+  .count {
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .count.full {
+    color: #e08a4a;
   }
   .warn {
     color: #e08a4a;

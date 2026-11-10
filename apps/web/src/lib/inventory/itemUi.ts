@@ -1,5 +1,4 @@
 import type {
-  AttrName,
   DamageRange,
   DamageTypeName,
   GearInfo,
@@ -51,25 +50,62 @@ export function spriteUrl(item: Pick<ItemInfo, 'name'>): string {
   return `/sprites/items/${slug(item.name)}.png`;
 }
 
-export interface BonusDiff {
-  attr: AttrName;
-  /** Bonus of the item being looked at. */
-  value: number;
-  /** Change against the worn item: positive is better. Absent when there is nothing to compare. */
-  diff?: number;
+/** The items worn in the slots an item would take (a weapon: the weapon and the off hand). */
+export function wornInSameSlot(
+  item: Pick<ItemInfo, 'slot'>,
+  equipment: Partial<Record<SlotName, ItemInfo>>,
+): ItemInfo[] {
+  if (!item.slot) return [];
+  const slots: SlotName[] = item.slot === 'weapon' ? ['weapon', 'offhand'] : [item.slot];
+  return slots.flatMap((s) => (equipment[s] ? [equipment[s]!] : []));
 }
 
-/** The attribute lines of an item, each with its difference against the item worn in that slot. */
-export function compareItems(item: ItemInfo, worn?: ItemInfo | null): BonusDiff[] {
-  const out: BonusDiff[] = [];
-  for (const attr of ATTRS) {
-    const value = item.bonuses?.[attr] ?? 0;
-    const other = worn?.bonuses?.[attr] ?? 0;
-    if (!value && !other) continue;
-    out.push(worn ? { attr, value, diff: value - other } : { attr, value });
+const KIND_LABELS: Record<NonNullable<ItemInfo['kind']>, string> = {
+  sword: 'Sword',
+  dagger: 'Dagger',
+  axe: 'Axe',
+  mace: 'Mace',
+  hammer: 'Hammer',
+  staff: 'Staff',
+  bow: 'Bow',
+};
+const SLOT_PIECES: Record<SlotName, string> = {
+  weapon: 'Weapon',
+  offhand: 'Off-hand',
+  head: 'Head Armor',
+  body: 'Body Armor',
+  feet: 'Foot Armor',
+  ring: 'Ring',
+  charm: 'Charm',
+};
+
+/** "Two Handed Axe", "Body Armor", "Skill Book"... */
+export function pieceType(item: ItemInfo): string {
+  if (item.teaches) return 'Skill Book';
+  if (item.caravan) return `Caravan ${item.caravan.kind}`.replace(/^./, (c) => c.toUpperCase());
+  if (item.kind) {
+    return `${item.hands === 2 ? 'Two Handed ' : item.hands === 1 ? 'One Handed ' : ''}${KIND_LABELS[item.kind]}`;
   }
-  return out;
+  return item.slot ? SLOT_PIECES[item.slot] : 'Item';
 }
+
+export type DamageGroup = 'Physical' | 'Magical';
+const PHYSICAL: DamageTypeName[] = ['piercing', 'smash', 'cut', 'blood'];
+export const damageGroup = (t: DamageTypeName): DamageGroup =>
+  PHYSICAL.includes(t) ? 'Physical' : 'Magical';
+
+export const DAMAGE_COLORS: Record<DamageTypeName, string> = {
+  piercing: '#c9c3b6',
+  smash: '#c9a98a',
+  cut: '#d7d2c4',
+  blood: '#d05a5a',
+  fire: '#f08a3a',
+  water: '#5ab0f0',
+  electric: '#f0d84a',
+  earth: '#a88a5a',
+  dark: '#9a6ad0',
+  light: '#f5ecb0',
+};
 
 /** Can this item be dropped on that target? (Bags take anything, slots only their own kind.) */
 export function canDrop(

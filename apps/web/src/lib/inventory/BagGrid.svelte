@@ -11,6 +11,7 @@
     columns = 8,
     size = 40,
     title = '',
+    center = false,
   }: {
     items: ItemInfo[];
     capacity: number;
@@ -19,6 +20,8 @@
     columns?: number;
     size?: number;
     title?: string;
+    /** Centers the grid in its container (a bag with a fixed number of columns). */
+    center?: boolean;
   } = $props();
 
   const dnd = useDnd();
@@ -33,7 +36,7 @@
   const full = $derived(items.length >= capacity);
 </script>
 
-<div class="bag" class:valid class:hot data-drop={encodeTarget(place)}>
+<div class="bag" class:valid class:hot class:center data-drop={encodeTarget(place)}>
   {#if title}
     <div class="title">
       <span>{title}</span>
@@ -69,6 +72,10 @@
   }
   .warn {
     color: #e08a4a;
+  }
+  .center .grid {
+    justify-content: center;
+    margin-inline: auto;
   }
   .grid {
     display: grid;

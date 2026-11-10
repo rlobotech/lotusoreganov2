@@ -9,7 +9,9 @@ import {
 } from '../src/lib/inventory/gesture.ts';
 import {
   canDrop,
-  compareItems,
+  damageGroup,
+  pieceType,
+  wornInSameSlot,
   decodeTarget,
   encodeTarget,
   iconSize,
@@ -45,25 +47,30 @@ describe('item sprites', () => {
   });
 });
 
-describe('comparing items', () => {
-  it('lists the item bonuses without a comparison', () => {
-    expect(compareItems(item())).toEqual([
-      { attr: 'str', value: 3 },
-      { attr: 'dex', value: 1 },
-    ]);
+describe('item card helpers', () => {
+  it('names the piece type from slot, kind and hands', () => {
+    expect(pieceType(item({ kind: 'axe', hands: 2 }))).toBe('Two Handed Axe');
+    expect(pieceType(item({ kind: 'sword', hands: 1 }))).toBe('One Handed Sword');
+    expect(pieceType(item({ slot: 'body', kind: undefined }))).toBe('Body Armor');
+    expect(pieceType(item({ teaches: 'fireball' }))).toBe('Skill Book');
   });
 
-  it('shows the difference against the worn item, including lost bonuses', () => {
-    const worn = item({ id: 'w', bonuses: { str: 5, vit: 2 } });
-    expect(compareItems(item(), worn)).toEqual([
-      { attr: 'str', value: 3, diff: -2 },
-      { attr: 'dex', value: 1, diff: 1 },
-      { attr: 'vit', value: 0, diff: -2 },
-    ]);
+  it('groups damage types into physical and magical', () => {
+    expect(damageGroup('cut')).toBe('Physical');
+    expect(damageGroup('blood')).toBe('Physical');
+    expect(damageGroup('fire')).toBe('Magical');
   });
 
-  it('handles items with no bonuses', () => {
-    expect(compareItems(item({ bonuses: undefined }))).toEqual([]);
+  it('finds what is worn in the same slot, both hands for a weapon', () => {
+    const w = item({ id: 'w', slot: 'weapon' });
+    const o = item({ id: 'o', slot: 'offhand' });
+    const h = item({ id: 'h', slot: 'head' });
+    const eq = { weapon: w, offhand: o, head: h };
+    expect(wornInSameSlot(item({ slot: 'weapon' }), eq).map((x) => x.id)).toEqual(['w', 'o']);
+    expect(wornInSameSlot(item({ slot: 'offhand' }), eq).map((x) => x.id)).toEqual(['o']);
+    expect(wornInSameSlot(item({ slot: 'head' }), eq).map((x) => x.id)).toEqual(['h']);
+    expect(wornInSameSlot(item({ slot: 'ring' }), eq)).toEqual([]);
+    expect(wornInSameSlot(item({ slot: undefined }), eq)).toEqual([]);
   });
 });
 
