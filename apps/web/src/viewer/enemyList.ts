@@ -1,7 +1,7 @@
 import type { UnitView, ViewState } from './state.ts';
 
-/** Height one enemy row takes in the list (about 44px plus the gap), and the height of the More button. */
-export const ENEMY_ROW = 50;
+/** Height one enemy row takes in the list (about 48px plus the gap), and the height of the More button. */
+export const ENEMY_ROW = 54;
 export const ENEMY_MORE = 30;
 /** Vertical space kept free (half above, half below) so the centred list never touches the full screen button. */
 export const ENEMY_MARGIN = 104;

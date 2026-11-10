@@ -47,3 +47,5 @@ Files: `apps/web/src/lib/ReplayView.svelte` (HUD), `apps/web/src/viewer/state.ts
 
 - Enemy list is centred vertically (it keeps room above and below so it never touches the full screen button) and rows show the health bar and the numbers (the bar was invisible because of a CSS slip); mana is not shown.
 - **Icon flicker, real cause:** every time an icon was drawn again (turn wheel items appearing, lists changing) its `Portrait` restarted at the first picture, a file that does not exist for most units, so each time it showed the unit's name as alt text, then a front sprite, then the cropped face (or the initial). `Portrait` now remembers the addresses that failed (shared across all icons) and starts from one that works, and no longer shows alt text while loading.
+
+- Icons made bigger (40px in the turn bar and both side lists); health and mana numbers sit inside the bars for the party, health numbers inside the bar for enemies.

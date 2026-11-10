@@ -1,7 +1,7 @@
 import type { ViewState } from './state.ts';
 
 /** Space one portrait takes in the turn wheel, and the round-change icon between rounds. */
-export const WHEEL_SLOT = 38;
+export const WHEEL_SLOT = 48;
 export const WHEEL_SEP = 18;
 
 type DistributiveOmit<T, K extends string> = T extends unknown ? Omit<T, K> : never;

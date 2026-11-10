@@ -50,7 +50,7 @@ describe('enemyColumns', () => {
     expect(c.columns).toEqual([[1, 2, 3]]);
   });
   it('fits rows to the window height, at least one', () => {
-    expect(enemyColumnSize(600)).toBeGreaterThan(8);
+    expect(enemyColumnSize(800)).toBeGreaterThan(8);
     expect(enemyColumnSize(40)).toBe(1);
   });
 });

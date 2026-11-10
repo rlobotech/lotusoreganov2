@@ -152,7 +152,7 @@
                 class:active={item.id === view.active && item.round === view.round}
                 style="left:{wheelWidth / 2 + item.x}px;opacity:{opacity}"
               >
-                <Portrait name={u.name} sprite={u.sprite} team={u.team} size={30} />
+                <Portrait name={u.name} sprite={u.sprite} team={u.team} size={40} />
               </div>
             {/if}
           {/if}
@@ -161,15 +161,17 @@
       <div class="team" aria-label="Party">
         {#each view.party as u (u.id)}
           <div class="member" class:dead={!u.alive} class:active={u.id === view.active}>
-            <Portrait name={u.name} sprite={u.sprite} team="party" size={28} />
+            <Portrait name={u.name} sprite={u.sprite} team="party" size={40} />
             <div class="bars">
               <div class="mname">{u.name}</div>
               <div class="bar hp">
                 <div style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"></div>
+                <span class="num">{Math.max(0, Math.ceil(u.hp))}/{u.maxHp}</span>
               </div>
               {#if u.maxMana > 0}
                 <div class="bar mp">
                   <div style="width:{Math.max(0, (u.mana / u.maxMana) * 100)}%"></div>
+                  <span class="num">{Math.max(0, Math.ceil(u.mana))}/{u.maxMana}</span>
                 </div>
               {/if}
             </div>
@@ -190,13 +192,14 @@
                   onclick={() => scene?.select(u.id)}
                   title="{u.name} (level {u.level})"
                 >
-                  <Portrait name={u.name} sprite={u.sprite} team="enemy" size={28} />
+                  <Portrait name={u.name} sprite={u.sprite} team="enemy" size={40} />
                   <span class="bars">
                     <span class="mname">{u.name}</span>
                     <span class="bar hp foe">
-                      <span style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"></span>
+                      <span class="fill" style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"
+                      ></span>
+                      <span class="num">{Math.max(0, Math.ceil(u.hp))}/{u.maxHp}</span>
                     </span>
-                    <span class="hpnum">{Math.max(0, Math.ceil(u.hp))}/{u.maxHp}</span>
                   </span>
                 </button>
               {/each}
@@ -362,8 +365,8 @@
     top: 8px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(520px, calc(100% - 360px));
-    height: 38px;
+    width: min(600px, calc(100% - 360px));
+    height: 50px;
     overflow: hidden;
     pointer-events: none;
   }
@@ -384,7 +387,7 @@
     background: var(--gold);
   }
   .sep {
-    top: 10px;
+    top: 15px;
     color: var(--gold);
     font-size: 14px;
   }
@@ -400,7 +403,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    width: 96px;
+    width: 150px;
     pointer-events: none;
   }
   .member {
@@ -432,7 +435,7 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    width: 96px;
+    width: 150px;
   }
   .member.enemy {
     width: 100%;
@@ -447,14 +450,7 @@
   .bar.foe {
     display: block;
   }
-  .hpnum {
-    display: block;
-    margin-top: 1px;
-    font-size: 9px;
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .bar.foe > span {
+  .bar.foe > .fill {
     display: block;
     height: 100%;
     background: var(--red);
@@ -473,17 +469,32 @@
     min-width: 0;
   }
   .mname {
-    font-size: 10px;
+    font-size: 12px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .bar {
-    height: 4px;
-    margin-top: 2px;
+    position: relative;
+    height: 13px;
+    margin-top: 3px;
     background: #2a2a30;
-    border-radius: 2px;
+    border-radius: 3px;
     overflow: hidden;
+  }
+  .bar .num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    line-height: 1;
+    color: #fff;
+    text-shadow:
+      0 0 2px #000,
+      0 0 2px #000;
+    pointer-events: none;
   }
   .bar > div {
     height: 100%;
