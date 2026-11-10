@@ -8,3 +8,7 @@ coverage/
 .pnpm-store/
 .idea/
 .vscode/
+
+# SSH keys and certificates: never commit
+*.pem
+*.key
