@@ -1,6 +1,6 @@
 # Inventory layout, item tooltips and item effects
 
-Status: in progress (phase 1 done)
+Status: in progress (phases 1 and 3 done)
 
 ## What the user asked
 
