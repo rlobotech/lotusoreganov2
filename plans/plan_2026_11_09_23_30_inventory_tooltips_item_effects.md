@@ -1,6 +1,6 @@
 # Inventory layout, item tooltips and item effects
 
-Status: planned (waiting for answers to the open questions)
+Status: planned (decisions made, waiting for the go-ahead)
 
 ## What the user asked
 
@@ -28,7 +28,9 @@ Inventory screen (shared bag):
 4. **Item effects**: a data-driven effect on gear (see questions), the engine hook, loot rules (which rarities roll one), text for the card, tests, balance check.
 5. **Docs, notes, tests**, live check.
 
-## Open questions (asked to the user)
+## Decisions (from the user)
 
-- Air and poison: new damage types in the engine, or only labels on the existing ones?
-- Which kinds of item effects, and from which rarity.
+- Air and poison become real damage types (engine, resistances, monsters, skills, UI).
+- Item effects: on hit apply a status, life/mana steal, and reactive/start-of-fight effects (thorns, shield or buff at the start of a fight). Stat boosts are not effects: they stay in the attribute lines.
+- Effects roll on rare (one effect) and epic (one stronger effect) gear; common and uncommon stay plain.
+- Slots stay 40 px; the worn item(s) of the same slot show beside the hovered item, both hands for weapons.
