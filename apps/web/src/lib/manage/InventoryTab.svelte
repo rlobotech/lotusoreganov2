@@ -191,8 +191,13 @@
     padding-bottom: 4px;
     scrollbar-width: thin;
   }
+  /* As wide as ten slots (10 x 46px, 3px apart) plus the padding, border and a scrollbar (18px), centered; as tall as
+     its rows, and it scrolls when there are more rows than the menu has room for. */
   .shared {
-    flex: 1 1 0;
+    flex: 0 1 auto;
+    align-self: center;
+    box-sizing: border-box;
+    width: min(100%, 530px);
     min-height: 150px;
     background: var(--panel);
     border: 1px solid var(--line);
@@ -203,13 +208,11 @@
     gap: 8px;
   }
   .scroll {
-    flex: 1;
+    flex: 0 1 auto;
+    scrollbar-gutter: stable;
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
-  }
-  .scroll > :global(.bag) {
-    min-height: 100%;
   }
   .bar-row {
     flex: none;
