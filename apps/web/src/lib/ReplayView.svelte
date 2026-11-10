@@ -80,7 +80,7 @@
       wheel: buildWheel(p.state, p.roundOrders),
       party: p.state.order
         .map((id) => p.state.units[id]!)
-        .filter((u) => u.team === 'party' && !u.hidden),
+        .filter((u) => u.team === 'party' && !u.hidden && !(u.summoned && !u.alive)),
       selected: selectedId ? (p.state.units[selectedId] ?? null) : null,
     };
   });
@@ -108,7 +108,7 @@
               {@const u = view.units[item.id]!}
               <div
                 class="turn"
-                class:active={item.x === 0 && item.round === view.round}
+                class:active={item.id === view.active && item.round === view.round}
                 style="left:{wheelWidth / 2 + item.x}px;opacity:{opacity}"
               >
                 <Portrait name={u.name} sprite={u.sprite} team={u.team} size={30} />

@@ -19,6 +19,8 @@ export interface UnitView {
   statuses: string[];
   /** A unit called up in the fight is built before it appears and stays hidden until its summon event. */
   hidden?: boolean;
+  /** Called up in the fight (not one of the starting units): it leaves the battle for good when it dies. */
+  summoned?: boolean;
   /** The art is drawn facing south-east; the west-facing version is the same sprite flipped. */
   faceLeft: boolean;
 }
@@ -131,6 +133,7 @@ export function initialState(
       alive: true,
       statuses: [],
       hidden: true,
+      summoned: true,
       faceLeft: e.team === 'enemy',
     };
   }
@@ -159,6 +162,8 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
     case 'round':
       next.round = e.n;
       next.turnOrder = [...e.order];
+      // Nobody has acted yet in the new round (keeps the turn wheel from jumping to last round's unit).
+      next.active = null;
       if (e.mana) {
         for (const [id, mana] of Object.entries(e.mana))
           if (next.units[id]) next.units[id]!.mana = mana;

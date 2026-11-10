@@ -395,8 +395,11 @@ export class Scene {
       const node = this.nodes.get(id);
       if (!node) continue;
       // A summon is not there until the event that calls it up.
-      node.root.visible = !u.hidden;
-      if (u.hidden) continue;
+      // A dead summon is gone for good once its death has played.
+      const dying = ev?.t === 'death' && ev.unit === id;
+      const gone = !!u.summoned && !u.alive && !dying;
+      node.root.visible = !u.hidden && !gone;
+      if (u.hidden || gone) continue;
 
       const n = u.size;
       let pos = footCentre(u.x, u.y, n);
@@ -460,7 +463,8 @@ export class Scene {
         } else if (ev.t === 'heal' && ev.target === id) {
           hp = lerp(u.hp, ev.hp, easeOut(p));
         } else if (ev.t === 'death' && ev.unit === id) {
-          alpha = 1 - 0.65 * p;
+          // A summon fades away completely; anyone else is left lying there.
+          alpha = 1 - (u.summoned ? 1 : 0.65) * p;
           squash = 1 - 0.6 * p;
         }
       }

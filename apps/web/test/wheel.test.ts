@@ -44,6 +44,12 @@ describe('buildWheel', () => {
     expect(w[3]!.x).toBe(WHEEL_SLOT + WHEEL_SLOT / 2 + WHEEL_SEP / 2);
   });
 
+  it('waits on the first unit of a new round instead of jumping to last round’s unit', () => {
+    // Round 2 just began: nobody is active yet, so the wheel sits on the first unit, b.
+    const w = buildWheel(state(2, null, ['b', 'a', 'c']), orders);
+    expect(w.find((i) => i.kind === 'unit' && i.round === 2 && i.id === 'b')!.x).toBe(0);
+  });
+
   it('shows the round before on the left', () => {
     const w = buildWheel(state(2, 'b', ['b', 'a', 'c']), orders);
     expect(w.map((i) => (i.kind === 'sep' ? '|' : i.id))).toEqual([

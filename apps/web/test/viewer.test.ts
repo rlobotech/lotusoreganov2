@@ -285,6 +285,30 @@ describe('summons in a replay', () => {
     expect(eventDuration(summon)).toBeGreaterThan(0);
   });
 
+  it('marks called-up units as summoned and starting units as not', () => {
+    const { states } = buildTimeline([
+      start,
+      { t: 'round', n: 1, order: ['c', 'e'] },
+      summon,
+      { t: 'end', outcome: 'draw', rounds: 1 },
+    ]);
+    expect(states[0]!.units['c~demon1']!.summoned).toBe(true);
+    expect(states[0]!.units['c']!.summoned).toBeUndefined();
+  });
+
+  it('clears the active unit when a new round starts', () => {
+    const { states } = buildTimeline([
+      start,
+      { t: 'round', n: 1, order: ['c', 'e'] },
+      { t: 'turn', unit: 'e' },
+      { t: 'round', n: 2, order: ['e', 'c'] },
+      { t: 'end', outcome: 'draw', rounds: 2 },
+    ]);
+    expect(states[2]!.active).toBe('e');
+    expect(states[3]!.active).toBeNull();
+    expect(states[3]!.round).toBe(2);
+  });
+
   it('plays a real fight with a summon from the engine', () => {
     const imp = {
       id: 'call_imp',
