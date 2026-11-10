@@ -242,6 +242,19 @@ pnpm --filter @game/server dev
 pnpm --filter @game/web dev
 ```
 
+### Sharing a test over the internet (Cloudflare quick tunnel)
+
+Serve the built game from the API so only one port is exposed (no Vite dev server):
+
+```bash
+pnpm --filter @game/web build
+# .env: WEB_DIST=../web/dist, COOKIE_SECURE=true, ALLOWED_ORIGIN=<the tunnel address>
+cd apps/server && pnpm start
+cloudflared tunnel --url http://127.0.0.1:3000
+```
+
+The tunnel prints a new `https://....trycloudflare.com` address each time; put it in `ALLOWED_ORIGIN` and restart the API (state-changing requests from any other origin are refused). Sign-up still needs an invite code. This runs only while your PC does; for anything lasting, use a real server.
+
 Open http://127.0.0.1:5173. Create an invite code first (see above), then **Create account** with it, choose **Play Solo**, start a New Game in a slot (4 or 5 adventurers), and watch the hex map. Set `TIME_SCALE=60` in `.env` to see things happen in seconds instead of minutes.
 
 What you get:

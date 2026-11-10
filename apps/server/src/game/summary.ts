@@ -367,27 +367,27 @@ export function publicWorld(world: WorldDef): WorldInfo {
 /** A place as the map sees it. */
 export function siteInfo(s: SiteDef, world: WorldDef): WorldInfo['sites'][number] {
   return {
-      id: s.id,
-      name: s.name,
-      kind: s.kind,
-      col: s.col,
-      row: s.row,
-      ...(s.dungeon
-        ? {
-            dungeon: {
-              recommendedLevel: s.dungeon.level,
-              stages: s.dungeon.stages.length,
-              restPolicy: s.dungeon.restPolicy,
-            },
-          }
-        : {}),
-      ...(s.requiresQuest
-        ? {
-            requiresQuest: {
-              id: s.requiresQuest,
-              name: world.quests[s.requiresQuest]?.name ?? s.requiresQuest,
-            },
-          }
-        : {}),
+    id: s.id,
+    name: s.name,
+    kind: s.kind,
+    col: s.col,
+    row: s.row,
+    ...(s.dungeon
+      ? {
+          dungeon: {
+            recommendedLevel: s.dungeon.level,
+            stages: s.dungeon.stages.length,
+            restPolicy: s.dungeon.restPolicy,
+          },
+        }
+      : {}),
+    ...(s.requiresQuest
+      ? {
+          requiresQuest: {
+            id: s.requiresQuest,
+            name: world.quests[s.requiresQuest]?.name ?? s.requiresQuest,
+          },
+        }
+      : {}),
   };
 }

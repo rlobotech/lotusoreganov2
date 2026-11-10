@@ -213,7 +213,8 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
       ])
     ).rows.map((r) => r.slot);
     const slot =
-      input.slot ?? Array.from({ length: MAX_SLOTS }, (_, i) => i + 1).find((s) => !used.includes(s));
+      input.slot ??
+      Array.from({ length: MAX_SLOTS }, (_, i) => i + 1).find((s) => !used.includes(s));
     if (slot === undefined) throw new HttpError(409, 'slots_full', 'Both save slots are in use');
     if (used.includes(slot)) throw new HttpError(409, 'slot_taken', 'That save slot is in use');
     const state = createParty({

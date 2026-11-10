@@ -1,6 +1,8 @@
 import cookie from '@fastify/cookie';
 import rateLimit from '@fastify/rate-limit';
 import { STARTER_WORLD, type SimConfig, type WorldDef } from '@game/world';
+import fastifyStatic from '@fastify/static';
+import { resolve } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 import type { Config } from './config.ts';
@@ -26,9 +28,13 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
   const sim = opts.sim ?? simConfigFor(config);
   const app = Fastify({
     logger: opts.logger ?? config.nodeEnv !== 'test',
-    // Behind Caddy in production so req.ip is the real client.
-    trustProxy: config.nodeEnv === 'production',
+    // Behind Caddy (or a tunnel) in production so req.ip is the real client.
+    trustProxy: config.nodeEnv === 'production' || config.cookieSecure,
     bodyLimit: 64 * 1024,
+    // When the API serves the game, the web app calls it under /api (as the Vite proxy does).
+    rewriteUrl: config.webDist
+      ? (req) => (req.url?.startsWith('/api/') ? req.url.slice(4) : (req.url ?? '/'))
+      : undefined,
   });
 
   await app.register(cookie);
@@ -67,5 +73,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
 
   await app.register(authRoutes, { config, pool });
   await app.register(gameRoutes, { pool, world, cfg: sim });
+  if (config.webDist) {
+    await app.register(fastifyStatic, { root: resolve(config.webDist), wildcard: false });
+  }
   return app;
 }

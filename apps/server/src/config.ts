@@ -7,6 +7,10 @@ const envSchema = z.object({
   ALLOWED_ORIGIN: z.string().optional(),
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   TIME_SCALE: z.coerce.number().min(1).default(1),
+  /** Folder of the built web app (apps/web/dist). When set, the API serves the game itself. */
+  WEB_DIST: z.string().optional(),
+  /** Send the login cookie as Secure outside production too (needed behind an HTTPS tunnel). */
+  COOKIE_SECURE: z.enum(['true', 'false']).optional(),
 });
 
 export interface Config {
@@ -18,6 +22,7 @@ export interface Config {
   /** Dev only: divides activity durations. Always 1 in production. */
   timeScale: number;
   cookieSecure: boolean;
+  webDist: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -35,6 +40,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     allowedOrigin: e.ALLOWED_ORIGIN,
     sessionTtlDays: e.SESSION_TTL_DAYS,
     timeScale: e.TIME_SCALE,
-    cookieSecure: e.NODE_ENV === 'production',
+    cookieSecure: e.COOKIE_SECURE ? e.COOKIE_SECURE === 'true' : e.NODE_ENV === 'production',
+    webDist: e.WEB_DIST,
   };
 }
