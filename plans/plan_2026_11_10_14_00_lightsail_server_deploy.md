@@ -1,6 +1,6 @@
 # Lightsail server and one-command deploy
 
-Status: planned (decisions made, waiting for the go-ahead and the DuckDNS name)
+Status: in progress (phase 1 done; phase 3 waits for the DuckDNS name)
 
 ## Goal
 
@@ -32,7 +32,7 @@ Run the game on the user's AWS Lightsail instance so friends can play at an HTTP
 
 ## Phases
 
-1. **Server base:** connect, update Ubuntu, create the `lotus` user, swap, firewall, automatic upgrades.
+1. **Server base (done):** Ubuntu updated and rebooted, 2 GB swap (persistent, swappiness 20), `ufw` on (22/80/443), unattended security upgrades, system user `lotus` (home `/opt/lotus`), SSH password login and root login off. The key now lives in `~/.ssh/rafael-lobo-key.pem`.
 2. **Database and runtime:** Postgres (tuned, user and database), Node and pnpm.
 3. **Web proxy and name:** user creates the DuckDNS name; Caddy for HTTPS.
 4. **App service:** `.env` on the server, `systemd` unit, first upload by hand, check the game over HTTPS (health, register with an invite code, play).
