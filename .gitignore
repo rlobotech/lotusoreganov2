@@ -12,3 +12,6 @@ coverage/
 # SSH keys and certificates: never commit
 *.pem
 *.key
+
+# Deploy settings (host, key path)
+deploy.config

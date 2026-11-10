@@ -1,0 +1,7 @@
+# Copy to deploy.config (git-ignored) and adjust. Used by scripts/deploy.sh.
+DEPLOY_HOST=54.232.41.126
+DEPLOY_USER=ubuntu
+DEPLOY_KEY=~/.ssh/rafael-lobo-key.pem
+DEPLOY_URL=https://lotusoregano.duckdns.org
+# How many releases to keep on the server for rollback
+DEPLOY_KEEP=5
