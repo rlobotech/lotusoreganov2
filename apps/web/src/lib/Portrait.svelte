@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** Picture addresses that failed to load. Shared, so a portrait drawn again starts from a source that works instead of flashing the missing ones first. */
+  const missing = new Set<string>();
+</script>
+
 <script lang="ts">
   import { portraitSources } from './portrait.ts';
 
@@ -9,11 +14,15 @@
   }: { name: string; sprite: string | null; team: 'party' | 'enemy'; size?: number } = $props();
 
   const sources = $derived(portraitSources(sprite));
+  const firstUsable = () => {
+    const i = sources.findIndex((s) => !missing.has(s.url));
+    return i < 0 ? sources.length : i;
+  };
   /** Which source is being tried: the drawn portrait, then the crop of the front sprite, then the badge. */
-  let step = $state(0);
+  let step = $state(firstUsable());
   $effect(() => {
     void sprite;
-    step = 0;
+    step = firstUsable();
   });
   const source = $derived(sources[step] ?? null);
 </script>
@@ -27,11 +36,14 @@
   {#if source}
     <img
       src={source.url}
-      alt={name}
+      alt=""
       style={source.crop
         ? `width:${size * source.crop.zoom}px;height:${size * source.crop.zoom}px;left:${-size * source.crop.x}px;top:${-size * source.crop.y}px`
         : `width:${size}px;height:${size}px`}
-      onerror={() => (step += 1)}
+      onerror={() => {
+        missing.add(source?.url ?? '');
+        step = firstUsable();
+      }}
     />
   {:else}
     <span class="badge" style="font-size:{Math.round(size * 0.5)}px"

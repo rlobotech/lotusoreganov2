@@ -196,6 +196,7 @@
                     <span class="bar hp foe">
                       <span style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"></span>
                     </span>
+                    <span class="hpnum">{Math.max(0, Math.ceil(u.hp))}/{u.maxHp}</span>
                   </span>
                 </button>
               {/each}
@@ -413,7 +414,8 @@
   }
   .enemies {
     position: absolute;
-    top: 44px;
+    top: 50%;
+    transform: translateY(-50%);
     right: 8px;
     display: flex;
     flex-direction: column;
@@ -441,6 +443,16 @@
   }
   .member.selected {
     border-color: #fff;
+  }
+  .bar.foe {
+    display: block;
+  }
+  .hpnum {
+    display: block;
+    margin-top: 1px;
+    font-size: 9px;
+    color: var(--muted);
+    white-space: nowrap;
   }
   .bar.foe > span {
     display: block;
