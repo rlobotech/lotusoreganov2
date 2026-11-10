@@ -3,7 +3,7 @@ import { advance, createParty, defaultConfig } from '../sim.ts';
 import { formatClock, formatFeedEvent } from '../format.ts';
 import { STARTER_WORLD } from '../starter-world.ts';
 
-// Usage: pnpm --filter @game/world simulate [--hours 12] [--seed 1] [--order goblin_warren] [--hardcore]
+// Usage: pnpm --filter @game/world simulate [--hours 12] [--seed 1] [--order goblin_warren]
 const args = process.argv.slice(2);
 const opt = (name: string, def: string) => {
   const i = args.indexOf(`--${name}`);
@@ -12,13 +12,11 @@ const opt = (name: string, def: string) => {
 const hours = Number(opt('hours', '12'));
 const seed = Number(opt('seed', '1'));
 const order = opt('order', '');
-const hardcore = args.includes('--hardcore');
 
 const start = 0;
 let party = createParty({
   id: 'demo',
   name: 'The Wanderers',
-  mode: hardcore ? 'hardcore' : 'standard',
   seed,
   now: start,
   world: STARTER_WORLD,

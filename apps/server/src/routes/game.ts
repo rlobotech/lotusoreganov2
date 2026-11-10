@@ -7,6 +7,7 @@ import {
   autoAllocSchema,
   buySchema,
   createPartySchema,
+  MAX_SLOTS,
   caravanEquipSchema,
   caravanUnequipSchema,
   equipSchema,
@@ -24,6 +25,7 @@ import {
   teleportSchema,
   unequipSchema,
   type PathInfo,
+  type SlotInfo,
 } from '@game/shared';
 import {
   abandonQuest,
@@ -178,12 +180,45 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
   app.get('/world', async () => publicWorld(world));
   app.get('/content/skills', async () => ({ skills: skillCatalog() }));
 
+  /** The account's save slots: each is empty or holds a party (who is in it and its level). */
+  app.get('/parties', { preHandler: auth }, async (req): Promise<{ slots: SlotInfo[] }> => {
+    const res = await pool.query<{ slot: number; state: PartyState }>(
+      'SELECT slot, state FROM parties WHERE owner_user_id = $1 ORDER BY slot',
+      [req.user!.id],
+    );
+    const bySlot = new Map(res.rows.map((r) => [r.slot, r.state]));
+    return {
+      slots: Array.from({ length: MAX_SLOTS }, (_, i) => {
+        const state = bySlot.get(i + 1);
+        return {
+          slot: i + 1,
+          party: state
+            ? {
+                id: state.id,
+                name: state.name,
+                level: state.level,
+                members: state.members.map((m) => ({ name: m.name, race: m.race, cls: m.cls })),
+              }
+            : null,
+        };
+      }),
+    };
+  });
+
   app.post('/parties', { preHandler: auth }, async (req, reply) => {
     const input = createPartySchema.parse(req.body);
+    const used = (
+      await pool.query<{ slot: number }>('SELECT slot FROM parties WHERE owner_user_id = $1', [
+        req.user!.id,
+      ])
+    ).rows.map((r) => r.slot);
+    const slot =
+      input.slot ?? Array.from({ length: MAX_SLOTS }, (_, i) => i + 1).find((s) => !used.includes(s));
+    if (slot === undefined) throw new HttpError(409, 'slots_full', 'Both save slots are in use');
+    if (used.includes(slot)) throw new HttpError(409, 'slot_taken', 'That save slot is in use');
     const state = createParty({
       id: randomUUID(),
       name: input.name,
-      mode: input.mode,
       members: input.members,
       seed: randomInt(1, 2 ** 31),
       now: Date.now(),
@@ -192,36 +227,31 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
     });
     try {
       await pool.query(
-        `INSERT INTO parties (id, owner_user_id, name, mode, world_id, state, next_tick_at)
+        `INSERT INTO parties (id, owner_user_id, name, slot, world_id, state, next_tick_at)
          VALUES ($1,$2,$3,$4,$5,$6, to_timestamp($7::float8 / 1000.0))`,
-        [
-          state.id,
-          req.user!.id,
-          state.name,
-          state.mode,
-          world.id,
-          JSON.stringify(state),
-          state.nextAt,
-        ],
+        [state.id, req.user!.id, state.name, slot, world.id, JSON.stringify(state), state.nextAt],
       );
     } catch (err) {
       if ((err as { code?: string }).code === '23505') {
-        throw new HttpError(409, 'party_limit', 'You already have an active party');
+        throw new HttpError(409, 'slot_taken', 'That save slot is in use');
       }
       throw err;
     }
     return reply.code(201).send({ party: summarize(state, world, req.user!.id) });
   });
 
-  app.get('/parties/me', { preHandler: auth }, async (req) => {
-    const res = await pool.query<{ state: PartyState }>(
-      `SELECT state FROM parties WHERE owner_user_id = $1 ORDER BY (status = 'active') DESC, created_at DESC LIMIT 1`,
-      [req.user!.id],
+  /**
+   * Deletes a save for good: the party row goes, and with it (foreign keys with ON DELETE CASCADE)
+   * its replays, feed events and "seen" marks.
+   */
+  app.delete('/parties/:id', { preHandler: auth }, async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const res = await pool.query(
+      'DELETE FROM parties WHERE id = $1 AND owner_user_id = $2 RETURNING id',
+      [id, req.user!.id],
     );
-    const row = res.rows[0];
-    return {
-      party: row ? summarize(claimMembers(row.state, req.user!.id), world, req.user!.id) : null,
-    };
+    if (res.rowCount === 0) throw new HttpError(404, 'not_found', 'Party not found');
+    return reply.code(204).send();
   });
 
   app.get('/parties/:id', { preHandler: auth }, async (req) => {

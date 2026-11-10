@@ -9,11 +9,10 @@ import type { PartyState } from '../src/types.ts';
 const cfg = { ...defaultConfig(1000), maxSteps: 5000 };
 const DAY = 24 * 3600 * 1000;
 
-function party(seed = 1, mode: 'standard' | 'hardcore' = 'standard'): PartyState {
+function party(seed = 1): PartyState {
   return createParty({
     id: 'p',
     name: 'Test',
-    mode,
     seed,
     now: 0,
     world: W,
@@ -39,7 +38,7 @@ function strong(seed = 1): PartyState {
 }
 
 describe('creation and determinism', () => {
-  it('rejects parties outside 2-6 members', () => {
+  it('rejects parties outside 2-5 members', () => {
     expect(() =>
       createParty({
         id: 'x',
@@ -239,8 +238,8 @@ describe('orders and dungeons', () => {
 
 describe('defeat', () => {
   /** A level 1 party thrown at a dungeon built for level 3 loses sooner or later. */
-  function doomed(mode: 'standard' | 'hardcore', seed: number) {
-    const p = party(seed, mode);
+  function doomed(seed: number) {
+    const p = party(seed);
     p.members[0]!.gold = 1000;
     p.destination = { siteId: 'goblin_warren' };
     return advance(p, 2 * DAY, W, cfg);
@@ -249,7 +248,7 @@ describe('defeat', () => {
   it('standard: returns to the last city, loses gold, resets the dungeon, keeps the order queue sane', () => {
     let seen = 0;
     for (let seed = 1; seed <= 30 && seen < 3; seed++) {
-      const r = doomed('standard', seed);
+      const r = doomed(seed);
       const d = r.events.find((e) => e.kind === 'defeat');
       if (!d) continue;
       seen++;
@@ -307,19 +306,6 @@ describe('defeat', () => {
     throw new Error('no defeat found in 40 seeds');
   });
 
-  it('hardcore: a full defeat ends the party for good', () => {
-    for (let seed = 1; seed <= 40; seed++) {
-      const r = doomed('hardcore', seed);
-      if (r.party.status !== 'dead') continue;
-      expect(r.party.nextAt).toBeNull();
-      expect(r.events.some((e) => e.kind === 'party_lost')).toBe(true);
-      const again = advance(r.party, 10 * DAY, W, cfg);
-      expect(again.events).toEqual([]);
-      expect(again.party).toEqual(r.party);
-      return;
-    }
-    throw new Error('hardcore party never lost in 40 seeds');
-  });
 });
 
 /** Gold the party picked up before time `at` (fights only), to reconstruct what it carried. */

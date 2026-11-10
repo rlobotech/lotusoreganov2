@@ -293,7 +293,6 @@ export interface QuestInfo {
 export interface PartySummary {
   id: string;
   name: string;
-  mode: 'standard' | 'hardcore';
   status: 'active' | 'dead';
   level: number;
   xp: number;
@@ -442,4 +441,15 @@ export interface ReplayListEntry {
   outcome: 'victory' | 'defeat' | 'draw';
   pinned: boolean;
   createdAt: string;
+}
+
+/** One save slot of an account: empty, or a party with who is in it. */
+export interface SlotInfo {
+  slot: number;
+  party: {
+    id: string;
+    name: string;
+    level: number;
+    members: Array<{ name: string; race: string; cls: string }>;
+  } | null;
 }

@@ -85,6 +85,15 @@ beforeEach(async () => {
   await pool.query('TRUNCATE users, invite_codes, auth_events RESTART IDENTITY CASCADE');
 });
 
+/** The account's first saved party (what the old GET /parties/me answered). */
+async function getMe(cookie: string) {
+  const slots = (await app.inject({ method: 'GET', url: '/parties', headers: { cookie } })).json()
+    .slots as Array<{ party: { id: string } | null }>;
+  const first = slots.find((s) => s.party);
+  if (!first) return { json: () => ({ party: null }) };
+  return app.inject({ method: 'GET', url: `/parties/${first.party!.id}`, headers: { cookie } });
+}
+
 describe('world and party creation', () => {
   it('serves the map publicly, without fight content', async () => {
     const res = await app.inject({ method: 'GET', url: '/world' });
@@ -119,25 +128,122 @@ describe('world and party creation', () => {
     expect(party.members[0].hp).toBe(party.members[0].maxHp);
   });
 
-  it('allows one active solo party per account and frees the slot when it is lost', async () => {
+  it('gives an account two save slots, in order, and refuses a third or a taken one', async () => {
     const cookie = await signUp();
     expect((await createPartyFor(cookie)).statusCode).toBe(201);
     const second = await createPartyFor(cookie, 'Another');
-    expect(second.statusCode).toBe(409);
-    expect(second.json().error).toBe('party_limit');
+    expect(second.statusCode).toBe(201);
+    const third = await createPartyFor(cookie, 'Too many');
+    expect(third.statusCode).toBe(409);
+    expect(third.json().error).toBe('slots_full');
 
-    await pool.query("UPDATE parties SET status = 'dead'");
-    expect((await createPartyFor(cookie, 'Fresh start')).statusCode).toBe(201);
+    const list = (await app.inject({ method: 'GET', url: '/parties', headers: { cookie } })).json();
+    expect(list.slots.map((x: { slot: number }) => x.slot)).toEqual([1, 2]);
+    expect(list.slots[0].party).toMatchObject({ name: 'The Wanderers', level: 1 });
+    expect(list.slots[0].party.members).toEqual(
+      members.map((m) => ({ name: m.name, race: m.race, cls: m.cls })),
+    );
+    expect(list.slots[1].party.name).toBe('Another');
   });
 
-  it('GET /parties/me returns the party, or null when there is none', async () => {
+  it('creates into a chosen slot, and a used slot is refused', async () => {
     const cookie = await signUp();
+    const make = (slot: number, name: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/parties',
+        headers: { cookie },
+        payload: { name, slot, members },
+      });
+    expect((await make(2, 'In slot two')).statusCode).toBe(201);
+    const again = await make(2, 'Same slot');
+    expect(again.statusCode).toBe(409);
+    expect(again.json().error).toBe('slot_taken');
+    expect((await make(3, 'No such slot')).statusCode).toBe(400);
+    const list = (await app.inject({ method: 'GET', url: '/parties', headers: { cookie } })).json();
+    expect(list.slots[0].party).toBeNull();
+    expect(list.slots[1].party.name).toBe('In slot two');
+  });
+
+  it('a party has four or five heroes', async () => {
+    const cookie = await signUp();
+    const make = (count: number, name: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/parties',
+        headers: { cookie },
+        payload: {
+          name,
+          members: Array.from({ length: count }, (_, i) => ({
+            name: 'Hero' + i,
+            race: 'human',
+            cls: 'warrior',
+          })),
+        },
+      });
+    expect((await make(3, 'Three')).statusCode).toBe(400);
+    expect((await make(6, 'Six')).statusCode).toBe(400);
+    const five = await make(5, 'Five');
+    expect(five.statusCode).toBe(201);
+    expect(five.json().party.members).toHaveLength(5);
+  });
+
+  it('deletes a save with everything that belongs to it, and only for its owner', async () => {
+    const cookie = await signUp();
+    const other = await signUp();
+    const { party } = (await createPartyFor(cookie)).json();
+    const keep = (await createPartyFor(cookie, 'Keep me')).json().party;
+    const user = (await pool.query('SELECT id FROM users LIMIT 1')).rows[0].id as string;
+    // Something in every table that points at the party.
+    const replay = await pool.query(
+      `INSERT INTO combat_replays (party_id, title, outcome, engine_version, log_format_version, blob)
+       VALUES ($1, 'Fight', 'victory', '1', 1, ''::bytea) RETURNING id`,
+      [party.id],
+    );
+    await pool.query(
+      `INSERT INTO party_events (party_id, at, kind, payload, replay_id)
+       VALUES ($1, now(), 'fight', '{}', $2)`,
+      [party.id, replay.rows[0].id],
+    );
+    await pool.query('INSERT INTO user_party_seen (user_id, party_id) VALUES ($1, $2)', [
+      user,
+      party.id,
+    ]);
+
+    // Another account cannot delete it, and nothing is lost.
+    const denied = await app.inject({
+      method: 'DELETE',
+      url: `/parties/${party.id}`,
+      headers: { cookie: other },
+    });
+    expect(denied.statusCode).toBe(404);
+    expect((await pool.query('SELECT 1 FROM parties WHERE id = $1', [party.id])).rowCount).toBe(1);
+
+    const del = await app.inject({
+      method: 'DELETE',
+      url: `/parties/${party.id}`,
+      headers: { cookie },
+    });
+    expect(del.statusCode).toBe(204);
+    for (const table of ['parties', 'combat_replays', 'party_events', 'user_party_seen']) {
+      const col = table === 'parties' ? 'id' : 'party_id';
+      const rows = await pool.query(`SELECT 1 FROM ${table} WHERE ${col} = $1`, [party.id]);
+      expect(rows.rowCount, table).toBe(0);
+    }
+    // The other save is untouched, the slot is free again, and deleting twice is a 404.
+    expect((await pool.query('SELECT 1 FROM parties WHERE id = $1', [keep.id])).rowCount).toBe(1);
+    const list = (await app.inject({ method: 'GET', url: '/parties', headers: { cookie } })).json();
+    expect(list.slots[0].party).toBeNull();
     expect(
-      (await app.inject({ method: 'GET', url: '/parties/me', headers: { cookie } })).json().party,
-    ).toBeNull();
-    await createPartyFor(cookie);
-    const me = await app.inject({ method: 'GET', url: '/parties/me', headers: { cookie } });
-    expect(me.json().party.name).toBe('The Wanderers');
+      (
+        await app.inject({
+          method: 'DELETE',
+          url: `/parties/${party.id}`,
+          headers: { cookie },
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect((await createPartyFor(cookie, 'Fresh start')).statusCode).toBe(201);
   });
 });
 
@@ -321,7 +427,7 @@ describe('destination', () => {
     expect((await put({ siteId: 'nowhere' })).statusCode).toBe(404);
     expect((await put({})).statusCode).toBe(400);
 
-    const me = await app.inject({ method: 'GET', url: '/parties/me', headers: { cookie } });
+    const me = await getMe(cookie);
     expect(me.json().party.destination).toMatchObject({ siteId: 'oakhaven' });
     const del = await app.inject({ method: 'DELETE', url, headers: { cookie } });
     expect(del.json().party.destination).toBeNull();
@@ -355,7 +461,7 @@ describe('destination', () => {
       });
     const [, res] = await Promise.all([processDueParties(worker(1)), post()]);
     expect([200, 409]).toContain(res.statusCode);
-    const me = await app.inject({ method: 'GET', url: '/parties/me', headers: { cookie } });
+    const me = await getMe(cookie);
     const hasOrder = me.json().party.destination !== null || me.json().party.dungeon !== null;
     expect(hasOrder || me.json().party.cleared.includes('goblin_warren')).toBe(true);
   });

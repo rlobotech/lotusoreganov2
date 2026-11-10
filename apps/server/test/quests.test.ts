@@ -69,6 +69,15 @@ beforeEach(async () => {
   await pool.query('TRUNCATE users, invite_codes, auth_events RESTART IDENTITY CASCADE');
 });
 
+/** The account's first saved party (what the old GET /parties/me answered). */
+async function getMe(cookie: string) {
+  const slots = (await app.inject({ method: 'GET', url: '/parties', headers: { cookie } })).json()
+    .slots as Array<{ party: { id: string } | null }>;
+  const first = slots.find((s) => s.party);
+  if (!first) return { json: () => ({ party: null }) };
+  return app.inject({ method: 'GET', url: `/parties/${first.party!.id}`, headers: { cookie } });
+}
+
 describe('quest log', () => {
   it('lists every quest with its status, objectives and reward', async () => {
     const cookie = await signUp();
@@ -193,7 +202,7 @@ describe('playing', () => {
     const feed = (await call(cookie, 'GET', `/parties/${id}/feed?after=0&limit=500`)).json();
     expect(feed.events.some((e: { kind: string }) => e.kind === 'quest_done')).toBe(true);
     expect(feed.events.some((e: { kind: string }) => e.kind === 'quest_completed')).toBe(false);
-    let me = (await call(cookie, 'GET', '/parties/me')).json().party;
+    let me = (await getMe(cookie)).json().party;
     expect(me.quests.active[0]).toMatchObject({ id: 'pest_control' });
     const { quests } = (await call(cookie, 'GET', `/parties/${id}/quests`)).json();
     expect(quests.find((q: { id: string }) => q.id === 'pest_control')).toMatchObject({

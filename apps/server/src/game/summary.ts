@@ -145,7 +145,6 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
   return {
     id: state.id,
     name: state.name,
-    mode: state.mode,
     status: state.status,
     level: state.level,
     xp: state.xp,

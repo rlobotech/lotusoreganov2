@@ -92,11 +92,20 @@ beforeEach(async () => {
   await pool.query('TRUNCATE users, invite_codes, auth_events RESTART IDENTITY CASCADE');
 });
 
+/** The account's first saved party (what the old GET /parties/me answered). */
+async function getMe(cookie: string) {
+  const slots = (await app.inject({ method: 'GET', url: '/parties', headers: { cookie } })).json()
+    .slots as Array<{ party: { id: string } | null }>;
+  const first = slots.find((s) => s.party);
+  if (!first) return { json: () => ({ party: null }) };
+  return app.inject({ method: 'GET', url: `/parties/${first.party!.id}`, headers: { cookie } });
+}
+
 describe('summary', () => {
   it('shows attributes, equipment, skills, ai and points for every member', async () => {
     const cookie = await signUp();
     await newParty(cookie);
-    const { party } = (await call(cookie, 'GET', '/parties/me')).json();
+    const { party } = (await getMe(cookie)).json();
     const m = party.members[0];
     expect(m.attributes.total.str).toBeGreaterThan(0);
     expect(m.attributes.base).toBeDefined();
@@ -169,7 +178,7 @@ describe('gear and bag', () => {
     const move = (itemId: string, to: unknown) =>
       call(cookie, 'POST', `${base}/move`, { itemId, to });
 
-    const first = (await call(cookie, 'GET', '/parties/me')).json().party;
+    const first = (await getMe(cookie)).json().party;
     expect(first.bagSize).toBe(40);
     expect(first.personalBagSize).toBe(5);
     expect(first.members[0].bag).toEqual([]);
@@ -225,7 +234,7 @@ describe('class skills and skill books', () => {
   it('shows class skills and locked skills, and a book teaches a skill through the API', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
-    const { party } = (await call(cookie, 'GET', '/parties/me')).json();
+    const { party } = (await getMe(cookie)).json();
     const warrior = party.members[0];
     // Three sword skills at level 1 (two masteries and Slash).
     // The Warrior starts with five skills of its own tree at level 1.
@@ -333,7 +342,7 @@ describe('caravan', () => {
       } as never);
     });
     const base = `/parties/${id}`;
-    const before = (await call(cookie, 'GET', '/parties/me')).json().party;
+    const before = (await getMe(cookie)).json().party;
     expect(before.caravanEffects.bagSlots).toBe(0);
     expect(before.pet.equipped).toBe(false);
 
@@ -428,7 +437,7 @@ describe('destination and quests', () => {
     const id = await newParty(cookie);
     await call(cookie, 'PUT', `/parties/${id}/destination`, { siteId: 'goblin_warren' });
     await call(cookie, 'PUT', `/parties/${id}/destination`, { siteId: 'oakhaven' });
-    const mine = async () => (await call(cookie, 'GET', '/parties/me')).json().party;
+    const mine = async () => (await getMe(cookie)).json().party;
     expect((await mine()).destination).toMatchObject({ siteId: 'oakhaven' });
     await call(cookie, 'POST', `/parties/${id}/quests/pest_control/accept`);
     expect((await mine()).quests.active[0]).toMatchObject({ id: 'pest_control', enabled: true });
@@ -514,7 +523,7 @@ describe('city', () => {
     expect(info.city.id).toBe('oakhaven');
     expect(info.stock.length).toBeGreaterThan(5);
     expect(info.teleports.map((t: { siteId: string }) => t.siteId)).toEqual(['stonebridge']);
-    expect((await call(cookie, 'GET', `/parties/me`)).json().party.city.name).toBe('Oakhaven');
+    expect((await getMe(cookie)).json().party.city.name).toBe('Oakhaven');
 
     const sold = await call(cookie, 'POST', `${base}/city/sell`, { itemIds: ['sw1'] });
     expect(sold.json().party.gold).toBe(540);
@@ -586,8 +595,7 @@ describe('older saved parties', () => {
         delete m.skills;
       }
     });
-    const me = await call(cookie, 'GET', '/parties/me');
-    expect(me.statusCode).toBe(200);
+    const me = await getMe(cookie);
     expect(me.json().party.members[0].ai.length).toBeGreaterThan(0);
     const d = memberDerived({ race: 'dwarf', cls: 'warrior' }, 1);
     expect(me.json().party.members[0].maxHp).toBe(d.maxHp);

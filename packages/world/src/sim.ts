@@ -55,7 +55,7 @@ import {
   normalizeMember,
 } from './progression.ts';
 import { handInQuests } from './delivery.ts';
-import { partyGold, splitGold } from './gold.ts';
+import { splitGold } from './gold.ts';
 import { loopIndexOf, nearestAreaHex } from './hunting.ts';
 import { DEFAULT_BAG_SIZE } from './types.ts';
 import type {
@@ -121,7 +121,6 @@ export function normalizeParty(p: PartyState, world: WorldDef): PartyState {
 export interface CreatePartyOptions {
   id: string;
   name: string;
-  mode?: 'standard' | 'hardcore';
   members: MemberTemplate[];
   seed: number;
   now: number;
@@ -131,15 +130,14 @@ export interface CreatePartyOptions {
 }
 
 export function createParty(o: CreatePartyOptions): PartyState {
-  if (o.members.length < 2 || o.members.length > 6) {
-    throw new Error('A party has 2 to 6 members');
+  if (o.members.length < 2 || o.members.length > 5) {
+    throw new Error('A party has 2 to 5 members');
   }
   const city = o.world.sites[o.world.startCity];
   if (!city) throw new Error('World has no start city');
   return {
     id: o.id,
     name: o.name,
-    mode: o.mode ?? 'standard',
     status: 'active',
     seed: o.seed >>> 0,
     counter: 0,
@@ -476,13 +474,6 @@ function advanceDungeon(ctx: Ctx) {
 
 function handleDefeat(ctx: Ctx) {
   const p = ctx.party;
-  if (p.mode === 'hardcore') {
-    p.status = 'dead';
-    p.nextAt = null;
-    p.activity = { kind: 'dead' };
-    emit(ctx, 'party_lost', { name: p.name, level: p.level, gold: partyGold(p) });
-    return;
-  }
   // Every character loses a share of the gold it carries.
   let goldLost = 0;
   for (const m of p.members) {

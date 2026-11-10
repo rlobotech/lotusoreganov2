@@ -95,7 +95,6 @@
       <div class="card">
         <div class="title">
           <h2>{party.name}</h2>
-          {#if party.mode === 'hardcore'}<span class="badge">Hardcore</span>{/if}
         </div>
         <div class="muted">
           Level {party.level} · {party.gold} gold in all · {party.stats.wins} wins

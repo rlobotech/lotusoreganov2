@@ -19,7 +19,6 @@
   ];
 
   let name = $state('The Wanderers');
-  let mode = $state<'standard' | 'hardcore'>('standard');
   let members = $state([
     { name: 'Brann', race: 'dwarf', cls: 'warrior' },
     { name: 'Lyra', race: 'elf', cls: 'mage' },
@@ -36,7 +35,7 @@
     busy = true;
     error = '';
     try {
-      const { party } = await api.createParty({ name, mode, members });
+      const { party } = await api.createParty({ name, members });
       session.party = party;
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Could not reach the server.';
@@ -49,24 +48,13 @@
 <form class="create" onsubmit={submit}>
   <h2>Form your party</h2>
   <p class="muted">
-    Your party hunts, explores and fights on its own, even while you are away. Choose 2 to 6
+    Your party hunts, explores and fights on its own, even while you are away. Choose 4 or 5
     adventurers.
   </p>
   <label>
     Party name
     <input type="text" bind:value={name} minlength="2" maxlength="30" required />
   </label>
-
-  <div class="modes">
-    <label class="mode" class:on={mode === 'standard'}>
-      <input type="radio" bind:group={mode} value="standard" /> Standard
-      <span class="muted">Defeat costs gold and time.</span>
-    </label>
-    <label class="mode" class:on={mode === 'hardcore'}>
-      <input type="radio" bind:group={mode} value="hardcore" /> Hardcore
-      <span class="muted">If everyone falls, the party is lost for good.</span>
-    </label>
-  </div>
 
   {#each members as m, i}
     <div class="member">
@@ -131,25 +119,6 @@
   label input[type='text'] {
     color: var(--text);
     font-size: 16px;
-  }
-  .modes {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .mode {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    color: var(--text);
-    cursor: pointer;
-  }
-  .mode.on {
-    border-color: var(--gold);
   }
   .member {
     display: grid;

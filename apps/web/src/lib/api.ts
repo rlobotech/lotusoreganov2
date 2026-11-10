@@ -6,6 +6,7 @@ import type {
   FeedPage,
   LoginInput,
   PathInfo,
+  SlotInfo,
   PetShopInfo,
   PartySummary,
   PublicUser,
@@ -58,7 +59,6 @@ export interface ReplayDetail {
 
 export interface CreatePartyBody {
   name: string;
-  mode: 'standard' | 'hardcore';
   members: Array<{ name: string; race: string; cls: string }>;
 }
 
@@ -69,7 +69,14 @@ export const api = {
   logout: () => request<{ ok: true }>('POST', '/auth/logout'),
 
   world: () => request<WorldInfo>('GET', '/world'),
-  myParty: () => request<{ party: PartySummary | null }>('GET', '/parties/me'),
+  slots: () => request<{ slots: SlotInfo[] }>('GET', '/parties'),
+  party: (id: string) => request<{ party: PartySummary }>('GET', `/parties/${id}`),
+  deleteParty: (id: string) => request<undefined>('DELETE', `/parties/${id}`),
+  /** The first save in the slots (the slots screen replaces this). */
+  myParty: async (): Promise<{ party: PartySummary | null }> => {
+    const first = (await request<{ slots: SlotInfo[] }>('GET', '/parties')).slots.find((s) => s.party);
+    return first?.party ? request('GET', `/parties/${first.party.id}`) : { party: null };
+  },
   createParty: (b: CreatePartyBody) => request<{ party: PartySummary }>('POST', '/parties', b),
 
   feed: (partyId: string, after?: number, limit = 500) =>

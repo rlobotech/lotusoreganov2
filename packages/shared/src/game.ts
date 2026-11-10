@@ -18,6 +18,11 @@ export const CLASS_IDS = [
 export const raceSchema = z.enum(RACES);
 export const classSchema = z.enum(CLASS_IDS);
 
+/** A party has 4 or 5 heroes (the game is balanced for those sizes) and an account has 2 save slots. */
+export const MIN_PARTY = 4;
+export const MAX_PARTY = 5;
+export const MAX_SLOTS = 2;
+
 export const memberInputSchema = z.object({
   name: z.string().trim().min(1).max(20),
   race: raceSchema,
@@ -26,8 +31,9 @@ export const memberInputSchema = z.object({
 
 export const createPartySchema = z.object({
   name: z.string().trim().min(2).max(30),
-  mode: z.enum(['standard', 'hardcore']).default('standard'),
-  members: z.array(memberInputSchema).min(2).max(6),
+  /** The save slot (1 or 2). Left out: the first free one. */
+  slot: z.number().int().min(1).max(MAX_SLOTS).optional(),
+  members: z.array(memberInputSchema).min(MIN_PARTY).max(MAX_PARTY),
 });
 export type CreatePartyInput = z.infer<typeof createPartySchema>;
 

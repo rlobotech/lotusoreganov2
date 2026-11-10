@@ -43,3 +43,11 @@ Main menu: **Play Solo**, **Play in Group** (coming soon), **Shop** (coming soon
 - The Options entry in the main menu opens the same panel as the top bar button; the top bar button stays.
 - Hero names must be filled and different from each other are not required (only 1 to 20 characters, as now).
 - The slot card shows the party name, level, and each hero's portrait, name, race and class.
+
+## Phase 1 notes (done)
+
+- Migration `0004_save_slots.sql`: deletes every party (replays, events and "seen" marks go with them), drops the one-active-party index and the `mode` column, adds `slot` (1 or 2) with a unique index on `(owner_user_id, slot)`. Applied to the dev database too (the old test party is gone).
+- API: `GET /parties` (the two slots, each empty or with id, name, level, members), `POST /parties` (4 or 5 heroes; `slot` optional, the first free one by default; 409 `slot_taken` or `slots_full`), `DELETE /parties/:id` (204, owner only, 404 otherwise). `GET /parties/me` is gone.
+- Hardcore is gone from the world (`mode`, the defeat branch, `--hardcore` of the simulate tool), the shared types and the home screen. The feed formatter still understands `party_lost`. The world's `createParty` accepts 2 to 5 heroes; the 4 to 5 rule is in the API (`MIN_PARTY`, `MAX_PARTY`, `MAX_SLOTS` in `@game/shared`).
+- Web bridge until phase 2: `api.myParty()` opens the first saved party through the new routes, so the current one-party screens keep working; `CreateParty` no longer has the mode choice. `api.slots`, `api.party` and `api.deleteParty` are ready for the slots screen.
+- Server tests: slots in order and a third refused, a chosen slot and a taken one, 4 or 5 heroes, delete removes the rows from every table and only for the owner. The old `GET /parties/me` calls in the tests go through a `getMe` helper.

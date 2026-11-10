@@ -377,7 +377,6 @@ export type Activity =
 export interface PartyState {
   id: string;
   name: string;
-  mode: 'standard' | 'hardcore';
   status: 'active' | 'dead';
   seed: number;
   counter: number;
