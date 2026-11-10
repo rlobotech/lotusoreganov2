@@ -157,6 +157,12 @@ function spawnUnits(input: CombatInput): UnitState[] {
  * Runs one complete fight and returns the event log. Pure and deterministic:
  * the same input (including seed) always produces the same result.
  */
+/** The `skills` field of a unit's start snapshot: its skills with their cooldowns (nothing when it has none). */
+function snapshotSkills(ids: string[], defs: Record<string, SkillDef>) {
+  const list = ids.flatMap((id) => (defs[id] ? [{ id, cooldown: defs[id]!.cooldown }] : []));
+  return list.length > 0 ? { skills: list } : {};
+}
+
 export function runCombat(input: CombatInput): CombatResult {
   const rng: Rng = createRng(input.seed);
   const grid = makeGrid(input.arena);
@@ -188,6 +194,7 @@ export function runCombat(input: CombatInput): CombatResult {
       maxHp: u.base.maxHp,
       mana: u.mana,
       maxMana: u.base.maxMana,
+      ...snapshotSkills(u.def.skills, skills),
     })),
   });
 

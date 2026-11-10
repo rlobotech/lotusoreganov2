@@ -7,10 +7,18 @@ import * as samples from '../src/samples.ts';
 import { ENGINE_VERSION, type CombatEvent, type CombatInput, type UnitDef } from '../src/types.ts';
 import { openArena, squaresOverTime, stateOf, unitDef } from './helpers.ts';
 
-/** A hash of a log, without the engine version (which is allowed to change). */
+/** A hash of a log, without the engine version and the units' skill lists (both are allowed to change: they do not change how the fight plays). */
 const hashOf = (events: CombatEvent[]): string =>
   createHash('sha1')
-    .update(JSON.stringify(events.map((e) => (e.t === 'start' ? { ...e, engineVersion: '' } : e))))
+    .update(
+      JSON.stringify(
+        events.map((e) =>
+          e.t === 'start'
+            ? { ...e, engineVersion: '', units: e.units.map(({ skills: _skills, ...u }) => u) }
+            : e,
+        ),
+      ),
+    )
     .digest('hex')
     .slice(0, 12);
 
@@ -201,5 +209,22 @@ describe('a huge enemy takes part in the fight', () => {
     }
     expect(attacked).toBeGreaterThanOrEqual(seeds - 3);
     expect(wasHit).toBeGreaterThanOrEqual(seeds - 3);
+  });
+});
+
+describe('skills in the start event', () => {
+  it('lists each unit’s skills with their cooldowns, and leaves the field out when it has none', () => {
+    const input = samples.input(1);
+    const [start] = runCombat(input).events;
+    if (start!.t !== 'start') throw new Error('no start');
+    for (const snap of start.units) {
+      const def = input.units.find((u) => u.id === snap.id)!;
+      const expected = def.skills
+        .filter((id) => input.skills[id])
+        .map((id) => ({ id, cooldown: input.skills[id]!.cooldown }));
+      if (expected.length > 0) expect(snap.skills).toEqual(expected);
+      else expect('skills' in snap).toBe(false);
+    }
+    expect(start.units.some((u) => (u.skills?.length ?? 0) > 0)).toBe(true);
   });
 });

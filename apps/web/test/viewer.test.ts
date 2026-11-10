@@ -467,3 +467,90 @@ describe('turning before an attack', () => {
     expect(pb.progress).toBeCloseTo(0.5);
   });
 });
+
+describe('skill cooldowns in a replay', () => {
+  const start: Extract<CombatEvent, { t: 'start' }> = {
+    t: 'start',
+    formatVersion: 3,
+    engineVersion: '1.0.0',
+    seed: 1,
+    arena: { id: 'a', width: 5, height: 5, blocked: [] },
+    units: [
+      {
+        id: 'h',
+        name: 'H',
+        team: 'party',
+        level: 5,
+        sprite: null,
+        x: 0,
+        y: 0,
+        hp: 10,
+        maxHp: 10,
+        mana: 5,
+        maxMana: 5,
+        skills: [
+          { id: 'strike', cooldown: 0 },
+          { id: 'bash', cooldown: 3 },
+        ],
+      },
+      {
+        id: 'e',
+        name: 'E',
+        team: 'enemy',
+        level: 5,
+        sprite: null,
+        x: 4,
+        y: 0,
+        hp: 10,
+        maxHp: 10,
+        mana: 0,
+        maxMana: 0,
+      },
+    ],
+  };
+  const cast = (skill: string, reaction = false): CombatEvent => ({
+    t: 'skill',
+    unit: 'h',
+    skill,
+    target: 'e',
+    x: 4,
+    y: 0,
+    vfx: null,
+    ...(reaction ? { reaction: true } : {}),
+  });
+  const cdAfter = (events: CombatEvent[]) =>
+    buildTimeline([start, ...events]).states.at(-1)!.units['h']!.cooldowns;
+
+  it('keeps the skill list from the log and starts with nothing on cooldown', () => {
+    const { states } = buildTimeline([start, { t: 'round', n: 1, order: ['h', 'e'] }]);
+    expect(states[0]!.units['h']!.skills).toEqual([
+      { id: 'strike', cooldown: 0 },
+      { id: 'bash', cooldown: 3 },
+    ]);
+    expect(states[0]!.units['h']!.cooldowns).toEqual({});
+    expect(states[0]!.units['e']!.skills).toBeUndefined();
+  });
+
+  it('puts a used skill on cooldown and counts it down once per round', () => {
+    const round = (n: number): CombatEvent => ({ t: 'round', n, order: ['h', 'e'] });
+    expect(cdAfter([round(1), cast('bash')])).toEqual({ bash: 3 });
+    expect(cdAfter([round(1), cast('bash'), round(2)])).toEqual({ bash: 2 });
+    expect(cdAfter([round(1), cast('bash'), round(2), round(3)])).toEqual({ bash: 1 });
+    expect(cdAfter([round(1), cast('bash'), round(2), round(3), round(4)])).toEqual({});
+  });
+
+  it('ignores skills without a cooldown and opportunity attacks', () => {
+    const round1: CombatEvent = { t: 'round', n: 1, order: ['h', 'e'] };
+    expect(cdAfter([round1, cast('strike')])).toEqual({});
+    expect(cdAfter([round1, cast('bash', true)])).toEqual({});
+  });
+
+  it('works when the log has no skill list (older fights)', () => {
+    const { states } = buildTimeline([
+      { ...start, units: start.units.map(({ skills: _s, ...u }) => u) },
+      { t: 'round', n: 1, order: ['h', 'e'] },
+      cast('bash'),
+    ]);
+    expect(states.at(-1)!.units['h']!.cooldowns).toEqual({});
+  });
+});

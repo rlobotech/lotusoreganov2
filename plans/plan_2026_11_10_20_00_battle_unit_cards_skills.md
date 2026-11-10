@@ -1,6 +1,6 @@
 # Battle unit cards: percent bars, click a hero, skills with cooldowns
 
-Status: planned (decisions made, waiting for the go-ahead)
+Status: in progress (phase 1 done)
 
 ## Goal
 
@@ -39,7 +39,7 @@ Files: `apps/web/src/lib/ReplayView.svelte`, `apps/web/src/viewer/state.ts`, `pa
 
 ## Phases
 
-1. **Log and cooldown logic:** `skills` in the snapshot, `cooldowns.ts`, tests (engine, web).
+1. **Log and cooldown logic (done; the cooldown counting lives in the view state reducer, `viewer/state.ts`, instead of a separate `cooldowns.ts`):** `skills` in the snapshot, `cooldowns.ts`, tests (engine, web).
 2. **Bars:** percent, equal sizes, taller enemy health, tests where logic exists, check in the browser.
 3. **Selection and cards:** two selections, `UnitCard`, bottom left / right, statuses, numbers; check clicks from lists and map.
 4. **Skill row and tooltip:** icons, cooldown overlay, hover and tap tooltip; check with a replay that uses cooldown skills.

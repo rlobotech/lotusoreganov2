@@ -7,7 +7,7 @@ import { STARTER_WORLD as W } from '../src/starter-world.ts';
  * Six hours of play for eight parties of mixed classes (summoners, a rogue with Dash, casters...),
  * hashed: the events and every fight log. The hashes were taken before units could be bigger than a
  * tile, so a change that alters how single-tile fights play out shows up here. (The engine version
- * inside the logs is left out: it is allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). If a change of the rules is meant to alter
+ * and the units’ skill lists inside the logs are left out: they are allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). If a change of the rules is meant to alter
  * the fights, run the test, check the new values by eye and replace them.
  */
 const GOLDEN = [
@@ -56,7 +56,11 @@ describe('long runs of single-tile fights', () => {
       p.nextAt = 0;
       const r = advance(p, 6 * 3600_000, W, cfg);
       const logs = r.replays.map((x) =>
-        x.events.map((e) => (e.t === 'start' ? { ...e, engineVersion: '' } : e)),
+        x.events.map((e) =>
+          e.t === 'start'
+            ? { ...e, engineVersion: '', units: e.units.map(({ skills: _skills, ...u }) => u) }
+            : e,
+        ),
       );
       const text = JSON.stringify([r.events, logs]);
       now.push(`${createHash('sha1').update(text).digest('hex').slice(0, 12)}:${r.replays.length}`);

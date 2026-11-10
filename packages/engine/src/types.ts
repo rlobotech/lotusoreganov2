@@ -126,7 +126,12 @@ export type ItemEffect =
     }
   | { kind: 'steal'; resource: 'hp' | 'mana'; pct: number }
   | { kind: 'thorns'; pct: number }
-  | { kind: 'opening'; status: 'might' | 'haste' | 'evasive' | 'regen'; rounds: number; amount: number };
+  | {
+      kind: 'opening';
+      status: 'might' | 'haste' | 'evasive' | 'regen';
+      rounds: number;
+      amount: number;
+    };
 
 /** What a weapon is. Skills can ask for one of several kinds. */
 export type WeaponKind = 'sword' | 'dagger' | 'axe' | 'mace' | 'hammer' | 'staff' | 'bow';
@@ -381,6 +386,8 @@ export interface UnitSnapshot {
   maxHp: number;
   mana: number;
   maxMana: number;
+  /** The skills the unit can use, with their cooldowns in rounds (so a viewer can show what is ready). Left out when it has none. */
+  skills?: Array<{ id: string; cooldown: number }>;
 }
 
 export type CombatEvent =

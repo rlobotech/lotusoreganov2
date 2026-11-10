@@ -17,6 +17,10 @@ export interface UnitView {
   maxMana: number;
   alive: boolean;
   statuses: string[];
+  /** The skills it can use and their cooldowns in rounds (from the log; missing in older logs). */
+  skills?: Array<{ id: string; cooldown: number }>;
+  /** Rounds left before each skill on cooldown can be used again. */
+  cooldowns: Record<string, number>;
   /** A unit called up in the fight is built before it appears and stays hidden until its summon event. */
   hidden?: boolean;
   /** Called up in the fight (not one of the starting units): it leaves the battle for good when it dies. */
@@ -108,6 +112,8 @@ export function initialState(
       maxMana: u.maxMana,
       alive: true,
       statuses: [],
+      ...(u.skills ? { skills: u.skills } : {}),
+      cooldowns: {},
       // Parties start on the left of the screen facing right; enemies face left.
       faceLeft: u.team === 'enemy',
     };
@@ -132,6 +138,7 @@ export function initialState(
       maxMana: e.maxMana,
       alive: true,
       statuses: [],
+      cooldowns: {},
       hidden: true,
       summoned: true,
       faceLeft: e.team === 'enemy',
@@ -160,6 +167,15 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
 
   switch (e.t) {
     case 'round':
+      // Cooldowns run down once a round, between rounds.
+      if (e.n > 1) {
+        for (const u of Object.values(next.units)) {
+          for (const id of Object.keys(u.cooldowns)) {
+            if (u.cooldowns[id]! <= 1) delete u.cooldowns[id];
+            else u.cooldowns[id]! -= 1;
+          }
+        }
+      }
       next.round = e.n;
       next.turnOrder = [...e.order];
       // Nobody has acted yet in the new round (keeps the turn wheel from jumping to last round's unit).
@@ -187,6 +203,11 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       const dx = screenDx(u, e);
       if (dx !== 0) u.faceLeft = dx < 0;
       if (e.mana !== undefined) u.mana = e.mana;
+      // A skill used with the turn (not an opportunity attack) goes on cooldown.
+      if (!e.reaction) {
+        const cd = u.skills?.find((k) => k.id === e.skill)?.cooldown ?? 0;
+        if (cd > 0) u.cooldowns[e.skill] = cd;
+      }
       break;
     }
     case 'damage':
