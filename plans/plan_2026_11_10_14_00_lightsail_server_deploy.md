@@ -1,6 +1,6 @@
 # Lightsail server and one-command deploy
 
-Status: in progress (phases 1-5 done)
+Status: done (server live at https://lotusoregano.duckdns.org)
 
 ## Goal
 
@@ -37,7 +37,7 @@ Run the game on the user's AWS Lightsail instance so friends can play at an HTTP
 3. **Web proxy and name (done, lotusoregano.duckdns.org):** user creates the DuckDNS name; Caddy for HTTPS.
 4. **App service (done):** `.env` on the server, `systemd` unit, first upload by hand, check the game over HTTPS (health, register with an invite code, play).
 5. **Deploy script (done: `scripts/deploy.sh`, `--rollback`, `--skip-checks`):** `scripts/deploy.sh`, `deploy.config.example`, releases and rollback, a test deploy.
-6. **Backups, docs and a live pass:** nightly dump, README "Deploying to Lightsail" (commands, how to redeploy, logs, restore, change speed), full live pass from the public address.
+6. **Backups, docs and a live pass (done; the registration and play-through is left to the user, since I do not create accounts on the live site):** nightly dump, README "Deploying to Lightsail" (commands, how to redeploy, logs, restore, change speed), full live pass from the public address.
 
 ## Open points settled while building
 

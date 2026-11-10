@@ -278,6 +278,40 @@ Build for production:
 pnpm --filter @game/web build
 ```
 
+## Deploying to Lightsail
+
+The game runs on an AWS Lightsail Ubuntu 24.04 server (512 MB, static IP) at `https://lotusoregano.duckdns.org`. Caddy handles HTTPS and forwards to the API on port 3000, which also serves the built web app. Postgres 16 runs on the same machine (localhost only), and a 2 GB swap file helps with the small memory.
+
+**Deploy a new version** (from Git Bash in the project folder; first time, copy `deploy.config.example` to `deploy.config`):
+```bash
+scripts/deploy.sh                 # type check, build, upload, install, switch, restart, health check
+scripts/deploy.sh --skip-checks   # same without the type check
+scripts/deploy.sh --rollback      # go back to the previous release
+```
+The script keeps the last 5 releases in `/opt/lotus/releases`; `/opt/lotus/current` points to the live one. If the new release does not answer `/health`, it switches back by itself.
+
+**On the server** (`ssh -i ~/.ssh/rafael-lobo-key.pem ubuntu@54.232.41.126`):
+```bash
+sudo journalctl -u lotus -f                 # live game logs
+sudo systemctl restart lotus                # restart the game
+sudo systemctl status lotus caddy postgresql
+sudo -u lotus nano /opt/lotus/.env          # settings (then restart lotus)
+sudo -u lotus bash -c 'cd /opt/lotus/current/apps/server && node --env-file=/opt/lotus/.env src/scripts/create-invite.ts 5 30'   # invite code: 5 uses, 30 days
+```
+
+**Settings** live only in `/opt/lotus/.env` (never in git, never uploaded by the deploy). It currently has `NODE_ENV=development` because the server refuses `TIME_SCALE` other than 1 in production mode, plus `COOKIE_SECURE=true`, `ALLOWED_ORIGIN=https://lotusoregano.duckdns.org` and `WEB_DIST`. To go to real speed, set `NODE_ENV=production`, delete the `TIME_SCALE` line and restart. `TIME_SCALE=10` means 10 times faster than real time.
+
+**Backups:** a nightly dump (03:17 server time) goes to `/var/backups/lotus/`, kept 7 days. Run one by hand with `sudo -u postgres /usr/local/bin/lotus-backup`. To restore:
+```bash
+sudo systemctl stop lotus
+sudo -u postgres dropdb game && sudo -u postgres createdb -O game game
+sudo gunzip -c /var/backups/lotus/game-YYYYMMDD-HHMMSS.sql.gz | sudo -u postgres psql game
+sudo systemctl start lotus
+```
+Also take Lightsail snapshots (instance page, Snapshots) before big changes. To move to a bigger plan, snapshot, then create a new instance from the snapshot and move the static IP.
+
+**Security:** SSH accepts the key only (no passwords, no root), the firewall allows only 22, 80 and 443, and security updates install by themselves. Keep the `.pem` out of the project (it is git-ignored) and back it up somewhere safe.
+
 ## Project layout
 ```
 apps/server/      Fastify API, migrations (src/db/migrations), tests
