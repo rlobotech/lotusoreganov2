@@ -5,6 +5,7 @@
   import { Playback } from '../viewer/playback.ts';
   import { buildWheel, wheelOpacity } from '../viewer/wheel.ts';
   import { Scene } from '../viewer/scene.ts';
+  import { enemyColumns, enemyColumnSize, enemyList } from '../viewer/enemyList.ts';
 
   let {
     events,
@@ -22,6 +23,8 @@
   let zoom = $state(1);
   let finishedFired = false;
   let wheelWidth = $state(0);
+  let stageHeight = $state(0);
+  let enemiesOpen = $state(false);
   let full = $state(false);
   /** True when the browser has no Fullscreen API for this element (iPhone Safari): a full-window overlay instead. */
   let pseudo = $state(false);
@@ -116,6 +119,7 @@
       party: p.state.order
         .map((id) => p.state.units[id]!)
         .filter((u) => u.team === 'party' && !u.hidden && !(u.summoned && !u.alive)),
+      enemies: enemyList(p.state),
       selected: selectedId ? (p.state.units[selectedId] ?? null) : null,
     };
   });
@@ -127,7 +131,7 @@
 <svelte:document onfullscreenchange={syncFullscreen} onkeydown={onKey} />
 
 <div class="replay" class:full class:pseudo bind:this={root}>
-  <div class="stage" bind:this={host}>
+  <div class="stage" bind:this={host} bind:clientHeight={stageHeight}>
     {#if view}
       <div class="turns" aria-label="Turn order" bind:clientWidth={wheelWidth}>
         {#each view.wheel as item (item.key)}
@@ -171,6 +175,38 @@
             </div>
           </div>
         {/each}
+      </div>
+      {@const list = enemyColumns(view.enemies, enemyColumnSize(stageHeight), enemiesOpen)}
+      <div class="enemies" aria-label="Enemies">
+        <div class="ecols">
+          {#each list.columns as col, ci (ci)}
+            <div class="ecol">
+              {#each col as u (u.id)}
+                <button
+                  class="member enemy"
+                  class:dead={!u.alive}
+                  class:active={u.id === view.active}
+                  class:selected={u.id === selectedId}
+                  onclick={() => scene?.select(u.id)}
+                  title="{u.name} (level {u.level})"
+                >
+                  <Portrait name={u.name} sprite={u.sprite} team="enemy" size={28} />
+                  <span class="bars">
+                    <span class="mname">{u.name}</span>
+                    <span class="bar hp foe">
+                      <span style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"></span>
+                    </span>
+                  </span>
+                </button>
+              {/each}
+            </div>
+          {/each}
+        </div>
+        {#if list.canToggle}
+          <button class="more" onclick={() => (enemiesOpen = !enemiesOpen)}>
+            {enemiesOpen ? 'Less' : `+${list.hidden} more`}
+          </button>
+        {/if}
       </div>
       <button
         class="fs"
@@ -374,6 +410,48 @@
     background: rgba(13, 11, 16, 0.8);
     border: 1px solid var(--line);
     border-radius: 6px;
+  }
+  .enemies {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    max-width: calc(100% - 120px);
+  }
+  .ecols {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 6px;
+  }
+  .ecol {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 96px;
+  }
+  .member.enemy {
+    width: 100%;
+    min-height: 0;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+  }
+  .member.selected {
+    border-color: #fff;
+  }
+  .bar.foe > span {
+    display: block;
+    height: 100%;
+    background: var(--red);
+  }
+  .more {
+    min-height: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+    background: rgba(13, 11, 16, 0.8);
   }
   .member.active {
     border-color: var(--gold);
