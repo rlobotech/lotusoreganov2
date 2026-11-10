@@ -1,6 +1,6 @@
 # Main menu, two save slots, new game and delete
 
-Status: planned (decisions made, waiting for the go-ahead)
+Status: phase 1 and 2 done (menu, slots screen, New Game with a 5th hero); delete and docs left
 
 ## What the user asked
 
@@ -51,3 +51,10 @@ Main menu: **Play Solo**, **Play in Group** (coming soon), **Shop** (coming soon
 - Hardcore is gone from the world (`mode`, the defeat branch, `--hardcore` of the simulate tool), the shared types and the home screen. The feed formatter still understands `party_lost`. The world's `createParty` accepts 2 to 5 heroes; the 4 to 5 rule is in the API (`MIN_PARTY`, `MAX_PARTY`, `MAX_SLOTS` in `@game/shared`).
 - Web bridge until phase 2: `api.myParty()` opens the first saved party through the new routes, so the current one-party screens keep working; `CreateParty` no longer has the mode choice. `api.slots`, `api.party` and `api.deleteParty` are ready for the slots screen.
 - Server tests: slots in order and a third refused, a chosen slot and a taken one, 4 or 5 heroes, delete removes the rows from every table and only for the owner. The old `GET /parties/me` calls in the tests go through a `getMe` helper.
+
+## Phase 2 notes (done)
+
+- Main menu: Play Solo, Play in Group (soon), Shop (soon), Options (same panel as the top bar), Log Out. Play Solo opens `SoloSlots.svelte`: two cards in slot order, back button; a filled card shows party name, level and every hero (portrait, name, race and class) and opens the save (news from the road first); an empty card has New Game.
+- `session.party` is set by `openParty(id)`; `refreshParty` re-reads the open save; the `myParty` bridge is gone. Exit to Main Menu clears the open save.
+- New Game (phase 3 content done early): `CreateParty` takes the chosen slot, party name, 4 default heroes, a removable 5th hero, Back. Live-checked: created a 5-hero save in slot 2, it shows on the slots screen.
+- Left: trash icon and delete confirmation (phase 4), README and a full live pass (phase 5).

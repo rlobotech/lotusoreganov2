@@ -3,6 +3,9 @@
   import CharacterFigure from './inventory/CharacterFigure.svelte';
   import { session } from './session.svelte.ts';
 
+  let { slot, onback, oncreated }: { slot: number; onback: () => void; oncreated: () => void } =
+    $props();
+
   const RACES = ['human', 'elf', 'dwarf', 'orc'];
   const CLASSES = [
     'warrior',
@@ -35,8 +38,9 @@
     busy = true;
     error = '';
     try {
-      const { party } = await api.createParty({ name, members });
+      const { party } = await api.createParty({ name, slot, members });
       session.party = party;
+      oncreated();
     } catch (err) {
       error = err instanceof ApiError ? err.message : 'Could not reach the server.';
     } finally {
@@ -46,7 +50,7 @@
 </script>
 
 <form class="create" onsubmit={submit}>
-  <h2>Form your party</h2>
+  <h2>New game <span class="slotno">Slot {slot}</span></h2>
   <p class="muted">
     Your party hunts, explores and fights on its own, even while you are away. Choose 4 or 5
     adventurers.
@@ -67,29 +71,31 @@
       <select bind:value={m.cls} aria-label="Class">
         {#each CLASSES as c}<option value={c}>{cap(c)}</option>{/each}
       </select>
-      <button
-        type="button"
-        disabled={members.length <= 2}
-        onclick={() => members.splice(i, 1)}
-        aria-label="Remove"
-      >
-        &times;
-      </button>
+      {#if i >= 4}
+        <button type="button" onclick={() => members.splice(i, 1)} aria-label="Remove">
+          &times;
+        </button>
+      {:else}
+        <span></span>
+      {/if}
     </div>
   {/each}
-  <button
-    type="button"
-    disabled={members.length >= 6}
-    onclick={() =>
-      members.push({ name: `Hero ${members.length + 1}`, race: 'human', cls: 'warrior' })}
-  >
-    Add adventurer
-  </button>
+  {#if members.length < 5}
+    <button
+      type="button"
+      onclick={() => members.push({ name: 'Wren', race: 'human', cls: 'rogue' })}
+    >
+      Add a 5th hero
+    </button>
+  {/if}
 
   {#if error}<p class="error">{error}</p>{/if}
-  <button class="primary" type="submit" disabled={busy}>
-    {busy ? 'Setting out...' : 'Begin the journey'}
-  </button>
+  <div class="actions">
+    <button type="button" onclick={onback}>Back</button>
+    <button class="primary" type="submit" disabled={busy}>
+      {busy ? 'Setting out...' : 'Begin the journey'}
+    </button>
+  </div>
 </form>
 
 <style>
@@ -134,6 +140,16 @@
     border-radius: 6px;
     min-height: 44px;
     padding: 0 6px;
+  }
+  .actions {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+  }
+  .slotno {
+    font-size: 13px;
+    color: var(--muted);
+    margin-left: 8px;
   }
   .error {
     color: #ff8a8a;

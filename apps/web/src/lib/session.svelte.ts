@@ -13,7 +13,6 @@ export const session = $state<{
 async function loadGame() {
   session.world ??= await api.world();
   if (session.skills.length === 0) session.skills = (await api.skills()).skills;
-  session.party = (await api.myParty()).party;
 }
 
 /** Called once at startup: restores the session from the cookie if there is one. */
@@ -38,8 +37,14 @@ export async function signedIn(user: PublicUser) {
   session.status = 'ready';
 }
 
+/** Re-reads the open save. */
 export async function refreshParty() {
-  session.party = (await api.myParty()).party;
+  if (session.party) session.party = (await api.party(session.party.id)).party;
+}
+
+/** Opens a save: from now on every screen works on this party. */
+export async function openParty(id: string) {
+  session.party = (await api.party(id)).party;
 }
 
 export async function logout() {

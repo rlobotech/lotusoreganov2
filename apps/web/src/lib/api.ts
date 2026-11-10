@@ -59,6 +59,7 @@ export interface ReplayDetail {
 
 export interface CreatePartyBody {
   name: string;
+  slot?: number;
   members: Array<{ name: string; race: string; cls: string }>;
 }
 
@@ -72,11 +73,6 @@ export const api = {
   slots: () => request<{ slots: SlotInfo[] }>('GET', '/parties'),
   party: (id: string) => request<{ party: PartySummary }>('GET', `/parties/${id}`),
   deleteParty: (id: string) => request<undefined>('DELETE', `/parties/${id}`),
-  /** The first save in the slots (the slots screen replaces this). */
-  myParty: async (): Promise<{ party: PartySummary | null }> => {
-    const first = (await request<{ slots: SlotInfo[] }>('GET', '/parties')).slots.find((s) => s.party);
-    return first?.party ? request('GET', `/parties/${first.party.id}`) : { party: null };
-  },
   createParty: (b: CreatePartyBody) => request<{ party: PartySummary }>('POST', '/parties', b),
 
   feed: (partyId: string, after?: number, limit = 500) =>

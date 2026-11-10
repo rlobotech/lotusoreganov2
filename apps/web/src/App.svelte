@@ -3,18 +3,20 @@
   import { api } from './lib/api.ts';
   import AuthScreen from './lib/AuthScreen.svelte';
   import CreateParty from './lib/CreateParty.svelte';
+  import SoloSlots from './lib/SoloSlots.svelte';
   import { buildAwaySummary, type SummaryPage } from './lib/awaySummary.ts';
   import { buildFeedItems, type FeedItem } from './lib/feedItems.ts';
   import PartyHome from './lib/PartyHome.svelte';
   import ReplayLab from './lib/ReplayLab.svelte';
   import MainMenu from './lib/MainMenu.svelte';
   import OptionsMenu from './lib/OptionsMenu.svelte';
-  import { boot, session } from './lib/session.svelte.ts';
+  import { boot, openParty, session } from './lib/session.svelte.ts';
   import Slideshow from './lib/Slideshow.svelte';
 
-  type View = 'menu' | 'checking' | 'slideshow' | 'home' | 'lab';
+  type View = 'menu' | 'solo' | 'newgame' | 'checking' | 'slideshow' | 'home' | 'lab';
   let view = $state<View>('menu');
   let optionsOpen = $state(false);
+  let newSlot = $state(1);
   let items = $state.raw<FeedItem[]>([]);
   let pages = $state.raw<SummaryPage[]>([]);
   let endId = $state(0);
@@ -42,17 +44,14 @@
     };
   }
 
-  /** Play solo: the news from the road, or the party creation when there is no party yet. */
-  async function playSolo() {
-    if (!session.party) {
-      view = 'home';
-      return;
-    }
+  async function openSave(id: string) {
+    await openParty(id);
     await startSession();
   }
 
   function exitToMenu() {
     optionsOpen = false;
+    session.party = null;
     view = 'menu';
   }
 
@@ -86,7 +85,7 @@
     <h1>Lotus Oregano</h1>
     {#if session.status === 'ready'}
       <div class="tabs">
-        {#if session.party && view !== 'menu'}
+        {#if session.party && view !== 'menu' && view !== 'solo' && view !== 'newgame'}
           <button class:active={view === 'home'} onclick={() => (view = 'home')}>Party</button>
         {/if}
         <button class:active={view === 'lab'} onclick={() => (view = 'lab')}>Replay lab</button>
@@ -103,11 +102,26 @@
     {:else if session.status === 'anon'}
       <AuthScreen />
     {:else if view === 'menu'}
-      <MainMenu onsolo={() => playSolo().catch(() => (view = 'home'))} />
+      <MainMenu onsolo={() => (view = 'solo')} onoptions={() => (optionsOpen = true)} />
+    {:else if view === 'solo'}
+      <SoloSlots
+        onopen={(id) => openSave(id).catch(() => (view = 'solo'))}
+        onnew={(slot) => {
+          newSlot = slot;
+          view = 'newgame';
+        }}
+        onback={() => (view = 'menu')}
+      />
+    {:else if view === 'newgame'}
+      <CreateParty
+        slot={newSlot}
+        onback={() => (view = 'solo')}
+        oncreated={() => startSession().catch(() => (view = 'home'))}
+      />
     {:else if view === 'lab'}
       <ReplayLab />
     {:else if !session.party}
-      <CreateParty />
+      <p class="msg">No save is open.</p>
     {:else if view === 'checking'}
       <p class="msg">Gathering news from the road...</p>
     {:else if view === 'slideshow'}
