@@ -12,6 +12,7 @@
     onfinished,
   }: { events: CombatEvent[]; autoplay?: boolean; onfinished?: () => void } = $props();
 
+  let root: HTMLDivElement;
   let host: HTMLDivElement;
   let scene: Scene | null = null;
   let sceneReady = $state(false);
@@ -21,6 +22,40 @@
   let zoom = $state(1);
   let finishedFired = false;
   let wheelWidth = $state(0);
+  let full = $state(false);
+  /** True when the browser has no Fullscreen API for this element (iPhone Safari): a full-window overlay instead. */
+  let pseudo = $state(false);
+
+  function syncFullscreen() {
+    if (!pseudo) full = document.fullscreenElement === root;
+  }
+
+  async function toggleFullscreen() {
+    if (full) {
+      if (pseudo) {
+        pseudo = false;
+        full = false;
+      } else await document.exitFullscreen?.().catch(() => undefined);
+      return;
+    }
+    if (document.fullscreenEnabled && root.requestFullscreen) {
+      try {
+        await root.requestFullscreen();
+        return;
+      } catch {
+        // fall through to the overlay
+      }
+    }
+    pseudo = true;
+    full = true;
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === 'Escape' && pseudo && full) {
+      pseudo = false;
+      full = false;
+    }
+  }
 
   onMount(() => {
     let alive = true;
@@ -89,7 +124,9 @@
   const fmtZoom = (z: number) => (Number.isInteger(z) ? `${z}x` : `${z.toFixed(2)}x`);
 </script>
 
-<div class="replay">
+<svelte:document onfullscreenchange={syncFullscreen} onkeydown={onKey} />
+
+<div class="replay" class:full class:pseudo bind:this={root}>
   <div class="stage" bind:this={host}>
     {#if view}
       <div class="turns" aria-label="Turn order" bind:clientWidth={wheelWidth}>
@@ -135,6 +172,30 @@
           </div>
         {/each}
       </div>
+      <button
+        class="fs"
+        onclick={toggleFullscreen}
+        aria-label={full ? 'Exit full screen' : 'Full screen'}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="14"
+          height="14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          {#if full}
+            <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+          {:else}
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          {/if}
+        </svg>
+        <span class="fs-label">{full ? 'Exit full screen' : 'Full screen'}</span>
+      </button>
       <div class="chip">
         Round {Math.max(1, view.round)} / {view.rounds}
         {#if view.outcome}<span class="outcome {view.outcome}">{view.outcome}</span>{/if}
@@ -205,9 +266,41 @@
     border-radius: 8px;
     background: #0d0b10;
   }
-  .chip {
+  .fs {
     position: absolute;
     top: 8px;
+    left: 8px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    min-width: 0;
+    padding: 4px 10px;
+    font-size: 13px;
+    background: rgba(13, 11, 16, 0.8);
+  }
+  @media (max-width: 640px) {
+    .fs-label {
+      display: none;
+    }
+    .turns {
+      width: min(520px, calc(100% - 200px));
+    }
+  }
+  .replay.full {
+    background: var(--bg, #0d0b10);
+    padding: 8px;
+  }
+  .replay.pseudo {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    height: auto;
+  }
+  .chip {
+    position: absolute;
+    top: 44px;
     left: 8px;
     padding: 4px 10px;
     background: rgba(13, 11, 16, 0.8);
@@ -232,7 +325,7 @@
     top: 8px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(520px, calc(100% - 200px));
+    width: min(520px, calc(100% - 360px));
     height: 38px;
     overflow: hidden;
     pointer-events: none;

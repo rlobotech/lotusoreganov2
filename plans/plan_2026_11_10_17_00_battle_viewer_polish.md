@@ -1,6 +1,6 @@
 # Battle viewer polish: turn-order flicker, summons, full screen, enemy list
 
-Status: in progress (phase 1 done)
+Status: in progress (phases 1-2 done)
 
 ## Goal
 
@@ -34,7 +34,7 @@ Files: `apps/web/src/lib/ReplayView.svelte` (HUD), `apps/web/src/viewer/state.ts
 ## Phases
 
 1. **Flicker and summons (done):** state flag, round start fix, stable wheel keys, left list, battle drawing; unit tests for the state and the wheel; check in the browser by playing a replay with skeletons.
-2. **Full screen:** the button, API and fallback, canvas resize; check on desktop and a phone-sized window.
+2. **Full screen (done):** the button, API and fallback, canvas resize; check on desktop and a phone-sized window.
 3. **Enemy list:** sorted list, height-fit column, More/Less expansion, selection; check with a fight of 2 enemies and one of 10+.
 4. **Docs and live pass:** README note for the viewer, plan done, deploy to the Lightsail server with `scripts/deploy.sh`.
 
