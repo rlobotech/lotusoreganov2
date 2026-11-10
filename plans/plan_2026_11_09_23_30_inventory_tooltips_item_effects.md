@@ -41,3 +41,11 @@ Inventory screen (shared bag):
 - Hover and tap sheet show the item card with the cards of what the selected character wears in the same slot(s) beside it (a weapon: weapon and off hand), with an "Equipped by" tag and no difference numbers. `compareItems` is gone; `wornInSameSlot`, `pieceType` and `damageGroup` are in `itemUi.ts` with tests.
 - New card: name in the rarity color, piece type (Two Handed Axe, Body Armor, Skill Book), damage with Physical or Magical group and type (plus extra damage), attributes, resistances, a "Special" section (for now only the skill a book teaches), requirements and properties, rarity, level and value. Phase 3 adds air and poison to the type lists; phase 4 fills the Special section.
 - Checked in the browser with the real game and the inventory lab (`?lab=inventory`).
+
+## Phase 3 notes (done)
+
+- `DamageType` has 12 values: physical piercing, smash, cut, blood; magical fire, water, electric, air, earth, poison, dark, light. Same list in `@game/shared`, the web labels and colors (cards, battle scene) and the attributes tab.
+- Poison used to be Earth. Now: the poison status and Poison Dart deal Poison; gear with extra Poison damage is "Venomous", Earth is "Stonebound", Air is "Gusting". Stone Spike and the earth monsters stay Earth.
+- Content: Bog Lurker, Fen Witch and Bog Hag resist Poison; Fen Wisp and Storm Caller resist Air. Cloth and caster gear (Spell Tome, Cloth Hood, Cloth Robe) now spread their resistances over seven magical types instead of five, so each single resistance is a little smaller. Gear can roll extra Air or Poison damage. Elemental masteries train on Air and Poison spells.
+- No new Air skill yet: Air comes from items and monsters for now (a skill would be a class-tree content change of its own).
+- Golden hashes re-recorded on purpose: all 30 engine sample fights (the sample armor and poison changed) and 3 of the 8 world runs. The other 5 are unchanged. New test file `damage-types.test.ts`.

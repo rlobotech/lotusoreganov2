@@ -31,7 +31,9 @@ export type DamageType =
   | 'fire'
   | 'water'
   | 'electric'
+  | 'air'
   | 'earth'
+  | 'poison'
   | 'dark'
   | 'light';
 
@@ -40,7 +42,9 @@ export const MAGICAL_TYPES: readonly DamageType[] = [
   'fire',
   'water',
   'electric',
+  'air',
   'earth',
+  'poison',
   'dark',
   'light',
 ];

@@ -102,7 +102,9 @@ export const DAMAGE_COLORS: Record<DamageTypeName, string> = {
   fire: '#f08a3a',
   water: '#5ab0f0',
   electric: '#f0d84a',
+  air: '#bfe3ee',
   earth: '#a88a5a',
+  poison: '#7ad14a',
   dark: '#9a6ad0',
   light: '#f5ecb0',
 };
@@ -159,7 +161,9 @@ export const DAMAGE_LABELS: Record<DamageTypeName, string> = {
   fire: 'Fire',
   water: 'Water',
   electric: 'Electric',
+  air: 'Air',
   earth: 'Earth',
+  poison: 'Poison',
   dark: 'Dark',
   light: 'Light',
 };

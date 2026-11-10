@@ -135,7 +135,16 @@ export interface SkillUse {
   element?: DamageType;
 }
 
-const ELEMENTS: readonly DamageType[] = ['fire', 'water', 'electric', 'earth', 'dark', 'light'];
+const ELEMENTS: readonly DamageType[] = [
+  'fire',
+  'water',
+  'electric',
+  'air',
+  'earth',
+  'poison',
+  'dark',
+  'light',
+];
 
 const amountFor = (measure: Measure, damage: number, heal: number): number =>
   measure === 'damage' ? damage : measure === 'healing' ? heal : 1;

@@ -79,7 +79,7 @@ describe('item stats', () => {
         expect(['rare', 'epic']).toContain(it.rarity);
         expect(it.extra[0]!.min).toBeGreaterThan(0);
         expect(it.name).toMatch(
-          /^(Superior |Ancient )(Flaming|Frozen|Shocking|Venomous|Cursed|Radiant) /,
+          /^(Superior |Ancient )(Flaming|Frozen|Shocking|Gusting|Stonebound|Venomous|Cursed|Radiant) /,
         );
       }
     }

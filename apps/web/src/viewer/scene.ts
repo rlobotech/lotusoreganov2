@@ -37,7 +37,9 @@ const DAMAGE_COLORS: Record<string, number> = {
   fire: 0xff8a3a,
   water: 0x5ab0ff,
   electric: 0xf2e24a,
+  air: 0xcfeaf2,
   earth: 0xa8884a,
+  poison: 0x6adf3a,
   dark: 0xb070e0,
   light: 0xfff2b0,
 };

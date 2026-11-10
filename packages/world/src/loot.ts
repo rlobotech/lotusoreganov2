@@ -30,7 +30,9 @@ export const ELEMENTS: readonly DamageType[] = [
   'fire',
   'water',
   'electric',
+  'air',
   'earth',
+  'poison',
   'dark',
   'light',
 ];
@@ -38,13 +40,16 @@ const ELEMENT_PREFIX: Partial<Record<DamageType, string>> = {
   fire: 'Flaming ',
   water: 'Frozen ',
   electric: 'Shocking ',
-  earth: 'Venomous ',
+  air: 'Gusting ',
+  earth: 'Stonebound ',
+  poison: 'Venomous ',
   dark: 'Cursed ',
   light: 'Radiant ',
 };
 
 const PHYSICAL3: DamageType[] = ['cut', 'piercing', 'smash'];
 const MAGIC5: DamageType[] = ['fire', 'water', 'electric', 'dark', 'light'];
+const MAGIC7: DamageType[] = [...MAGIC5, 'air', 'poison'];
 
 export interface ItemBase {
   name: string;
@@ -138,7 +143,7 @@ export const BASES: readonly ItemBase[] = [
     slot: 'offhand',
     main: 'int',
     second: 'wis',
-    armor: { types: MAGIC5, share: 0.25 },
+    armor: { types: MAGIC7, share: 0.25 },
   },
   {
     name: 'Leather Cap',
@@ -152,7 +157,7 @@ export const BASES: readonly ItemBase[] = [
     slot: 'head',
     main: 'wis',
     second: 'int',
-    armor: { types: MAGIC5, share: 0.2 },
+    armor: { types: MAGIC7, share: 0.2 },
   },
   {
     name: 'Padded Vest',
@@ -174,7 +179,7 @@ export const BASES: readonly ItemBase[] = [
     slot: 'body',
     main: 'wis',
     second: 'int',
-    armor: { types: MAGIC5, share: 0.4 },
+    armor: { types: MAGIC7, share: 0.4 },
   },
   {
     name: 'Worn Boots',

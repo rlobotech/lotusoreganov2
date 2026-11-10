@@ -12,7 +12,9 @@ export type DamageTypeName =
   | 'fire'
   | 'water'
   | 'electric'
+  | 'air'
   | 'earth'
+  | 'poison'
   | 'dark'
   | 'light';
 

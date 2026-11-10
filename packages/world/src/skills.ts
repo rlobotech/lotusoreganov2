@@ -5,7 +5,7 @@ import type { SkillDef, StatusDef } from '@game/engine';
  * tree, and what it needs, is in skill-tree.ts under the same id.
  */
 
-const poison: StatusDef = { id: 'poison', kind: 'dot', duration: 3, power: 5, damageType: 'earth' };
+const poison: StatusDef = { id: 'poison', kind: 'dot', duration: 3, power: 5, damageType: 'poison' };
 const bleed: StatusDef = { id: 'bleed', kind: 'dot', duration: 3, power: 5, damageType: 'blood' };
 const chill: StatusDef = { id: 'chill', kind: 'mod', duration: 2, stat: 'speed', amount: -4 };
 
@@ -121,7 +121,7 @@ const list: SkillDef[] = [
     id: 'poison_dart',
     name: 'Poison Dart',
     source: 'spell',
-    damageType: 'earth',
+    damageType: 'poison',
     attr: 'dex',
     power: 7,
     range: 4,

@@ -189,7 +189,7 @@ const HIGH: MonsterTemplate[] = [
     'smash',
     ['attack', 'crushing_blow'],
     [{ skill: 'crushing_blow' }, { skill: 'attack' }],
-    { earth: 1, water: 0.6, smash: 0.5, fire: -0.5, cut: 0.2 },
+    { earth: 1, poison: 1, water: 0.6, smash: 0.5, fire: -0.5, cut: 0.2 },
   ),
   monster(
     'fen_wisp',
@@ -198,7 +198,7 @@ const HIGH: MonsterTemplate[] = [
     'smash',
     ['staff_bolt'],
     [{ skill: 'staff_bolt', order: 'lowest_hp' }],
-    { electric: 1.2, light: 0.6, earth: -0.5, dark: -0.3, piercing: 0.3 },
+    { electric: 1.2, air: 0.8, light: 0.6, earth: -0.5, dark: -0.3, piercing: 0.3 },
   ),
   monster(
     'fen_witch',
@@ -211,7 +211,7 @@ const HIGH: MonsterTemplate[] = [
       { skill: 'stone_spike' },
       { skill: 'shadow_bolt' },
     ],
-    { dark: 0.9, earth: 0.7, light: -0.6, fire: -0.2 },
+    { dark: 0.9, earth: 0.7, poison: 0.8, light: -0.6, fire: -0.2 },
   ),
   monster(
     'bog_hag',
@@ -225,7 +225,7 @@ const HIGH: MonsterTemplate[] = [
       { skill: 'stone_spike', order: 'crowded' },
       { skill: 'shadow_bolt' },
     ],
-    { dark: 1, earth: 1, light: -0.5, fire: -0.3, cut: 0.4 },
+    { dark: 1, earth: 1, poison: 1, light: -0.5, fire: -0.3, cut: 0.4 },
   ),
 
   // Frostpeak Reach (36 to 50): water, ice and heavy smash
@@ -538,7 +538,7 @@ const HIGH: MonsterTemplate[] = [
     'smash',
     ['staff_bolt'],
     [{ skill: 'staff_bolt', order: 'lowest_hp' }],
-    { electric: 1.3, light: 0.4, earth: -0.6, water: -0.2 },
+    { electric: 1.3, air: 1, light: 0.4, earth: -0.6, water: -0.2 },
   ),
   monster(
     'ancient_guardian',

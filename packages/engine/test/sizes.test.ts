@@ -15,12 +15,13 @@ const hashOf = (events: CombatEvent[]): string =>
     .slice(0, 12);
 
 describe('fights of single tiles', () => {
-  // The logs of thirty sample fights, recorded before units could be bigger than a tile: a fight
-  // where nobody is big must be played out exactly as it always was.
+  // The logs of thirty sample fights, first recorded before units could be bigger than a tile (a
+  // fight where nobody is big must be played out exactly as it always was) and recorded again when
+  // air and poison became damage types (the sample armor and poison changed).
   const GOLDEN = [
-    '4fe7272620ee,a0568af90f3b,1950a85ce862,909f6c31d1c6,5abb43af1f2a,89e175c81015,6fbefdfa728d,7060266ddd6e,3ff2959dba6a,1f8cf59e7d57',
-    'f7eb93f25b97,a60144374ed0,fe6f6faa2958,1b1fd9eef846,0bd06ff4a17b,b15cdd0c95cc,7cfcf52e5986,678848974563,f313936b67eb,ee0c485a7514',
-    '5dc95da14c5c,e2992b8785e5,9f8c469f4ebf,0de65c1f2416,1d43e670d125,ed327a93608b,63e398fffa96,6fdf1db2ef42,481866e90429,08cbf65db49f',
+    '27a5e8de356e,9aa452e2652d,ba935e907f22,9ea2856266bc,49b16ceafd0f,06deecf81f6b,3b4fd464b51b,775489dadecd,e370397bbfd6,5abbfd0bcba5',
+    '966aa95aa082,1c281b621a39,ad9292ac0eb8,bc1523fcb24f,116d7b0b6bb3,1525dc0445b3,d1b5badcb07b,158fd6a474b0,b3372e5634b6,04dbcccd1230',
+    'c81f32a9431b,a5834b1e9ed7,74cd57a19f59,d0e1ea0ef014,664f1ce29315,e7bbbec73ce2,7dbf9334ebdc,3dbf803f692a,9b3bc407d47e,680020191fbf',
   ]
     .join(',')
     .split(',');

@@ -28,7 +28,16 @@
     ['move', 'Move'],
   ] as const;
   const PHYSICAL: DamageTypeName[] = ['piercing', 'smash', 'cut', 'blood'];
-  const MAGICAL: DamageTypeName[] = ['fire', 'water', 'electric', 'earth', 'dark', 'light'];
+  const MAGICAL: DamageTypeName[] = [
+    'fire',
+    'water',
+    'electric',
+    'air',
+    'earth',
+    'poison',
+    'dark',
+    'light',
+  ];
 
   const condition = $derived(
     !m.alive ? 'Fallen' : m.hp < m.maxHp * 0.5 ? 'Hurt' : m.hp < m.maxHp ? 'Scratched' : 'Healthy',

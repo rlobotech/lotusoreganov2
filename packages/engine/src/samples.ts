@@ -83,7 +83,7 @@ export const skills: Record<string, SkillDef> = {
     cooldown: 3,
     side: 'enemy',
     vfx: 'arrow_poison',
-    status: { id: 'poison', kind: 'dot', duration: 3, power: 5, damageType: 'earth' },
+    status: { id: 'poison', kind: 'dot', duration: 3, power: 5, damageType: 'poison' },
   },
   backstep_shot: {
     id: 'backstep_shot',
@@ -263,7 +263,7 @@ export function party(level = 5): UnitDef[] {
       [{ skill: 'fireball', order: 'highest_hp' }, { skill: 'staff_bolt' }],
       'human_mage',
       'smash',
-      armor(level, 0.5, ['fire', 'water', 'electric', 'earth', 'dark', 'light']),
+      armor(level, 0.5, ['fire', 'water', 'electric', 'air', 'earth', 'poison', 'dark', 'light']),
     ),
     unit(
       'priest',
