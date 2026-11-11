@@ -247,9 +247,9 @@ Class level {g.level}. What this hero has learned of this class."
   .card.sel {
     border-color: #6a5a2a;
   }
-  /* The skill box has its own size: the active skills stay where they are and only the list scrolls. */
+  /* The skill box has its own size: the active skills stay where they are and only the list scrolls. The list is twice as tall as it first was (the box was 340 px). */
   .box {
-    height: 440px;
+    height: 500px;
     min-height: 0;
   }
   h4 {
@@ -340,9 +340,9 @@ Class level {g.level}. What this hero has learned of this class."
     overflow-y: auto;
     scrollbar-width: thin;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: min-content;
-    gap: 6px;
+    gap: 5px;
     padding: 2px 4px 2px 2px;
     border: 1px dashed transparent;
     border-radius: 6px;
@@ -357,9 +357,9 @@ Class level {g.level}. What this hero has learned of this class."
   .group {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     grid-auto-rows: min-content;
-    gap: 6px;
+    gap: 5px;
   }
   .cls {
     grid-column: 1 / -1;
@@ -376,20 +376,6 @@ Class level {g.level}. What this hero has learned of this class."
   }
   .slot.carried {
     opacity: 0.4;
-  }
-  /* The available skills are twice the size of the active boxes. */
-  .available .slot {
-    height: 100px;
-    padding: 4px 8px;
-  }
-  .available .slot .name {
-    font-size: 15px;
-    line-height: 1.2;
-  }
-  .available .slot .lv {
-    right: 6px;
-    bottom: 4px;
-    font-size: 13px;
   }
   .empty {
     grid-column: 1 / -1;
