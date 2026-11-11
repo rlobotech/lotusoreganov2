@@ -8,7 +8,6 @@
   import InventoryTab from './InventoryTab.svelte';
   import QuestsTab from './QuestsTab.svelte';
   import SpellbookTab from './SpellbookTab.svelte';
-  import PickHero from './PickHero.svelte';
 
   type Tab =
     'inventory' | 'attributes' | 'spellbook' | 'quests' | 'ai' | 'caravan' | 'trade' | 'city';
@@ -91,11 +90,7 @@
     {:else if tab === 'quests'}
       <QuestsTab />
     {:else if tab === 'ai'}
-      {#if memberId}
-        <AiTab bind:memberId={() => memberId!, (id) => (memberId = toggled(id))} />
-      {:else}
-        <PickHero what="combat rules" onpick={(id) => (memberId = id)} />
-      {/if}
+      <AiTab bind:memberId />
     {:else if tab === 'caravan'}
       <CaravanTab />
     {:else if tab === 'trade'}

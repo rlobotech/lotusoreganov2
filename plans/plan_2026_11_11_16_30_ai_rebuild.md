@@ -1,6 +1,6 @@
 # AI rebuild: gambit lists for every hero
 
-Status: **phases 1 and 2 done** (engine, world, server, API); phases 3 to 5 waiting for the go-ahead.
+Status: **phases 1 to 3 done** (engine, world/server, overview tab); phases 4 and 5 waiting for the go-ahead.
 
 ## Goal
 
@@ -112,6 +112,14 @@ Movement { mode, value?, provoke: boolean }
 - Shared (`shared/src/ai.ts`): row types, `CONDITION_CATALOG`, `MOVE_CATALOG`, `MAX_AI_ROWS`, `MAX_AI_CONDITIONS`; `SkillInfo.targets` lists what a skill can aim at. A server test keeps the catalogs equal to the engine's.
 - The web AI tab is a plain list with a "Set default AI" button until phases 3 and 4 (the old form is gone). Not deployed.
 - Balance after the default AI: 92-100% wins at levels 1-100. World golden hashes retaken.
+
+## Phase 3 notes (AI tab overview, done)
+
+- The AI tab follows the Spellbook: the portrait strip, a character-with-items row (compact panels), and below one AI box per hero in the same 264 px columns (500+ px tall, the rows scroll inside). No hero needs to be picked first; clicking a portrait highlights and scrolls to a column.
+- A row is one line: number, On/Off switch (saves at once for your own heroes), skill icon (two letters; hover for the skill card; the weapon attack and wait have their own glyphs and short tips), target (Self, Ally, Enemy, Ground, or a dash for wait) and the first two conditions as chips (not required ones in italics and dashed), then "+N" with a hover that lists them all.
+- Moves are not shown in the overview (editor only), as asked.
+- The Edit button, the expanded editor and everything inside it are phase 4. `aiView.ts` holds the wording helpers (condition text, target, hover text, toggle) with tests in `aiView.test.ts`. The unused "pick a hero" screen was removed.
+- Checked in the browser with a throwaway account: columns line up, hovers and the switch work. Not deployed.
 
 ## Decisions (from the user)
 
