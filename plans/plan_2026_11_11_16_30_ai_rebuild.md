@@ -1,0 +1,99 @@
+# AI rebuild: gambit lists for every hero
+
+Status: **plan, waiting for answers** (nothing built yet).
+
+## Goal
+
+A new AI tab after the Spellbook, in the style of Final Fantasy XII gambits, and an AI model in the engine that
+follows exactly what the player wrote. Every hero has an ordered list of rows. In combat the hero walks the list
+top to bottom and does the first row that can be done; if none can, it does nothing.
+
+## What exists today
+
+- `AIRule` (engine `types.ts`, shared `AiRuleInfo`): `skill`, `order` (target pick), `filter` (target conditions),
+  `when` (self/battlefield conditions), `move` (one move, before or after). Max 16 rules, validated in
+  `world/actions.ts` (`validateAiRules`, `setMemberAi`, `resetMemberAi`).
+- `planTurn` (engine `ai.ts`) walks the rules, then falls back to a free basic attack on the nearest enemy.
+  Implicit filters: heals need a hurt target, status skills need a target without the status.
+- Monsters use the same `AIRule` through `def.ai`, so the engine change must keep monsters working.
+- The old `AiTab.svelte` is a form per rule (360 lines). Class default rules live in `CLASSES[cls].ai`.
+
+## New rule model
+
+```
+AiRow {
+  on: boolean                       // On/Off switch
+  action: skill id | 'weapon_attack' | 'wait'
+  target: 'self' | 'ally' | 'enemy' | 'ground'
+  conditions: Condition[]           // up to 5, in order
+  moveBefore?: Movement             // optional
+  moveAfter?: Movement              // optional
+}
+Condition { kind, value?, required: boolean }   // required defaults to true
+Movement { mode, value?, provoke: boolean }
+```
+
+- **Conditions** are an ordered list. `required` ones filter: no candidate that fails them. Not required ones only
+  rank: candidates are sorted by the optional conditions in list order (first one decides, the next breaks the tie),
+  and when none matches the row still goes ahead with the best it has. This is the "closest, then lowest HP" example.
+- **Catalog** of conditions, per target kind (self, ally, enemy, ground), searchable in the editor. Started set:
+  - Enemy/ally targets: nearest, farthest, lowest HP, highest HP, lowest HP %, HP < X %, HP > X %, at X distance,
+    within X tiles, has status, lacks status, most allies/enemies around (crowded), strongest, least armor,
+    in line of sight, is casting/hidden is excluded by default.
+  - Self: my HP < X %, my HP > X %, my mana < X %, my mana > X %, I have/lack a status, an enemy is adjacent,
+    no enemy is adjacent, at least X enemies, at most X enemies, skill off cooldown is implicit.
+  - Ground: the spot with the most enemies in the radius, the spot with the most allies, the spot at X distance,
+    the spot hitting no ally.
+- **Targets and defaults**: choosing a skill sets the target (self buff = self, single target attack = enemy,
+  heal = ally, area = ground); the player may change it where the skill allows. Changing the skill clears target,
+  conditions and movement.
+- **Movement** (hidden in the overview, shown in the row's editor): one before, one after, both optional.
+  Modes: keep range of X from the enemy, close in on the enemy, close in on the enemy with least HP, move away from
+  enemies, stay put. A "move even if it provokes a free hit" toggle (name to decide). After the before-move the hero
+  still walks into skill range if the row's conditions hold; moves only use movement points left.
+- **Fall through**: a row is skipped when its conditions fail, the skill is on cooldown, mana is short, a weapon
+  is missing, or no target exists. If every row is skipped the hero waits. No hidden fallback attack any more
+  (the default list ends with a weapon attack on the nearest enemy, but the player may delete it).
+- **Set default AI** button: one row per available skill (attack skills on the nearest enemy, heals on the lowest HP %
+  ally, self buffs on self), last row weapon attack on the nearest enemy.
+
+## Engine
+
+- New rule shape in the engine, `planTurn` rewritten around rows: pick candidates, apply required conditions, rank by
+  optional ones, plan walking (before-move, walk into range, use, after-move). Ground targets need an engine notion
+  of a target tile for area skills (today an area skill always centres on a unit).
+- Old `AIRule` mapped to the new one at load (`normalizeParty`) so saved heroes and the class defaults keep working;
+  monsters either keep the old shape through the same mapper or move to the new one (see questions).
+- Golden hashes and balance tests will move; re-run the balance sweep (92-100% wins at levels 1-100 now).
+
+## Server and API
+
+- `AiRuleInfo` replaced by the row shape, `PUT /ai` saves one hero's whole list (the save is per hero).
+- Validation: skill carried or basic, target allowed for the skill, at most 5 conditions, values in range, row count
+  limit (raise from 16 to be decided).
+- `MemberInfo` gets what the editor needs to list skill icons and condition catalogs.
+
+## Web (AI tab, after Spellbook)
+
+- Same portrait strip and character-with-items row as the other tabs (`TeamStrip`, compact `CharacterPanel`).
+- Below, one AI box per hero in the same columns. Each box: header with an **Edit** button at the top right, then
+  one line per row: On/Off, skill icon (hover = skill card), target, conditions (first few, the rest in a hover).
+- **Edit**: the other heroes' AI boxes hide (their sprites and items stay, greyed out) and the chosen box widens
+  over all columns. Rows keep the one-line look with an Edit button at the end of each row.
+  - Row editor opens under the row: skill picker (icons, includes Wait and Weapon attack), target picker,
+    conditions (up to 5, each with required toggle, searchable list, value inputs), movement before/after.
+  - V saves that row, X cancels it; both collapse the row. Several rows can be open at once; saving is per row.
+  - Reorder rows (drag), add row, delete row, On/Off toggle, **Set default AI** button at the bottom.
+- Touch/phone layout considered (columns scroll like the other tabs).
+
+## Phases
+
+1. Model and engine: new row/condition/movement types, planTurn rewrite, migration of old rules, tests, balance check.
+2. World/server/API: validation, save, default AI generator, summary data.
+3. Web overview: tab, portrait + character rows, one AI box per hero with the one-line rows and hovers.
+4. Web editor: Edit mode, row editor (skill, target, conditions, movement), V/X, drag reorder, default button.
+5. Polish, README, deploy on go-ahead.
+
+## Open questions
+
+See the chat; answers will be folded in here.
