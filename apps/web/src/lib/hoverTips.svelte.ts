@@ -1,4 +1,5 @@
 import { placeTooltip } from './inventory/gesture.ts';
+import type { SkillCardData } from './manage/skillTips.ts';
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 
@@ -9,6 +10,8 @@ type Rect = { left: number; top: number; right: number; bottom: number };
  */
 export class HoverTips {
   text = $state('');
+  /** A structured card (skills): when an element has `data-card` it is shown instead of the text. */
+  card = $state.raw<SkillCardData | null>(null);
   rect = $state.raw<Rect | null>(null);
   pos = $state({ x: 0, y: 0 });
   #host: HTMLElement | null = null;
@@ -16,6 +19,11 @@ export class HoverTips {
   #show(host: HTMLElement) {
     this.#host = host;
     this.text = host.dataset.tip ?? '';
+    try {
+      this.card = host.dataset.card ? (JSON.parse(host.dataset.card) as SkillCardData) : null;
+    } catch {
+      this.card = null;
+    }
     this.rect = host.getBoundingClientRect();
   }
 
@@ -23,10 +31,11 @@ export class HoverTips {
     this.#host = null;
     this.rect = null;
     this.text = '';
+    this.card = null;
   };
 
   #hostOf = (target: EventTarget | null) =>
-    (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
+    (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip], [data-card]') ?? null;
 
   over = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return;

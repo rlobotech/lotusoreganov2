@@ -20,7 +20,7 @@
     type SkillMove,
   } from './skillBox.ts';
   import { SkillDnd, type HeldSkill } from './skillDnd.svelte.ts';
-  import { SPELLBOOK_TIPS, skillTip, slotTip } from './skillTips.ts';
+  import { cardAttr, SPELLBOOK_TIPS, skillTip, slotTip } from './skillTips.ts';
 
   let { memberId = $bindable() }: { memberId: string | null } = $props();
 
@@ -120,11 +120,11 @@
                   class:issue={!!issue}
                   class:lifted={dnd.dragging?.id === slot.skill && dnd.dragging.memberId === m.id}
                   style:--c={color(s) || 'var(--gold)'}
-                  data-tip={skillTip(
-                    s,
-                    m,
-                    issue ? `Cannot be used now: ${issue}.` : 'Click to put it away.',
-                  )}
+                  data-tip={skillTip(s, m)}
+                  data-card={cardAttr(s, m, {
+                    warn: issue ? `Cannot be used now: ${issue}.` : undefined,
+                    note: 'Click to put it away.',
+                  })}
                   use:dnd.draggable={{
                     memberId: m.id,
                     id: slot.skill,
@@ -153,36 +153,37 @@
             data-member={m.id}
           >
             {#each availableGroups(m, catalog) as g (g.cls)}
-              <div
-                class="cls"
-                data-tip="{g.name} skills
-Class level {g.level}. What this hero has learned of this class."
-              >
-                {g.name}
-              </div>
-              {#each g.skills as s (s.id)}
-                {@const carried = m.equipped.includes(s.id)}
+              <div class="group">
                 <div
-                  class="slot full"
-                  class:carried
-                  style:--c={color(s) || 'var(--gold)'}
-                  data-tip={skillTip(
-                    s,
-                    m,
-                    carried ? 'Carried: it is in an active slot.' : 'Click to carry it.',
-                  )}
-                  use:dnd.draggable={{
-                    memberId: m.id,
-                    id: s.id,
-                    from: 'available',
-                    movable: m.mine && !carried,
-                    onclick: () => void apply(m, s.id, clickAction('available', carried)),
-                  }}
+                  class="cls"
+                  data-tip="{g.name} skills
+Class level {g.level}. What this hero has learned of this class."
                 >
-                  <span class="name">{s.name}</span>
-                  <span class="lv">{levelOf(m, s.id)}</span>
+                  {g.name}
                 </div>
-              {/each}
+                {#each g.skills as s (s.id)}
+                  {@const carried = m.equipped.includes(s.id)}
+                  <div
+                    class="slot full"
+                    class:carried
+                    style:--c={color(s) || 'var(--gold)'}
+                    data-tip={skillTip(s, m)}
+                    data-card={cardAttr(s, m, {
+                      note: carried ? 'Carried: it is in an active slot.' : 'Click to carry it.',
+                    })}
+                    use:dnd.draggable={{
+                      memberId: m.id,
+                      id: s.id,
+                      from: 'available',
+                      movable: m.mine && !carried,
+                      onclick: () => void apply(m, s.id, clickAction('available', carried)),
+                    }}
+                  >
+                    <span class="name">{s.name}</span>
+                    <span class="lv">{levelOf(m, s.id)}</span>
+                  </div>
+                {/each}
+              </div>
             {:else}
               <p class="muted small empty">
                 No skills to carry yet. Read a class book in the Inventory.
@@ -354,6 +355,14 @@ Class level {g.level}. What this hero has learned of this class."
   }
   .hot {
     background: #1c2a1c;
+  }
+  /* A class heading sticks to the top while its own skills scroll past, and the next class pushes it away. */
+  .group {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: min-content;
+    gap: 5px;
   }
   .cls {
     grid-column: 1 / -1;

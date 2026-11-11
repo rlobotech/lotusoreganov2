@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { MemberInfo, SkillInfo } from '@game/shared';
   import { CLASS_COLORS, classLabel, orderedClassTabs, stepTab } from './classTabs.ts';
-  import { SPELLBOOK_TIPS, skillTip } from './skillTips.ts';
+  import { cardAttr, SPELLBOOK_TIPS, skillTip } from './skillTips.ts';
   import { iconState, initials, rowLevels, treeLayout } from './skillTree.ts';
 
   let {
@@ -153,6 +153,7 @@ Opens at {classLabel(current.id)} class skill level {lv}."
               style:width="{ICON}px"
               style:height="{ICON}px"
               data-tip={skillTip(c.skill, member, hint(c.skill))}
+              data-card={cardAttr(c.skill, member)}
             >
               <span class="face"
                 >{#if lv}<b>{lv}</b>{:else}{initials(c.skill.name)}{/if}</span

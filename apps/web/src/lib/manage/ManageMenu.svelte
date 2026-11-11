@@ -21,6 +21,13 @@
   /** The selected hero; nobody until one is clicked, and clicking the selected one again unselects it. */
   let memberId = $state<string | null>(null);
   const toggled = (id: string) => (id === memberId ? null : id);
+  let bodyEl = $state<HTMLElement | null>(null);
+
+  /** The wheel works anywhere on the screen: outside the centre it scrolls the centre. */
+  function wheel(e: WheelEvent) {
+    if (!bodyEl || bodyEl.contains(e.target as Node)) return;
+    bodyEl.scrollBy({ top: e.deltaY });
+  }
 
   const unspent = $derived(party.members.reduce((s, m) => s + m.points, 0));
 
@@ -51,6 +58,8 @@
   const tab = $derived(tabs.some((t) => t.id === chosen) ? chosen : 'inventory');
 </script>
 
+<svelte:window onwheel={wheel} />
+
 <div class="menu" role="dialog" aria-label="Manage the party">
   <header>
     <h2>{party.name}</h2>
@@ -72,7 +81,7 @@
       </button>
     {/each}
   </div>
-  <div class="body" class:fill={tab === 'inventory'}>
+  <div class="body" class:fill={tab === 'inventory'} bind:this={bodyEl}>
     {#if tab === 'inventory'}
       <InventoryTab bind:memberId />
     {:else if tab === 'attributes'}

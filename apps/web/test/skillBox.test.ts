@@ -8,7 +8,14 @@ import {
   SLOT_COUNT,
   slotsOf,
 } from '../src/lib/manage/skillBox.ts';
-import { doesLine, powerPct, skillTip, slotTip } from '../src/lib/manage/skillTips.ts';
+import {
+  cardAttr,
+  doesLine,
+  powerPct,
+  skillCard,
+  skillTip,
+  slotTip,
+} from '../src/lib/manage/skillTips.ts';
 
 const skill = (id: string, home: string, row: number, col: number, over = {}): SkillInfo =>
   ({
@@ -147,5 +154,49 @@ describe('skill cards', () => {
     expect(doesLine(CATALOG[2]!)).toMatch(/Passive/);
     expect(doesLine(CATALOG[0]!)).toBe('Fire damage · range 4 · 6 mana · cooldown 2');
     expect(doesLine(CATALOG[3]!)).toBe('Gives an effect · self · 6 mana · cooldown 2');
+  });
+});
+
+describe('the skill card', () => {
+  it('has the head, level bar, stats, power split and the next level of a learned skill', () => {
+    const c = skillCard(CATALOG[0]!, hero(), { note: 'Click to carry it.' });
+    expect(c.name).toBe('EMBER');
+    expect(c.initials).toBe('EM');
+    expect(c.levelText).toBe('Level 3 of 10');
+    expect(c.progress).toBeCloseTo(5 / 40);
+    expect(c.stats.map((s) => s.label)).toEqual(['Type', 'Range', 'Mana', 'Cooldown']);
+    expect(c.power).toMatchObject({
+      total: 14,
+      fromLevel: 10,
+      fromClass: 4,
+      classLevel: 4,
+      cls: 'Mage',
+    });
+    expect(c.next).toMatch(/Next level: \+5% power/);
+    expect(c.needs).toEqual([]);
+    expect(c.foot).toBe('Mage · row 1');
+    expect(c.note).toBe('Click to carry it.');
+  });
+
+  it('lists what a skill that is not learned yet needs, and has no power', () => {
+    const m = hero({
+      locked: [{ skill: 'fireball', missing: 'Mage level 10 (have 4), Ember level 2 (have 1)' }],
+    });
+    const c = skillCard(CATALOG[1]!, m);
+    expect(c.levelText).toBe('Not learned yet');
+    expect(c.progress).toBeNull();
+    expect(c.power).toBeNull();
+    expect(c.needs).toEqual(['Mage level 10 (have 4)', 'Ember level 2 (have 1)']);
+    expect(c.footRight).toBe('class level 10');
+  });
+
+  it('marks passive skills and the top level, and round-trips through the data-card attribute', () => {
+    expect(skillCard(CATALOG[2]!, hero()).stats[0]).toEqual({
+      label: 'Type',
+      value: 'Passive, always on',
+    });
+    const top = hero({ skillLevels: { ember: { level: 10, xp: 0, next: null } } });
+    expect(skillCard(CATALOG[0]!, top).next).toBe('Maximum level reached.');
+    expect(JSON.parse(cardAttr(CATALOG[0]!, hero())).name).toBe('EMBER');
   });
 });

@@ -177,6 +177,7 @@ The whole party shares one level. Each level above 1 gives 1 attribute point, +2
   }
   h3 {
     margin: 0;
+    font-size: 1.17rem;
     color: var(--gold);
     min-width: 0;
     overflow: hidden;
@@ -188,13 +189,17 @@ The whole party shares one level. Each level above 1 gives 1 attribute point, +2
     align-items: center;
     gap: 4px;
     min-height: 0;
-    padding: 2px 8px;
+    padding: 2px 7px;
     color: var(--gold-bright);
     flex: none;
+    font-size: 12px;
+    line-height: 1;
+    /* Georgia's old-style numerals sit low in the box; lining numerals centre like the letters. */
+    font-variant-numeric: lining-nums;
   }
   .gold svg {
-    width: 15px;
-    height: 15px;
+    width: 13px;
+    height: 13px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.2;
