@@ -353,7 +353,6 @@ Class level {g.level}. What this hero has learned of this class."
   .hot {
     background: #1c2a1c;
   }
-  /* A class heading sticks to the top while its own skills scroll past, and the next class pushes it away. */
   .group {
     grid-column: 1 / -1;
     display: grid;
@@ -361,13 +360,10 @@ Class level {g.level}. What this hero has learned of this class."
     grid-auto-rows: min-content;
     gap: 5px;
   }
+  /* A class heading is a plain row: it scrolls with its skills. */
   .cls {
     grid-column: 1 / -1;
-    position: sticky;
-    top: 0;
-    z-index: 1;
     padding: 3px 2px 2px;
-    background: var(--panel);
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.1em;
