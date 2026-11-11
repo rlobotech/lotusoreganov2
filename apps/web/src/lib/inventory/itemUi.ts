@@ -8,11 +8,13 @@ import type {
 } from '@game/shared';
 import { ATTRS } from '../labels.ts';
 
-/** Where an item can be dropped. Matches the `move` endpoint of the API. */
+/** Where an item can be dropped: the places of the `move` endpoint of the API, and a hero who reads a book. */
 export type DropTarget =
   | { kind: 'bag' }
   | { kind: 'personal'; memberId: string }
-  | { kind: 'equip'; memberId: string; slot?: SlotName };
+  | { kind: 'equip'; memberId: string; slot?: SlotName }
+  /** A class book dropped on a hero: that hero reads it. */
+  | { kind: 'read'; memberId: string };
 
 /** Where an item currently is (an equip place always knows its slot). */
 export type ItemPlace =
@@ -112,9 +114,10 @@ export const DAMAGE_COLORS: Record<DamageTypeName, string> = {
 
 /** Can this item be dropped on that target? (Bags take anything, slots only their own kind.) */
 export function canDrop(
-  item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands'>>,
+  item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands' | 'teachesClass'>>,
   target: DropTarget,
 ): boolean {
+  if (target.kind === 'read') return !!item.teachesClass;
   if (target.kind !== 'equip') return true;
   if (!item.slot) return false;
   // A one-handed weapon may also go in the off hand (dual wielding).
@@ -147,7 +150,12 @@ export function decodeTarget(raw: string | null | undefined): DropTarget | null 
   try {
     const t = JSON.parse(raw) as DropTarget;
     if (t.kind === 'bag') return t;
-    if ((t.kind === 'personal' || t.kind === 'equip') && typeof t.memberId === 'string') return t;
+    if (
+      (t.kind === 'personal' || t.kind === 'equip' || t.kind === 'read') &&
+      typeof t.memberId === 'string'
+    ) {
+      return t;
+    }
   } catch {
     /* not ours */
   }

@@ -80,7 +80,7 @@ export class InventoryDnd {
 
   /** A valid place to drop the item being dragged: right slot, and the viewer's own. */
   canDropOn(
-    item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands'>>,
+    item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands' | 'teachesClass'>>,
     target: DropTarget,
     from?: ItemPlace,
   ): boolean {

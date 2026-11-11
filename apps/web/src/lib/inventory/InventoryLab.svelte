@@ -69,9 +69,11 @@
     message = r.ok ? '' : (r.error ?? 'Refused');
   }
 
-  const toTarget = (to: DropTarget) => to;
   const dnd = new InventoryDnd({
-    move: (item, _from, to) => run(moveItem(party, item.id, toTarget(to), cfg)),
+    // The lab has no skill books: a drop on a hero to read one is not a move.
+    move: (item, _from, to) => {
+      if (to.kind !== 'read') run(moveItem(party, item.id, to, cfg));
+    },
     worn: (memberId, slot) =>
       party.members.find((m) => m.id === memberId)?.equipment[slot as SlotName] as
         ItemInfo | undefined,

@@ -3,6 +3,8 @@
   import { cap } from '../labels.ts';
   import BagGrid from './BagGrid.svelte';
   import CharacterFigure from './CharacterFigure.svelte';
+  import { useDnd } from './dnd.svelte.ts';
+  import { encodeTarget, type DropTarget } from './itemUi.ts';
   import ItemSlot from './ItemSlot.svelte';
   import { SLOT_LAYOUT } from './layout.ts';
 
@@ -29,6 +31,13 @@
   } = $props();
 
   const SLOT = 40;
+  const dnd = useDnd();
+  /** A class book dropped on the figure is read by this hero. */
+  const readOn: DropTarget = $derived({ kind: 'read', memberId: member.id });
+  const valid = $derived(
+    !!dnd?.dragging && dnd.canDropOn(dnd.dragging.item, readOn, dnd.dragging.from),
+  );
+  const hot = $derived(valid && !!dnd.over && encodeTarget(dnd.over) === encodeTarget(readOn));
 </script>
 
 <section class="panel" class:active class:other={!member.mine} data-member={member.id}>
@@ -84,6 +93,9 @@ The whole party shares one level. Each level above 1 gives 1 attribute point, +2
     </div>
     <button
       class="figure"
+      class:valid
+      class:hot
+      data-drop={encodeTarget(readOn)}
       aria-pressed={active}
       aria-label="{active ? 'Unselect' : 'Select'} {member.name}"
       title={active ? 'Unselect' : 'Select'}
@@ -212,6 +224,13 @@ The whole party shares one level. Each level above 1 gives 1 attribute point, +2
   }
   .figure:hover {
     border-color: var(--line);
+  }
+  .figure.valid {
+    border-color: #5ab85a;
+  }
+  .figure.hot {
+    background: #1c2a1c;
+    box-shadow: 0 0 0 2px #5ab85a;
   }
   .figure[aria-pressed='true'] {
     border-color: #6a5a2a;

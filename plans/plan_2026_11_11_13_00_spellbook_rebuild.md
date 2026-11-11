@@ -1,6 +1,6 @@
 # Spellbook rebuild: skill rows, class books, all heroes at once
 
-Status: phases 1 and 2 done (tree data, class books, shop, migration; API); phases 3 to 6 not started.
+Status: phases 1 to 3 done (tree data, class books, shop, migration; API; reading books in the Inventory); phases 4 to 6 not started.
 
 ## Goal
 
@@ -103,6 +103,13 @@ a test checks this for every tree. Trees are small today and grow row by row as 
 - Each member has `classSkills[].open` (the hero knows a skill of that class) and `locked` lists the skills of every open tree that cannot be learned yet, with what is missing (row 1 and closed trees are left out).
 - Shared constants for the tab (`MAX_SKILL_LEVEL`, `SKILL_LEVEL_POWER_PCT`, `CLASS_POINT_POWER_PCT`, `LEVELS_PER_ROW`, `MAX_CLASS_SKILL_LEVEL`, `SKILL_SLOT_LEVELS`) are kept equal to the world rules by a server test; the next-level text is built in the web from them.
 - The learn endpoint already reads a class book (phase 1); the carried order (`equipped`) and `equipLimit` were already in the member info.
+
+## Phase 3 notes (done)
+
+- A `read` drop target (`{ kind: 'read', memberId }`) next to bag, personal bag and equip: only class books can be dropped on it, it never counts as a move, and the Inventory sends it to the learn endpoint. The hero portraits (team strip) and the figure in each panel are the targets and glow green while a book is dragged.
+- The book card has `Read: <hero>` buttons (the selected hero, or every hero you control when nobody is selected), disabled with the reason when the hero already knows row 1 or belongs to another player. `inventory/books.ts` holds the checks (`readProblem`, `newSkillNames`), tested in `apps/web/test/books.test.ts`.
+- The old Spellbook tab still has its own books list until phase 4 removes it.
+- Checked in the browser with a throwaway account: Read button, drag onto a hero, the learned message and the book leaving the bag; the account and local servers were removed afterwards.
 
 ## Open points to settle later (not blocking)
 

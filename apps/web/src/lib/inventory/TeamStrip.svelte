@@ -2,6 +2,8 @@
   import type { MemberInfo } from '@game/shared';
   import { cap } from '../labels.ts';
   import CharacterFigure from './CharacterFigure.svelte';
+  import { useDnd } from './dnd.svelte.ts';
+  import { encodeTarget, type DropTarget } from './itemUi.ts';
 
   let {
     members,
@@ -12,6 +14,14 @@
     selected: string | null;
     onselect: (id: string) => void;
   } = $props();
+
+  const dnd = useDnd();
+  /** A class book being dragged can be dropped on a hero to read it. */
+  const readOn = (id: string): DropTarget => ({ kind: 'read', memberId: id });
+  const valid = (id: string) =>
+    !!dnd?.dragging && dnd.canDropOn(dnd.dragging.item, readOn(id), dnd.dragging.from);
+  const hot = (id: string) =>
+    valid(id) && !!dnd.over && encodeTarget(dnd.over) === encodeTarget(readOn(id));
 </script>
 
 <!-- Portraits only. They share the width, so the strip never needs a scrollbar. -->
@@ -26,6 +36,9 @@
       class:active={selected === m.id}
       class:down={!m.alive}
       class:other={!m.mine}
+      class:valid={valid(m.id)}
+      class:hot={hot(m.id)}
+      data-drop={encodeTarget(readOn(m.id))}
       onclick={() => onselect(m.id)}
     >
       <CharacterFigure race={m.race} cls={m.cls} size={44} alive={m.alive} />
@@ -56,6 +69,13 @@
   .active {
     border-color: var(--gold);
     box-shadow: inset 0 -2px 0 var(--gold);
+  }
+  .valid {
+    border-color: #5ab85a;
+  }
+  .hot {
+    background: #1c2a1c;
+    box-shadow: 0 0 0 2px #5ab85a;
   }
   .down {
     opacity: 0.6;

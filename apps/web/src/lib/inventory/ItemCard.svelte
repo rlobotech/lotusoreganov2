@@ -119,7 +119,9 @@
         <div class="row"><span class="muted">Requires</span><span>{requires.join(', ')}</span></div>
       {/if}
       {#if properties.length}
-        <div class="row"><span class="muted">Properties</span><span>{properties.join(', ')}</span></div>
+        <div class="row">
+          <span class="muted">Properties</span><span>{properties.join(', ')}</span>
+        </div>
       {/if}
     </section>
   {/if}
