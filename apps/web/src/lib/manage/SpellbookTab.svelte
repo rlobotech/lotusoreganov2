@@ -10,6 +10,7 @@
   import { mineFirst } from '../members.ts';
   import { manage, session } from '../session.svelte.ts';
   import TipCard from '../TipCard.svelte';
+  import SkillTree from './SkillTree.svelte';
   import {
     availableGroups,
     clickAction,
@@ -29,6 +30,8 @@
   const info = (id: string) => catalog.find((s) => s.id === id);
   let error = $state('');
   let scroller = $state<HTMLElement | null>(null);
+  /** The class tree each hero is looking at (the first tab until it picks another). */
+  let treeOf = $state<Record<string, string>>({});
 
   // The worn gear is only looked at here: items open their card but cannot be moved.
   provideDnd(
@@ -190,14 +193,13 @@ Class level {g.level}. What this hero has learned of this class."
       {/each}
 
       {#each members as m (m.id)}
-        <section class="card tree" class:sel={m.id === memberId}>
-          <h4 data-tip={SPELLBOOK_TIPS.tree}>Skill tree</h4>
-          {#each m.classSkills.filter((c) => c.open) as c (c.id)}
-            <div class="row">
-              <span>{c.name}</span>
-              <span><strong>{c.level}</strong> <span class="muted tiny">/ {c.max}</span></span>
-            </div>
-          {/each}
+        <section class="card treebox" class:sel={m.id === memberId}>
+          <SkillTree
+            member={m}
+            {catalog}
+            cls={treeOf[m.id] ?? ''}
+            onselect={(c) => (treeOf = { ...treeOf, [m.id]: c })}
+          />
         </section>
       {/each}
     </div>
@@ -262,6 +264,11 @@ Class level {g.level}. What this hero has learned of this class."
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--gold);
+  }
+  /* The tree box is as tall as five rows of the tree and scrolls when a tree is longer. */
+  .treebox {
+    height: 400px;
+    min-height: 0;
   }
   .count {
     letter-spacing: 0;
@@ -367,16 +374,6 @@ Class level {g.level}. What this hero has learned of this class."
   .empty {
     grid-column: 1 / -1;
     margin: 6px 2px;
-  }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 2px 0;
-    border-top: 1px solid var(--line);
-  }
-  .tiny {
-    font-size: 10px;
   }
   [data-tip] {
     cursor: help;

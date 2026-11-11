@@ -1,6 +1,6 @@
 # Spellbook rebuild: skill rows, class books, all heroes at once
 
-Status: phases 1 to 4 done (tree data, class books, shop, migration; API; reading books in the Inventory; the skill box); phases 5 and 6 not started.
+Status: phases 1 to 5 done (tree data, class books, shop, migration; API; reading books in the Inventory; the skill box; the skill tree); phase 6 (deploy) not started.
 
 ## Goal
 
@@ -117,6 +117,13 @@ a test checks this for every tree. Trees are small today and grow row by row as 
 - `manage/skillBox.ts` (slots, available groups by class sorted by class level, what a click or a drop does), `manage/skillDnd.svelte.ts` (pointer drag between the two zones of one hero, long press for a finger) and `manage/skillTips.ts` (skill card text with level, power, requirements and the next level) are tested in `apps/web/test/skillBox.test.ts`.
 - The skill icons are placeholders: a box with the skill name, a border in the colour of its damage type and the level in the corner, until the real icons exist.
 - Checked in the browser with a throwaway account (five heroes in 1920 px): click and drag both ways, the AI-rule refusal, the locked boxes and a hover card. The tree box is a list of the open classes and their levels until phase 5.
+
+## Phase 5 notes (done)
+
+- `SkillTree.svelte` draws one class tree per hero: header with arrows and the class name and level, tabs, then the rows with SVG arrows between icons. `manage/skillTree.ts` (`treeLayout`, `iconState`, `rowLevels`, `initials`) is tested in `apps/web/test/skillTree.test.ts`. The old layout code in `classTabs.ts` (`classTreeView`, `missingFor`) is gone; the tab order and the arrows' wheel stay.
+- Icon states: carried (white ring), learned (lit, with its level), reachable (row open, dashed) and locked (row not open, dim); passive skills are diamonds. Icons are two letters until real icons exist.
+- The available-skills list became icons like the active ones (same box, dimmed when carried).
+- Checked in the browser with a throwaway account: five trees at 1920 px, the arrows and tabs of a hero with two trees, a hover card with its missing requirements.
 
 ## Open points to settle later (not blocking)
 
