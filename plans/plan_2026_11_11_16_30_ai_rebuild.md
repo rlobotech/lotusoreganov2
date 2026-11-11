@@ -1,6 +1,6 @@
 # AI rebuild: gambit lists for every hero
 
-Status: **phases 1 to 3 done** (engine, world/server, overview tab); phases 4 and 5 waiting for the go-ahead.
+Status: **phases 1 to 4 done** (engine, world/server, overview tab, editor); phase 5 (polish, README, deploy) waiting for the go-ahead.
 
 ## Goal
 
@@ -121,6 +121,13 @@ Movement { mode, value?, provoke: boolean }
 - The Edit button, the expanded editor and everything inside it are phase 4. `aiView.ts` holds the wording helpers (condition text, target, hover text, toggle) with tests in `aiView.test.ts`. The unused "pick a hero" screen was removed.
 - Checked in the browser with a throwaway account: columns line up, hovers and the switch work. Not deployed.
 
+## Phase 4 notes (editor, done)
+
+- Each hero's AI box has an Edit button (own heroes only). Edit mode: the other AI boxes hide, the other heroes' panels grey out, the edited box takes every column. The box header then also has "+ Row", "Set default AI" (asks twice: "Replace all rows?") and "Done".
+- Each row has Edit (opens its editor under the row; several can be open at once), up/down arrows and delete. An open row shows V (save this row alone) and X (cancel); both close it. A new row opens at the end and is only added when V is pressed. Switch, reorder, delete and default save at once.
+- The row editor: skill list (weapon attack, wait, learned active skills; changing the skill clears the rest and aims at the skill's first target), target buttons (only when the skill allows more than one; changing it drops conditions that do not fit), up to 5 conditions (Required / If possible toggle, value inputs, status list, earlier/later arrows, searchable list grouped as About me / The target must / Picks the target), and a before and an after move (modes from the catalog, range value, "Ignore free hits").
+- Code: `AiBox.svelte` (box, rows, per-row drafts), `AiRowEditor.svelte`, helpers and tests in `aiView.ts` / `aiEdit.test.ts`. Checked in the browser (edit, V, X, two rows open, add condition with search, new row with Wait, default AI) with a throwaway account, since deleted. Not deployed.
+
 ## Decisions (from the user)
 
 - **Ground** is a real target: the engine picks a tile for area skills (conditions like most enemies in radius, hits no ally).
@@ -130,4 +137,4 @@ Movement { mode, value?, provoke: boolean }
 
 ## Open questions
 
-None left. Waiting for the go-ahead to start phase 1.
+None left. Phase 5 (polish, README, deploy) waits for the go-ahead.

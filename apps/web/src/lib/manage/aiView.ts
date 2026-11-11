@@ -5,9 +5,11 @@ import {
   type AiConditionInfo,
   type AiRuleInfo,
   type AiTargetName,
+  type ConditionCatalogEntry,
+  type ConditionScopeName,
   type SkillInfo,
 } from '@game/shared';
-import { statusInfo } from '../labels.ts';
+import { STATUS_INFO, statusInfo } from '../labels.ts';
 
 const CATALOG = new Map(CONDITION_CATALOG.map((c) => [c.kind, c]));
 
@@ -101,3 +103,97 @@ export function toggled(rows: readonly AiRuleInfo[], index: number): AiRuleInfo[
     return next;
   });
 }
+
+// ---- The editor ----
+
+/** What a row can aim at: the targets of its skill (the weapon attack: enemies; wait: nothing). */
+export function targetsOf(
+  skill: string,
+  skills: readonly Pick<SkillInfo, 'id' | 'targets'>[],
+): AiTargetName[] {
+  if (skill === WAIT_ID) return [];
+  if (skill === WEAPON_ATTACK_ID) return ['enemy'];
+  return skills.find((s) => s.id === skill)?.targets ?? [];
+}
+
+/** The target conditions are checked against (wait aims at nothing, so only "self" conditions fit). */
+export const aimOf = (
+  row: AiRuleInfo,
+  skills: readonly Pick<SkillInfo, 'id' | 'side' | 'targets'>[],
+) => effectiveTarget(row, skills) ?? 'self';
+
+/** The conditions that fit a kind of target. */
+export const conditionsFor = (target: AiTargetName): ConditionCatalogEntry[] =>
+  CONDITION_CATALOG.filter((c) => c.scope === 'self' || c.targets.includes(target));
+
+export const SCOPE_LABELS: Record<ConditionScopeName, string> = {
+  self: 'About me',
+  filter: 'The target must',
+  rank: 'Picks the target',
+};
+
+/** A new condition with its starting value. */
+export function blankCondition(kind: string): AiConditionInfo {
+  const def = CATALOG.get(kind);
+  if (!def?.value) return { kind };
+  return { kind, value: def.value === 'status' ? 'poison' : (def.initial ?? 1) };
+}
+
+/** A row with another skill: everything but the switch starts over, aimed at the first kind the skill allows. */
+export function withSkill(
+  row: AiRuleInfo,
+  skill: string,
+  skills: readonly Pick<SkillInfo, 'id' | 'targets'>[],
+): AiRuleInfo {
+  const next: AiRuleInfo = { skill };
+  if (row.on === false) next.on = false;
+  const first = targetsOf(skill, skills)[0];
+  if (first) next.target = first;
+  return next;
+}
+
+/** A row aimed at another target: conditions that do not fit it are dropped. */
+export function withTarget(row: AiRuleInfo, target: AiTargetName): AiRuleInfo {
+  const fits = new Set(conditionsFor(target).map((c) => c.kind));
+  const next: AiRuleInfo = JSON.parse(JSON.stringify(row));
+  next.target = target;
+  const kept = (next.conditions ?? []).filter((c) => fits.has(c.kind));
+  if (kept.length) next.conditions = kept;
+  else delete next.conditions;
+  return next;
+}
+
+/** Rows with two neighbours swapped (or the same rows when off the ends). */
+export function swapped<T>(rows: readonly T[], i: number, j: number): T[] {
+  const out = [...rows];
+  if (i < 0 || j < 0 || i >= out.length || j >= out.length) return out;
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
+}
+
+/** Open editors by row index, after rows i and j swapped places. */
+export function swapDrafts<T>(drafts: Record<number, T>, i: number, j: number): Record<number, T> {
+  const out = { ...drafts };
+  delete out[i];
+  delete out[j];
+  if (i in drafts) out[j] = drafts[i]!;
+  if (j in drafts) out[i] = drafts[j]!;
+  return out;
+}
+
+/** Open editors by row index, after row i was deleted (the ones below move up). */
+export function dropDraft<T>(drafts: Record<number, T>, i: number): Record<number, T> {
+  const out: Record<number, T> = {};
+  for (const [k, v] of Object.entries(drafts)) {
+    const n = Number(k);
+    if (n < i) out[n] = v;
+    else if (n > i) out[n - 1] = v;
+  }
+  return out;
+}
+
+/** The choices of the status conditions. */
+export const STATUS_CHOICES = Object.entries(STATUS_INFO).map(([id, s]) => ({ id, name: s.name }));
+
+/** A copy of a row from reactive state. */
+export const copyRow = (row: AiRuleInfo): AiRuleInfo => JSON.parse(JSON.stringify(row));

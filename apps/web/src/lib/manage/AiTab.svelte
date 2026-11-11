@@ -1,32 +1,21 @@
 <script lang="ts">
-  import { WAIT_ID, WEAPON_ATTACK_ID, type AiRuleInfo, type MemberInfo } from '@game/shared';
+  import type { AiRuleInfo, MemberInfo } from '@game/shared';
   import { api } from '../api.ts';
   import { HoverTips } from '../hoverTips.svelte.ts';
   import { InventoryDnd, provideDnd } from '../inventory/dnd.svelte.ts';
   import CharacterPanel from '../inventory/CharacterPanel.svelte';
-  import { DAMAGE_COLORS } from '../inventory/itemUi.ts';
   import ItemPopover from '../inventory/ItemPopover.svelte';
   import TeamStrip from '../inventory/TeamStrip.svelte';
   import { mineFirst } from '../members.ts';
   import { manage, session } from '../session.svelte.ts';
   import TipCard from '../TipCard.svelte';
-  import {
-    actionName,
-    conditionsTip,
-    effectiveTarget,
-    shownConditions,
-    TARGET_LABELS,
-    toggled,
-  } from './aiView.ts';
-  import { cardAttr } from './skillTips.ts';
-  import { initials } from './skillTree.ts';
+  import AiBox from './AiBox.svelte';
 
   let { memberId = $bindable() }: { memberId: string | null } = $props();
 
   const party = $derived(session.party!);
   const members = $derived(mineFirst(party.members));
   const catalog = $derived(session.skills);
-  let error = $state('');
   let scroller = $state<HTMLElement | null>(null);
 
   // The worn gear is only looked at here: items open their card but cannot be moved.
@@ -47,32 +36,29 @@
       ?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
   }
 
-  /** Saves the whole list of a hero (the rows are saved together). */
-  async function save(m: MemberInfo, rows: AiRuleInfo[]) {
-    if (!m.mine) return;
-    error = await manage(() => api.setAi(party.id, m.id, rows));
+  /** The hero whose AI is open for editing: the other boxes hide and this one takes the width. */
+  let editing = $state<string | null>(null);
+
+  /** Saves the whole list of a hero (each row is confirmed on its own, the list goes together). */
+  async function save(m: MemberInfo, rows: AiRuleInfo[]): Promise<string> {
+    if (!m.mine) return '';
+    return manage(() => api.setAi(party.id, m.id, rows));
   }
 
-  const skillOf = (id: string) => catalog.find((s) => s.id === id);
-  const color = (id: string) => {
-    const t = skillOf(id)?.damageType;
-    return t ? (DAMAGE_COLORS[t as keyof typeof DAMAGE_COLORS] ?? '') : '';
-  };
-  const glyph = (id: string) =>
-    id === WEAPON_ATTACK_ID ? '⚔' : id === WAIT_ID ? '…' : initials(actionName(id, catalog));
-  const iconTip = (id: string) =>
-    id === WEAPON_ATTACK_ID
-      ? 'Weapon attack\nThe basic attack of the weapon in hand.'
-      : id === WAIT_ID
-        ? 'Wait\nDoes nothing this turn. Nothing below it is tried.'
-        : '';
+  async function reset(m: MemberInfo): Promise<string> {
+    return manage(() => api.resetAi(party.id, m.id));
+  }
+
+  function edit(m: MemberInfo) {
+    editing = editing === m.id ? null : m.id;
+    if (editing) memberId = m.id;
+  }
 </script>
 
 <svelte:window onscroll={tips.hide} />
 
 <div class="ai">
   <TeamStrip {members} selected={memberId} onselect={pick} />
-  {#if error}<p class="bad">{error}</p>{/if}
 
   <div class="scroller" bind:this={scroller} onscroll={tips.hide}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -84,7 +70,12 @@
       onpointerdown={tips.down}
     >
       {#each members as m (m.id)}
-        <div class="cell" class:sel={m.id === memberId} data-member={m.id}>
+        <div
+          class="cell"
+          class:sel={m.id === memberId}
+          class:dim={!!editing && editing !== m.id}
+          data-member={m.id}
+        >
           <CharacterPanel
             member={m}
             personalSize={party.personalBagSize}
@@ -97,52 +88,17 @@
       {/each}
 
       {#each members as m (m.id)}
-        <section class="card box" class:sel={m.id === memberId}>
-          <h4>
-            AI <span class="count">{m.ai.length} rows</span>
-          </h4>
-          <ol class="rows">
-            {#each m.ai as row, i (i)}
-              {@const s = skillOf(row.skill)}
-              {@const target = effectiveTarget(row, catalog)}
-              {@const { chips, more } = shownConditions(row)}
-              <li class="row" class:off={row.on === false}>
-                <span class="num">{i + 1}</span>
-                <button
-                  class="sw"
-                  class:on={row.on !== false}
-                  disabled={!m.mine}
-                  data-tip={row.on === false
-                    ? 'Off\nThis row is skipped.'
-                    : 'On\nClick to switch it off.'}
-                  onclick={() => void save(m, toggled(m.ai, i))}
-                >
-                  {row.on === false ? 'Off' : 'On'}
-                </button>
-                <span
-                  class="icon"
-                  class:special={!s}
-                  style:--c={color(row.skill) || 'var(--gold)'}
-                  data-tip={s ? undefined : iconTip(row.skill) || actionName(row.skill, catalog)}
-                  data-card={s ? cardAttr(s, m) : undefined}
-                >
-                  {glyph(row.skill)}
-                </span>
-                <span class="target" class:none={!target}>
-                  {target ? TARGET_LABELS[target] : '–'}
-                </span>
-                <span class="conds" data-tip={conditionsTip(row)}>
-                  {#each chips as c, k (k)}
-                    <span class="chip" class:optional={c.optional}>{c.text}</span>
-                  {/each}
-                  {#if more > 0}<span class="chip more">+{more}</span>{/if}
-                </span>
-              </li>
-            {:else}
-              <li class="muted small empty">No rows: this hero does nothing in a fight.</li>
-            {/each}
-          </ol>
-        </section>
+        {#if !editing || editing === m.id}
+          <AiBox
+            member={m}
+            {catalog}
+            selected={m.id === memberId}
+            editing={editing === m.id}
+            save={(rows) => save(m, rows)}
+            reset={() => reset(m)}
+            onedit={() => edit(m)}
+          />
+        {/if}
       {/each}
     </div>
   </div>
@@ -179,140 +135,8 @@
   .cell :global(.panel) {
     width: 100%;
   }
-  .card {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 10px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-  }
-  .card.sel {
-    border-color: #6a5a2a;
-  }
-  .box {
-    height: 520px;
-    min-height: 0;
-  }
-  h4 {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin: 0;
-    font-size: 11px;
-    font-weight: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--gold);
-  }
-  .count {
-    letter-spacing: 0;
-    color: var(--muted);
-  }
-  .rows {
-    flex: 1 1 0;
-    min-height: 0;
-    margin: 0;
-    padding: 0 2px 0 0;
-    list-style: none;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-  /* One line per row, like a gambit: number, On/Off, skill, target, conditions. */
-  .row {
-    display: grid;
-    grid-template-columns: 14px 32px 32px 44px 1fr;
-    align-items: center;
-    gap: 5px;
-    min-height: 40px;
-    padding: 3px 5px;
-    background: #14111a;
-    border: 1px solid var(--line);
-    border-left: 3px solid #4a6aa8;
-    border-radius: 6px;
-  }
-  .row.off {
-    opacity: 0.5;
-    border-left-color: #555;
-  }
-  .num {
-    font-size: 10px;
-    color: var(--muted);
-    text-align: right;
-  }
-  .sw {
-    padding: 1px 0;
-    font-size: 10px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    background: #2a2630;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    color: var(--muted);
-  }
-  .sw.on {
-    background: #1d3a1d;
-    border-color: #3f8a3f;
-    color: #9fe39f;
-  }
-  .icon {
-    width: 32px;
-    height: 32px;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    color: #fff;
-    border: 2px solid var(--c);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--c) 28%, #14111a);
-    cursor: help;
-    user-select: none;
-  }
-  .icon.special {
-    border-radius: 7px;
-  }
-  .target {
-    font-size: 11px;
-    color: var(--text);
-    text-align: center;
-  }
-  .target.none {
-    color: var(--muted);
-  }
-  .conds {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 3px;
-    min-width: 0;
-    cursor: help;
-  }
-  .chip {
-    padding: 0 5px;
-    font-size: 10px;
-    line-height: 1.5;
-    color: var(--text);
-    background: #1f1b27;
-    border: 1px solid #3a3446;
-    border-radius: 8px;
-  }
-  .chip.optional {
-    font-style: italic;
-    border-style: dashed;
-    color: var(--muted);
-  }
-  .chip.more {
-    color: var(--gold);
-  }
-  .empty {
-    padding: 8px 2px;
-  }
-  p {
-    margin: 0;
+  .cell.dim {
+    opacity: 0.45;
+    filter: grayscale(1);
   }
 </style>
