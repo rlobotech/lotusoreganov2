@@ -116,6 +116,13 @@ A character has attributes, equipment, skills and a combat AI. Attributes are mo
 - Nothing is thrown away automatically. When the bag is full the party simply stops picking up loot (a "bag full" line appears in the feed), so players must discard, sell in a city, or use the carrier pet.
 - Any player can mark an item as a favorite so it cannot be sold, discarded or lost on defeat.
 - Gold belongs to each character. Battle, quest and sale money is shared evenly among them.
+
+### Choosing a hero in the management screens
+
+- Nobody is selected when a screen opens. Click a hero's portrait (or, in the Inventory, the picture in the middle of its gear) to select it; click the selected hero again to unselect. Attributes, Spellbook and AI ask you to pick a hero until one is selected, and the selection carries over between those tabs.
+- With nobody selected, double or right click on a bag item does nothing and the item card has no "Equip" button; drag the item onto a slot instead.
+- A hero that dual wields (two one-handed weapons) can swap them by dragging one onto the other hand's slot. Only two one-handed weapons swap; a two-handed weapon or a shield does not.
+- Each character panel shows the party level next to its race and class.
 - Each player also has a personal bag of 5 slots (see Parties).
 
 ---

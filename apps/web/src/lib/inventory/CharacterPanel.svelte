@@ -12,6 +12,7 @@
     active = false,
     onsendgold,
     onpick,
+    level,
   }: {
     member: MemberInfo;
     personalSize: number;
@@ -20,6 +21,8 @@
     onsendgold?: (member: MemberInfo) => void;
     /** Clicking the figure selects this character, or unselects it when it is the selected one. */
     onpick?: (member: MemberInfo) => void;
+    /** The party's level, shown beside the race and class (the same for everyone in the party). */
+    level?: number;
   } = $props();
 
   const SLOT = 40;
@@ -41,10 +44,13 @@
         {member.gold}
       </button>
     </div>
-    <span class="muted small">
-      {cap(member.race)}
-      {cap(member.cls)}{member.mine ? '' : ' · other player'}
-    </span>
+    <div class="classline muted small">
+      <span>
+        {cap(member.race)}
+        {cap(member.cls)}{member.mine ? '' : ' · other player'}
+      </span>
+      {#if level !== undefined}<span class="lvl">Lvl {level}</span>{/if}
+    </div>
   </header>
 
   <div class="doll">
@@ -115,6 +121,15 @@
   }
   .other {
     background: #131118;
+  }
+  .classline {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2px 8px;
+  }
+  .lvl {
+    white-space: nowrap;
   }
   header {
     display: flex;

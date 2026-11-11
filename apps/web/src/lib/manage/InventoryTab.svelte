@@ -73,6 +73,7 @@
       <CharacterPanel
         member={m}
         personalSize={party.personalBagSize}
+        level={party.level}
         active={m.id === memberId}
         onsendgold={(who) => (sending = who)}
         onpick={(who) => show(who.id)}
