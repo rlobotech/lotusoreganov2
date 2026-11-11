@@ -1,261 +1,417 @@
 <script lang="ts">
-  import type { ItemInfo } from '@game/shared';
+  import type { MemberInfo, SkillInfo } from '@game/shared';
   import { api } from '../api.ts';
-  import { cap } from '../labels.ts';
+  import { HoverTips } from '../hoverTips.svelte.ts';
+  import { InventoryDnd, provideDnd } from '../inventory/dnd.svelte.ts';
+  import CharacterPanel from '../inventory/CharacterPanel.svelte';
+  import { DAMAGE_COLORS } from '../inventory/itemUi.ts';
+  import ItemPopover from '../inventory/ItemPopover.svelte';
+  import TeamStrip from '../inventory/TeamStrip.svelte';
+  import { mineFirst } from '../members.ts';
   import { manage, session } from '../session.svelte.ts';
-  import MemberChips from './MemberChips.svelte';
-  import ClassTree from './ClassTree.svelte';
+  import TipCard from '../TipCard.svelte';
+  import {
+    availableGroups,
+    clickAction,
+    dropAction,
+    hasRoom,
+    slotsOf,
+    type SkillMove,
+  } from './skillBox.ts';
+  import { SkillDnd, type HeldSkill } from './skillDnd.svelte.ts';
+  import { SPELLBOOK_TIPS, skillTip, slotTip } from './skillTips.ts';
 
-  let { memberId = $bindable() }: { memberId: string } = $props();
+  let { memberId = $bindable() }: { memberId: string | null } = $props();
 
   const party = $derived(session.party!);
-  const m = $derived(party.members.find((x) => x.id === memberId) ?? party.members[0]!);
-  const skillInfo = (id: string) => session.skills.find((s) => s.id === id);
+  const members = $derived(mineFirst(party.members));
+  const catalog = $derived(session.skills);
+  const info = (id: string) => catalog.find((s) => s.id === id);
   let error = $state('');
-  /** The skills as the tree of each class (default) or as a plain list. */
-  let view = $state<'tree' | 'list'>('tree');
+  let scroller = $state<HTMLElement | null>(null);
 
-  function skillLine(id: string): string {
-    const s = skillInfo(id);
-    if (!s) return '';
-    const bits = [s.range <= 1 ? (s.side === 'self' ? 'self' : 'melee') : `range ${s.range}`];
-    if (s.manaCost) bits.push(`${s.manaCost} mana`);
-    if (s.cooldown) bits.push(`cooldown ${s.cooldown}`);
-    if (s.radius) bits.push('area');
-    if (s.retreat) bits.push('steps back');
-    if (s.free) bits.push('free action');
-    if (s.status) bits.push(s.status.id.replace('_', ' '));
-    if (s.weapons) bits.push(`needs ${s.weapons.join(' or ')}`);
-    return bits.join(' · ');
-  }
-  const kindLine = (id: string) => {
-    const s = skillInfo(id);
-    if (!s) return '';
-    return s.kind === 'heal'
-      ? 'Heals'
-      : s.kind === 'summon'
-        ? 'Calls up an ally'
-        : s.kind === 'status'
-          ? 'Effect'
-          : s.damageType
-            ? `${cap(s.damageType)} damage`
-            : 'Weapon damage';
-  };
-
-  /** Known skills grouped by class tree; skills without one (the basic attack) come first. */
-  const groups = $derived.by(() => {
-    const out = new Map<string, string[]>();
-    for (const id of m.skills) {
-      const school = skillInfo(id)?.home ?? '';
-      out.set(school, [...(out.get(school) ?? []), id]);
-    }
-    return [...out.entries()].sort(([a], [b]) =>
-      a === '' ? -1 : b === '' ? 1 : a.localeCompare(b),
-    );
-  });
-  const schoolName = (id: string) => m.classSkills.find((s) => s.id === id)?.name ?? cap(id);
-  const levelOf = (id: string) => m.skillLevels[id];
-  const progress = (id: string) => {
-    const l = levelOf(id);
-    return l ? `level ${l.level}${l.next === null ? ' (max)' : ` · ${l.xp}/${l.next}`}` : '';
-  };
-
-  /** Skill books in the shared bag and in the personal bags of characters you control. */
-  const books = $derived<ItemInfo[]>(
-    [...party.bag, ...party.members.filter((x) => x.mine).flatMap((x) => x.bag)].filter(
-      (i) => i.teachesClass,
-    ),
+  // The worn gear is only looked at here: items open their card but cannot be moved.
+  provideDnd(
+    new InventoryDnd({ move: () => undefined, quick: () => undefined, owns: () => false }),
   );
+  const tips = new HoverTips();
 
-  async function carry(id: string) {
-    error = await manage(() => api.carrySkill(party.id, m.id, id));
-  }
-  async function putDown(id: string) {
-    error = await manage(() => api.putDownSkill(party.id, m.id, id));
+  /** Selects a hero (its column is highlighted and scrolled into view), or unselects it. */
+  function pick(id: string) {
+    if (memberId === id) {
+      memberId = null;
+      return;
+    }
+    memberId = id;
+    scroller
+      ?.querySelector(`[data-member="${id}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
   }
 
-  async function learn(item: ItemInfo) {
-    error = await manage(() => api.learn(party.id, m.id, item.id));
+  async function apply(m: MemberInfo, id: string, move: SkillMove | null) {
+    if (!move || !m.mine) return;
+    // A full set of active skills: nothing happens.
+    if (move === 'carry' && !hasRoom(m)) return;
+    error = await manage(() =>
+      move === 'carry' ? api.carrySkill(party.id, m.id, id) : api.putDownSkill(party.id, m.id, id),
+    );
   }
+
+  const dnd = new SkillDnd((held: HeldSkill, to) => {
+    const m = party.members.find((x) => x.id === held.memberId);
+    if (m) void apply(m, held.id, dropAction(held.from, to));
+  });
+
+  const color = (s: SkillInfo | undefined) =>
+    s?.damageType ? (DAMAGE_COLORS[s.damageType as keyof typeof DAMAGE_COLORS] ?? '') : '';
+  const levelOf = (m: MemberInfo, id: string) => m.skillLevels[id]?.level ?? 1;
 </script>
 
-<MemberChips bind:selected={memberId} />
+<svelte:window onscroll={tips.hide} />
 
-<div class="card">
-  <div class="row">
-    <h3>{m.name}</h3>
-    <span class="muted">{cap(m.race)} {cap(m.cls)}</span>
-  </div>
-  <div class="row views">
-    <span class="muted small">{m.equipped.length}/{m.equipLimit} skills carried</span>
-    <span class="tabs">
-      <button
-        class:on={view === 'tree'}
-        aria-pressed={view === 'tree'}
-        onclick={() => (view = 'tree')}>Trees</button
-      >
-      <button
-        class:on={view === 'list'}
-        aria-pressed={view === 'list'}
-        onclick={() => (view = 'list')}>List</button
-      >
-    </span>
+<div class="book">
+  <TeamStrip {members} selected={memberId} onselect={pick} />
+  {#if error}<p class="bad">{error}</p>{/if}
+
+  <div class="scroller" bind:this={scroller} onscroll={tips.hide}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="grid"
+      style:--n={members.length}
+      onpointerover={tips.over}
+      onpointerout={tips.out}
+      onpointerdown={tips.down}
+    >
+      <!-- One row per box; every hero is a column, so the boxes line up across the party. -->
+      {#each members as m (m.id)}
+        <div class="cell" class:sel={m.id === memberId} data-member={m.id}>
+          <CharacterPanel
+            member={m}
+            personalSize={party.personalBagSize}
+            level={party.level}
+            active={m.id === memberId}
+            compact
+            onpick={(who) => pick(who.id)}
+          />
+        </div>
+      {/each}
+
+      {#each members as m (m.id)}
+        <section class="card box" class:sel={m.id === memberId}>
+          <h4 data-tip={SPELLBOOK_TIPS.active}>
+            Active skills <span class="count">{m.equipped.length}/{m.equipLimit}</span>
+          </h4>
+          <div
+            class="active"
+            class:valid={dnd.accepts(m.id, 'active')}
+            class:hot={dnd.accepts(m.id, 'active') && dnd.over === 'active'}
+            data-zone="active"
+            data-member={m.id}
+          >
+            {#each slotsOf(m) as slot (slot.index)}
+              {@const s = slot.skill ? info(slot.skill) : undefined}
+              {#if slot.skill && s}
+                {@const issue = m.skillIssues[slot.skill]}
+                <div
+                  class="slot full"
+                  class:issue={!!issue}
+                  class:lifted={dnd.dragging?.id === slot.skill && dnd.dragging.memberId === m.id}
+                  style:--c={color(s) || 'var(--gold)'}
+                  data-tip={skillTip(
+                    s,
+                    m,
+                    issue ? `Cannot be used now: ${issue}.` : 'Click to put it away.',
+                  )}
+                  use:dnd.draggable={{
+                    memberId: m.id,
+                    id: slot.skill,
+                    from: 'active',
+                    movable: m.mine,
+                    onclick: () => void apply(m, slot.skill!, clickAction('active', true)),
+                  }}
+                >
+                  <span class="name">{s.name}</span>
+                  <span class="lv">{levelOf(m, slot.skill)}</span>
+                </div>
+              {:else}
+                <div class="slot" class:locked={slot.locked} data-tip={slotTip(slot.index, m)}>
+                  {#if slot.locked}<span class="lock">locked</span>{/if}
+                </div>
+              {/if}
+            {/each}
+          </div>
+
+          <h4 data-tip={SPELLBOOK_TIPS.available}>Available skills</h4>
+          <div
+            class="available"
+            class:valid={dnd.accepts(m.id, 'available')}
+            class:hot={dnd.accepts(m.id, 'available') && dnd.over === 'available'}
+            data-zone="available"
+            data-member={m.id}
+          >
+            {#each availableGroups(m, catalog) as g (g.cls)}
+              <div
+                class="cls"
+                data-tip="{g.name} skills
+Class level {g.level}. What this hero has learned of this class."
+              >
+                {g.name}
+              </div>
+              {#each g.skills as s (s.id)}
+                {@const carried = m.equipped.includes(s.id)}
+                <div
+                  class="item"
+                  class:carried
+                  style:--c={color(s) || 'var(--gold)'}
+                  data-tip={skillTip(
+                    s,
+                    m,
+                    carried ? 'Carried: it is in an active slot.' : 'Click to carry it.',
+                  )}
+                  use:dnd.draggable={{
+                    memberId: m.id,
+                    id: s.id,
+                    from: 'available',
+                    movable: m.mine && !carried,
+                    onclick: () => void apply(m, s.id, clickAction('available', carried)),
+                  }}
+                >
+                  <span class="name">{s.name}</span>
+                  {#if carried}<span class="tag">active</span>{/if}
+                  <span class="lv">{levelOf(m, s.id)}</span>
+                </div>
+              {/each}
+            {:else}
+              <p class="muted small empty">
+                No skills to carry yet. Read a class book in the Inventory.
+              </p>
+            {/each}
+          </div>
+        </section>
+      {/each}
+
+      {#each members as m (m.id)}
+        <section class="card tree" class:sel={m.id === memberId}>
+          <h4 data-tip={SPELLBOOK_TIPS.tree}>Skill tree</h4>
+          {#each m.classSkills.filter((c) => c.open) as c (c.id)}
+            <div class="row">
+              <span>{c.name}</span>
+              <span><strong>{c.level}</strong> <span class="muted tiny">/ {c.max}</span></span>
+            </div>
+          {/each}
+        </section>
+      {/each}
+    </div>
   </div>
 </div>
 
-{#if view === 'tree'}
-  <ClassTree
-    skills={session.skills}
-    member={m}
-    level={party.level}
-    {error}
-    onCarry={carry}
-    onPutDown={putDown}
-  />
-{:else}
-  <div class="card">
-    <div class="label">Class skills</div>
-    {#each m.classSkills.filter((x) => x.level > 0) as s (s.id)}
-      <div class="school">
-        <div class="row">
-          <span>{s.name}</span>
-          <span class="muted small">level {s.level}/{s.max}</span>
-        </div>
-        <div
-          class="bar"
-          role="progressbar"
-          aria-label="{s.name} level"
-          aria-valuenow={s.level}
-          aria-valuemin={0}
-          aria-valuemax={s.max}
-        >
-          <div class="fill xp" style:width="{(s.level / s.max) * 100}%"></div>
-        </div>
-      </div>
-    {/each}
-    <div class="muted small">
-      A class skill level is the sum of its skills' levels. Skills level up by being used, and only
-      the skills you carry ({m.equipped.length}/{m.equipLimit}) are used.
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="label">Skills ({m.equipped.length}/{m.equipLimit} carried)</div>
-    {#if error}<p class="bad small">{error}</p>{/if}
-    {#each groups as [school, ids] (school)}
-      {#if school}<div class="group">{schoolName(school)}</div>{/if}
-      {#each ids as id (id)}
-        {@const s = skillInfo(id)}
-        <div class="skill">
-          <div class="head">
-            <span>
-              {s?.name ?? id}
-              {#if m.equipped.includes(id)}<span class="muted small">(carried)</span>{/if}
-            </span>
-            {#if m.mine && s?.usable && !s.passive && s.home}
-              {#if m.equipped.includes(id)}
-                <button class="small-btn" onclick={() => putDown(id)}>Put down</button>
-              {:else}
-                <button
-                  class="small-btn"
-                  disabled={m.equipped.length >= m.equipLimit}
-                  title={m.equipped.length >= m.equipLimit
-                    ? `Only ${m.equipLimit} skills can be carried at this level`
-                    : ''}
-                  onclick={() => carry(id)}>Carry</button
-                >
-              {/if}
-            {/if}
-          </div>
-          {#if m.skillIssues[id]}<div class="bad small">
-              Cannot be used now: {m.skillIssues[id]}
-            </div>{/if}
-          <div class="muted small">
-            {progress(id)}{levelOf(id) ? ' · ' : ''}{s?.passive
-              ? 'passive'
-              : kindLine(id)}{s?.usable === false && !s?.passive
-              ? ' · not usable yet'
-              : ''}{s?.usable ? ' · ' : ''}{s?.usable ? skillLine(id) : ''}
-          </div>
-        </div>
-      {/each}
-    {/each}
-
-    {#if m.locked.length}
-      <div class="label">Not learned yet</div>
-      {#each m.locked as l (l.skill)}
-        {@const s = skillInfo(l.skill)}
-        <div class="skill locked">
-          <div>{s?.name ?? l.skill}</div>
-          <div class="muted small">Needs: {l.missing}</div>
-        </div>
-      {/each}
-    {/if}
-    <div class="muted small">Choose when each skill is used in the AI tab.</div>
-  </div>
-{/if}
-
-{#if books.length}
-  <div class="card">
-    <div class="label">Skill books</div>
-    {#each books as b (b.id)}
-      <div class="row book">
-        <div>
-          <div class={b.rarity}>{b.name}</div>
-          <div class="muted small">
-            Opens the {cap(b.teachesClass!)} skill tree
-          </div>
-        </div>
-        <button disabled={!m.mine} onclick={() => learn(b)}>
-          {m.name} reads it
-        </button>
-      </div>
-    {/each}
-    {#if error}<p class="bad small">{error}</p>{/if}
-  </div>
-{/if}
+<TipCard {tips} />
+<ItemPopover worn={() => []} />
 
 <style>
-  h3 {
-    margin: 0;
-  }
-  .views {
-    align-items: center;
-  }
-  .tabs {
+  .book {
     display: flex;
-    gap: 6px;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
   }
-  .tabs button.on {
-    border-color: var(--gold);
+  .scroller {
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: thin;
   }
-  .skill {
-    border-top: 1px solid var(--line);
-    padding-top: 8px;
+  /* One column per hero, as wide as an inventory panel, so five fit in 1920 px. */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--n), 264px);
+    gap: 10px;
+    justify-content: center;
+    width: max-content;
+    min-width: 100%;
+    font-size: 12px;
   }
-  .head {
+  .cell {
+    display: flex;
+  }
+  .cell :global(.panel) {
+    width: 100%;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  .card.sel {
+    border-color: #6a5a2a;
+  }
+  /* The skill box has its own size: the active skills stay where they are and only the list scrolls. */
+  .box {
+    height: 340px;
+    min-height: 0;
+  }
+  h4 {
     display: flex;
     justify-content: space-between;
+    align-items: baseline;
+    margin: 0;
+    font-size: 11px;
+    font-weight: normal;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+  }
+  .count {
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .active {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    padding: 4px;
+    margin-bottom: 4px;
+    border: 1px dashed transparent;
+    border-radius: 6px;
+  }
+  .slot {
+    position: relative;
+    height: 50px;
+    box-sizing: border-box;
+    display: flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    padding: 2px 3px;
+    text-align: center;
+    background: #0d0b10;
+    border: 1px solid var(--line);
+    border-radius: 6px;
   }
-  .small-btn {
-    min-height: 0;
-    padding: 2px 10px;
-    font-size: 13px;
+  .slot.locked {
+    opacity: 0.45;
+    background: repeating-linear-gradient(135deg, #0d0b10, #0d0b10 5px, #15121a 5px, #15121a 10px);
   }
-  .locked {
-    opacity: 0.75;
-  }
-  .group {
-    margin-top: 6px;
-    font-size: 12px;
+  .lock {
+    font-size: 9px;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: var(--muted, #8a8494);
+    color: var(--muted);
   }
-  .book {
+  .slot.full {
+    border-color: var(--c);
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .slot.issue {
+    border-color: #d05a5a;
+    box-shadow: inset 0 0 0 1px #d05a5a;
+  }
+  .slot.lifted {
+    opacity: 0.4;
+  }
+  .slot .name {
+    font-size: 10px;
+    line-height: 1.15;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  .slot .lv {
+    position: absolute;
+    right: 3px;
+    bottom: 1px;
+    font-size: 9px;
+    color: var(--gold);
+  }
+  .available {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 2px 4px 2px 2px;
+    border: 1px dashed transparent;
+    border-radius: 6px;
+  }
+  .valid {
+    border-color: #5ab85a;
+  }
+  .hot {
+    background: #1c2a1c;
+  }
+  .cls {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 3px 2px 2px;
+    background: var(--panel);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--gold);
+    border-bottom: 1px solid var(--line);
+  }
+  .item {
+    display: flex;
     align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 2px 6px;
+    margin-top: 3px;
+    background: #0d0b10;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--c);
+    border-radius: 4px;
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .item.carried {
+    opacity: 0.5;
+  }
+  .item .name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .tag {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #8affb0;
+  }
+  .item .lv {
+    font-size: 12px;
+    color: var(--gold);
+  }
+  .empty {
+    margin: 6px 2px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
     gap: 8px;
+    padding: 2px 0;
+    border-top: 1px solid var(--line);
+  }
+  .tiny {
+    font-size: 10px;
+  }
+  [data-tip] {
+    cursor: help;
+  }
+  .slot.full,
+  .item {
+    cursor: grab;
+  }
+  p {
+    margin: 0;
   }
 </style>

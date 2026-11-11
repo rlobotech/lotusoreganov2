@@ -1,6 +1,6 @@
 # Spellbook rebuild: skill rows, class books, all heroes at once
 
-Status: phases 1 to 3 done (tree data, class books, shop, migration; API; reading books in the Inventory); phases 4 to 6 not started.
+Status: phases 1 to 4 done (tree data, class books, shop, migration; API; reading books in the Inventory; the skill box); phases 5 and 6 not started.
 
 ## Goal
 
@@ -110,6 +110,13 @@ a test checks this for every tree. Trees are small today and grow row by row as 
 - The book card has `Read: <hero>` buttons (the selected hero, or every hero you control when nobody is selected), disabled with the reason when the hero already knows row 1 or belongs to another player. `inventory/books.ts` holds the checks (`readProblem`, `newSkillNames`), tested in `apps/web/test/books.test.ts`.
 - The old Spellbook tab still has its own books list until phase 4 removes it.
 - Checked in the browser with a throwaway account: Read button, drag onto a hero, the learned message and the book leaving the bag; the account and local servers were removed afterwards.
+
+## Phase 4 notes (done)
+
+- `SpellbookTab` is rebuilt like the Attributes tab (no hero is selected by default, the selection carries over between tabs). The hover cards moved into `hoverTips.svelte.ts` and `TipCard.svelte`, shared with the Attributes tab. The old `ClassTree`, the list view and the books list are removed.
+- `manage/skillBox.ts` (slots, available groups by class sorted by class level, what a click or a drop does), `manage/skillDnd.svelte.ts` (pointer drag between the two zones of one hero, long press for a finger) and `manage/skillTips.ts` (skill card text with level, power, requirements and the next level) are tested in `apps/web/test/skillBox.test.ts`.
+- The skill icons are placeholders: a box with the skill name, a border in the colour of its damage type and the level in the corner, until the real icons exist.
+- Checked in the browser with a throwaway account (five heroes in 1920 px): click and drag both ways, the AI-rule refusal, the locked boxes and a hover card. The tree box is a list of the open classes and their levels until phase 5.
 
 ## Open points to settle later (not blocking)
 

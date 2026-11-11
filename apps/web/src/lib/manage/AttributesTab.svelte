@@ -8,10 +8,11 @@
   import { api } from '../api.ts';
   import { InventoryDnd, provideDnd } from '../inventory/dnd.svelte.ts';
   import CharacterPanel from '../inventory/CharacterPanel.svelte';
-  import { placeTooltip } from '../inventory/gesture.ts';
+  import { HoverTips } from '../hoverTips.svelte.ts';
   import { DAMAGE_LABELS } from '../inventory/itemUi.ts';
   import ItemPopover from '../inventory/ItemPopover.svelte';
   import TeamStrip from '../inventory/TeamStrip.svelte';
+  import TipCard from '../TipCard.svelte';
   import { ATTR_LABELS, ATTRS } from '../labels.ts';
   import { mineFirst } from '../members.ts';
   import { manage, session } from '../session.svelte.ts';
@@ -57,51 +58,8 @@
       ?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
   }
 
-  // ---- hover cards: anything with a data-tip attribute explains itself ----
-  let tipText = $state('');
-  let tipEl = $state<HTMLElement | null>(null);
-  let tipHost: HTMLElement | null = null;
-  let tipRect = $state<{ left: number; top: number; right: number; bottom: number } | null>(null);
-  let tipPos = $state({ x: 0, y: 0 });
-
-  function showTip(host: HTMLElement) {
-    tipHost = host;
-    tipText = host.dataset.tip ?? '';
-    tipRect = host.getBoundingClientRect();
-  }
-  function hideTip() {
-    tipHost = null;
-    tipRect = null;
-    tipText = '';
-  }
-  const hostOf = (target: EventTarget | null) =>
-    (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
-
-  function over(e: PointerEvent) {
-    if (e.pointerType === 'touch') return;
-    const host = hostOf(e.target);
-    if (host && host !== tipHost) showTip(host);
-    else if (!host) hideTip();
-  }
-  function out(e: PointerEvent) {
-    if (e.pointerType === 'touch') return;
-    const to = e.relatedTarget as Node | null;
-    if (tipHost && !(to && tipHost.contains(to))) hideTip();
-  }
-  // A finger has no hover: touching something shows its card, touching it again or elsewhere hides it.
-  function down(e: PointerEvent) {
-    if (e.pointerType !== 'touch') return;
-    const host = hostOf(e.target);
-    if (host && host !== tipHost) showTip(host);
-    else hideTip();
-  }
-
-  // Place the card next to its element once it has a size.
-  $effect(() => {
-    if (!tipRect || !tipEl) return;
-    const r = tipEl.getBoundingClientRect();
-    tipPos = placeTooltip(tipRect, { w: r.width, h: r.height }, { w: innerWidth, h: innerHeight });
-  });
+  // Hover cards: anything with a data-tip attribute explains itself.
+  const tips = new HoverTips();
 
   const PHYSICAL: DamageTypeName[] = ['piercing', 'smash', 'cut', 'blood'];
   const MAGICAL: DamageTypeName[] = [
@@ -123,20 +81,20 @@
   const label = (t: DamageTypeName) => DAMAGE_LABELS[t];
 </script>
 
-<svelte:window onscroll={hideTip} />
+<svelte:window onscroll={tips.hide} />
 
 <div class="attrs">
   <TeamStrip {members} selected={memberId} onselect={pick} />
   {#if error}<p class="bad">{error}</p>{/if}
 
-  <div class="scroller" bind:this={scroller} onscroll={hideTip}>
+  <div class="scroller" bind:this={scroller} onscroll={tips.hide}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="grid"
       style:--n={members.length}
-      onpointerover={over}
-      onpointerout={out}
-      onpointerdown={down}
+      onpointerover={tips.over}
+      onpointerout={tips.out}
+      onpointerdown={tips.down}
     >
       <!-- One row per square; every hero is a column, so the squares line up across the party. -->
       {#each members as m (m.id)}
@@ -307,13 +265,7 @@
   </div>
 </div>
 
-{#if tipText && tipRect}
-  <div class="tipcard" bind:this={tipEl} style="left:{tipPos.x}px;top:{tipPos.y}px" role="tooltip">
-    {#each tipText.split('\n') as line, i}
-      {#if i === 0}<strong>{line}</strong>{:else}<span>{line}</span>{/if}
-    {/each}
-  </div>
-{/if}
+<TipCard {tips} />
 
 <ItemPopover worn={() => []} />
 
@@ -497,28 +449,5 @@
   }
   [data-tip] {
     cursor: help;
-  }
-  .tipcard {
-    position: fixed;
-    z-index: 80;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: max-content;
-    max-width: 280px;
-    padding: 8px 10px;
-    background: rgba(13, 11, 16, 0.97);
-    border: 1px solid var(--gold);
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.35;
-    pointer-events: none;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-  }
-  .tipcard strong {
-    color: var(--gold);
-  }
-  .tipcard span {
-    color: var(--text);
   }
 </style>

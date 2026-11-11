@@ -78,11 +78,7 @@
     {:else if tab === 'attributes'}
       <AttributesTab bind:memberId />
     {:else if tab === 'spellbook'}
-      {#if memberId}
-        <SpellbookTab bind:memberId={() => memberId!, (id) => (memberId = toggled(id))} />
-      {:else}
-        <PickHero what="skills" onpick={(id) => (memberId = id)} />
-      {/if}
+      <SpellbookTab bind:memberId />
     {:else if tab === 'quests'}
       <QuestsTab />
     {:else if tab === 'ai'}
