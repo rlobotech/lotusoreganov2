@@ -311,7 +311,7 @@ scripts/deploy.sh                 # type check, build, upload, install, switch, 
 scripts/deploy.sh --skip-checks   # same without the type check
 scripts/deploy.sh --rollback      # go back to the previous release
 ```
-The script keeps the last 5 releases in `/opt/lotus/releases`; `/opt/lotus/current` points to the live one. If the new release does not answer `/health`, it switches back by itself.
+A deploy opens several SSH connections in a row; if SSH then times out, the firewall's rate limit is blocking you for a minute or two (stop retrying and wait). The script keeps the last 5 releases in `/opt/lotus/releases`; `/opt/lotus/current` points to the live one. If the new release does not answer `/health`, it switches back by itself.
 
 **On the server** (`ssh -i ~/.ssh/rafael-lobo-key.pem ubuntu@54.232.41.126`):
 ```bash

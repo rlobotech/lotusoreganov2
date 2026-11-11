@@ -1,6 +1,6 @@
 # Attribute system rebuild and the new Attributes tab
 
-Status: in progress (phases 1-3 done)
+Status: done (deployed to lotusoregano.duckdns.org)
 
 ## Goal
 
@@ -65,7 +65,7 @@ Same shape as the Inventory screen: portrait strip on top, then one column per h
 1. **Engine model (done: Wisdom renamed to Energy everywhere in code; `UnitDef.model: "hero"` and `bonus`, `deriveHero`, group scaling, `hitChanceBetween`, flat hero mana costs; monsters untouched; the balance check waits for phase 2 because the world does not use the hero model yet):** `energy`, the hero stat model, group scaling, hit chance, mana, monster path kept; tests and balance check. (Fight logs of heroes change on purpose: the golden hashes for hero fights are replaced after checking by eye.)
 2. **World and saved data (done: see the notes below):** members, points, caps, items and requirements, migration; tests.
 3. **API and the new tab (done: `MemberInfo` gains `derived.manaRegen`, `combat.gains` and `combat.offWeapon`; shared `BASE_ATTRIBUTE` and `MAX_ATTRIBUTE`; the tab is a grid with one column per hero, checked at 1920 px, a phone width, and with real point placement):** `MemberInfo`, the tab layout and squares, point placement, selection, responsive behavior; browser check at 1920 and phone width.
-4. **Balance, docs, deploy:** retune with the balance tools, README, plan done, deploy and a live pass.
+4. **Balance, docs, deploy (done):** retune with the balance tools, README, plan done, deploy and a live pass.
 
 ## Risks and open points
 
@@ -92,3 +92,9 @@ Same shape as the Inventory screen: portrait strip on top, then one column per h
 - Retuned monster power instead (`MONSTER_POWER = 1.5`, growth `-0.35`, so monsters get a little weaker relative to heroes as levels rise): `balance:levels` now gives 100% wins to level 5, then 92 to 98% at every level up to 100, with about 16 to 31% health lost per won fight (old rules: 88 to 100%, about 25%). Before the retune the flat gains alone gave 23% wins at level 100.
 - `balance:encounters` was run and looks sane (most encounters 0 to 10% defeats, a few western highlands and fen encounters harder); `balance:rates` and the summons were not rechecked.
 - The new hero health at level 100 (about 2,100 to 2,800) is below the old target of 5,000 to 10,000, which is why monsters were weakened rather than heroes strengthened; zone and boss tuning will need a pass later (the user said boss stats come later).
+
+## Phase 4 notes
+
+- `balance:rates` only prints encounter rates (no stats), unaffected. Parties of other class mixes at the new rules (40 fights per level): melee (warrior, barbarian, paladin, priest) 100% wins, 13 to 31% health lost; ranged and casters (mage, ranger, rogue, druid) 98 to 100% wins, 15 to 24% lost; **summoners (warlock, necromancer, warrior, priest) 100% wins with only 6 to 9% health lost: summons are clearly strong** and are the first thing to tune next.
+- Deployed as release r20261111-111037 after a database backup. Migration 0005 ran (no `"wis"` left in the 3 saved parties) and the worker normalized them: every hero is on the new rules (attrModel 2) with its attribute points reset and spent in the class pattern (for example a level 23 party member has 22 points placed).
+- The new rules lower hero health at level 100 to about 2,100 to 2,800 and make early levels easier; boss and zone tuning will need a pass later (the user said boss stats come later).
