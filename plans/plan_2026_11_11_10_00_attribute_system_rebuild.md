@@ -1,6 +1,6 @@
 # Attribute system rebuild and the new Attributes tab
 
-Status: in progress (phase 1 done)
+Status: in progress (phases 1-2 done)
 
 ## Goal
 
@@ -62,7 +62,7 @@ Same shape as the Inventory screen: portrait strip on top, then one column per h
 ## Phases
 
 1. **Engine model (done: Wisdom renamed to Energy everywhere in code; `UnitDef.model: "hero"` and `bonus`, `deriveHero`, group scaling, `hitChanceBetween`, flat hero mana costs; monsters untouched; the balance check waits for phase 2 because the world does not use the hero model yet):** `energy`, the hero stat model, group scaling, hit chance, mana, monster path kept; tests and balance check. (Fight logs of heroes change on purpose: the golden hashes for hero fights are replaced after checking by eye.)
-2. **World and saved data:** members, points, caps, items and requirements, migration; tests.
+2. **World and saved data (done: see the notes below):** members, points, caps, items and requirements, migration; tests.
 3. **API and the new tab:** `MemberInfo`, the tab layout and squares, point placement, selection, responsive behavior; browser check at 1920 and phone width.
 4. **Balance, docs, deploy:** retune with the balance tools, README, plan done, deploy and a live pass.
 
@@ -75,3 +75,12 @@ Same shape as the Inventory screen: portrait strip on top, then one column per h
 - **Summons:** warlock and necromancer summons scale from the caster's attributes; with 10 to 109 instead of old class bases they will be weaker or stronger and need a pass in balance.
 - **Gear and books** that required Wisdom now require Energy; item names and tooltips say Energy.
 - **Existing replays** (old fights) keep working; nothing in the log format changes.
+
+## Phase 2 notes (what was built and measured)
+
+- Heroes now use the hero model: 10 in every attribute (class bases, class growth, race modifiers and class move are gone), gear bonuses on top, points placed up to 10 + points = 100, one point per level (a hero created at level 20 starts with 19). Gear can also carry flat hero bonuses (`Item.stats`: mana, evasion %, critical %, initiative, accuracy %, move); no item generates them yet.
+- Item requirements were lowered to `floor(itemLevel x 0.25)` (25 at item level 100) because heroes now reach about 35 to 60 in their main attribute at level 100.
+- Saved parties: migration `0005_energy_attribute.sql` renames `"wis"` to `"energy"` inside the saved JSON; a hero saved before the new rules is reset when it is next loaded (alloc to 0, points = level minus 1, spent in the class order for auto-spend heroes), once (`Member.attrModel = 2`). The worker normalizes a party before advancing it too.
+- Tuning (balance tool `balance:levels`, 60 fights per level, same-level monsters, common gear). Old rules: wins 88 to 100% at every level, about 25% health lost per win. New hero model with only the 110-health start and 1%-per-point attributes: 100% wins up to level 10, falling to 10% at level 100. After adding two hero curves in the engine, `HERO.hpPerLevel = 0.3` (health per level, so 100 base health grows about 31x by level 100) and `HERO.damagePerLevel = 0.008` (attack grows 0.8% per level on top of the attribute bonus), the result is 100% wins up to level 15 (about 17% health lost: easier than before because a hero now starts with 110 health), then 88 to 98% at levels 40 to 90 and 90% at level 100.
+- Open for phase 4: early levels are easier than before (the 110 starting health), so monster power (`MONSTER_POWER`) can rise a little; the other balance tools (`balance:encounters`, `balance:rates`) were not rerun yet; summons were not checked.
+- A 6-hour run with a warlock, a warrior and a priest at level 1 now plays fewer fights in the summons test (it loses its first fights more easily because monsters hit a hero 95% of the time against 5% evasion, not about 85%); the test now expects more than one fight.

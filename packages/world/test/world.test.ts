@@ -135,12 +135,15 @@ describe('progression', () => {
     expect(fights).toBeLessThan(3500);
   });
 
-  it('attributes grow with level and races shift them', () => {
-    const low = memberAttributes({ race: 'human', cls: 'warrior' }, 1);
-    const high = memberAttributes({ race: 'human', cls: 'warrior' }, 20);
-    expect(high.str).toBeGreaterThan(low.str);
-    const orc = memberAttributes({ race: 'orc', cls: 'warrior' }, 1);
-    expect(orc.str).toBeGreaterThan(low.str);
+  it('every hero starts with 10 in every attribute, whatever the race and class, and levels give points instead', () => {
+    for (const cls of Object.keys(CLASSES) as Array<keyof typeof CLASSES>) {
+      for (const race of ['human', 'elf', 'dwarf', 'orc'] as const) {
+        const a = memberAttributes({ race, cls }, 1);
+        expect(a).toEqual({ str: 10, dex: 10, int: 10, vit: 10, energy: 10 });
+        // the level alone changes nothing: points are placed by the player
+        expect(memberAttributes({ race, cls }, 50)).toEqual(a);
+      }
+    }
     for (const c of Object.values(CLASSES)) expect(c.skills.length).toBeGreaterThan(0);
   });
 });

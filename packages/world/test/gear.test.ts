@@ -91,7 +91,7 @@ describe('item stats', () => {
     expect(shopItem('Short Bow', 7, 'uncommon')).toEqual(a);
     expect(a.hands).toBe(2);
     expect(a.weapon?.type).toBe('piercing');
-    expect(a.requires).toEqual({ dex: 2 });
+    expect(a.requires).toEqual({ dex: 1 });
   });
 });
 

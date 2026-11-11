@@ -7,18 +7,18 @@ import { STARTER_WORLD as W } from '../src/starter-world.ts';
  * Six hours of play for eight parties of mixed classes (summoners, a rogue with Dash, casters...),
  * hashed: the events and every fight log. The hashes were taken before units could be bigger than a
  * tile, so a change that alters how single-tile fights play out shows up here. (The engine version
- * and the units’ skill lists inside the logs are left out: they are allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). If a change of the rules is meant to alter
+ * and the units’ skill lists inside the logs are left out: they are allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). All eight values changed again when heroes moved to the new attribute model (10 in every attribute, percent bonuses, 110 starting health, evasion-based hits); fights of monsters alone are unchanged (see the engine golden test). If a change of the rules is meant to alter
  * the fights, run the test, check the new values by eye and replace them.
  */
 const GOLDEN = [
-  'a17d4caf0e51:9',
-  '6251983ac2a5:7',
-  'd2c1c1561614:5',
-  'f833be108d3f:12',
-  '7807eeed18b8:9',
-  'c9dbf074768a:5',
-  '60495673012c:10',
-  '4071e50c1dfa:8',
+  '0aaf881f30d3:11',
+  '0f69313c5639:9',
+  'e56526b075af:6',
+  'c712bd9e4e43:13',
+  '6d64c5adb279:10',
+  'a278e910a59f:7',
+  'a43e4190e804:10',
+  '8253d526c13b:12',
 ];
 
 const classes = [

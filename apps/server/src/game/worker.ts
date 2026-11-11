@@ -1,5 +1,6 @@
 import {
   advance,
+  normalizeParty,
   type AdvanceResult,
   type PartyState,
   type SimConfig,
@@ -75,7 +76,8 @@ export async function processDueParties(deps: WorkerDeps, limit = 200): Promise<
         await client.query('COMMIT');
         break;
       }
-      const result = advance(row.state, now, deps.world, deps.cfg);
+      // Saves from before a rules change are brought up to date first (idempotent).
+      const result = advance(normalizeParty(row.state, deps.world), now, deps.world, deps.cfg);
       await persistAdvance(client, row.id, result);
       await client.query('COMMIT');
       processed += 1;

@@ -146,7 +146,7 @@ describe('summons in the game', () => {
     p.nextAt = 0;
     const r = advance(p, 6 * 3600_000, W, cfg);
     const fights = r.events.filter((e) => e.kind === 'fight');
-    expect(fights.length).toBeGreaterThan(3);
+    expect(fights.length).toBeGreaterThan(1);
     // Nobody but the three characters is in the party, and summons are never listed as fallen.
     expect(r.party.members).toHaveLength(3);
     for (const e of fights) {

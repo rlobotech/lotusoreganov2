@@ -603,6 +603,31 @@ describe('older saved parties', () => {
   });
 });
 
+describe('parties saved before the attribute rules', () => {
+  it('get every attribute back to 10 and the points their level earns, once', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    await patch(id, (s) => {
+      s.level = 5;
+      for (const m of s.members) {
+        delete m.attrModel;
+        m.alloc = { str: 30, dex: 5, int: 0, vit: 25, energy: 2 };
+        m.points = 3;
+        m.autoAlloc = false;
+      }
+    });
+    const first = (await getMe(cookie)).json().party.members[0];
+    expect(first.attributes.alloc).toEqual({ str: 0, dex: 0, int: 0, vit: 0, energy: 0 });
+    expect(first.points).toBe(4);
+    expect(first.attributes.base).toEqual({ str: 10, dex: 10, int: 10, vit: 10, energy: 10 });
+    // placing points and loading again does not reset them
+    await call(cookie, 'POST', `/parties/${id}/members/m1/allocate`, { alloc: { str: 2 } });
+    const again = (await getMe(cookie)).json().party.members[0];
+    expect(again.attributes.alloc.str).toBe(2);
+    expect(again.points).toBe(2);
+  });
+});
+
 describe('gold and ownership', () => {
   it('shows each character its own gold and who is yours', async () => {
     const cookie = await signUp();

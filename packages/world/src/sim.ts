@@ -45,7 +45,6 @@ import {
 import {
   addXp,
   memberGear,
-  CLASSES,
   createMember,
   grantPoints,
   memberAttributes,
@@ -108,7 +107,7 @@ export function normalizeParty(p: PartyState, world: WorldDef): PartyState {
   p.quests ??= { active: [], completed: [] };
   // The order queue is gone: parties saved with one lose it (they are reset anyway).
   delete (p as { orders?: unknown }).orders;
-  for (const m of p.members) normalizeMember(m);
+  for (const m of p.members) normalizeMember(m, p.level);
   // Gold used to be one pool for the party: share it evenly among the characters.
   const legacy = (p as { gold?: number }).gold;
   if (legacy !== undefined) {
@@ -234,7 +233,6 @@ function skillMods(m: Member): Record<string, { power: number; rounds: number }>
 }
 
 export function memberUnit(p: PartyState, m: Member): UnitDef {
-  const cls = CLASSES[m.cls];
   const gear = memberGear(m);
   return {
     id: m.id,
@@ -242,7 +240,9 @@ export function memberUnit(p: PartyState, m: Member): UnitDef {
     team: 'party',
     level: p.level,
     attributes: memberAttributes(m, p.level),
-    move: cls.move,
+    model: 'hero',
+    move: 3,
+    ...(Object.keys(gear.bonus).length ? { bonus: gear.bonus } : {}),
     skills: unitSkills(m),
     skillMods: skillMods(m),
     summonLimits: summonLimitsOf(m),

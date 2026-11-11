@@ -53,6 +53,10 @@ export const HERO = {
   crit: 5,
   move: 3,
   initiative: 10,
+  /** A hero's health grows this much of its base per level (retuned with the balance tools). */
+  hpPerLevel: 0.3,
+  /** A hero's attack grows this much per level on top of the attribute bonus (retuned with the balance tools). */
+  damagePerLevel: 0.008,
   /** Each attribute point adds this share (1%) to health or damage. */
   perPoint: 0.01,
   /** Each Energy point regenerates this share (0.5%) of max mana per round. */
@@ -119,7 +123,9 @@ export function derive(a: Attributes, level: number, move: number): Derived {
 export function deriveHero(a: Attributes, level: number, bonus: HeroBonus = {}): Derived {
   const maxMana = HERO.baseMana + (bonus.mana ?? 0);
   return {
-    maxHp: Math.round(HERO.baseHp * hpMult(level) * (1 + a.vit * HERO.perPoint)),
+    maxHp: Math.round(
+      HERO.baseHp * (1 + (level - 1) * HERO.hpPerLevel) * (1 + a.vit * HERO.perPoint),
+    ),
     maxMana,
     move: HERO.move + (bonus.move ?? 0),
     speed: HERO.initiative + (bonus.initiative ?? 0),
@@ -159,6 +165,11 @@ export function scalingAttr(def: Pick<UnitDef, 'weaponKind'>, skill: ScaledSkill
 
 /** The damage (or healing) multiplier a caster's attributes give a skill: 1% a point for heroes, the older 2% for others. */
 export function skillAttrMult(def: UnitDef, skill: ScaledSkill): number {
-  if (def.model === 'hero') return 1 + def.attributes[scalingAttr(def, skill)] * HERO.perPoint;
+  if (def.model === 'hero') {
+    return (
+      (1 + def.attributes[scalingAttr(def, skill)] * HERO.perPoint) *
+      (1 + (def.level - 1) * HERO.damagePerLevel)
+    );
+  }
   return attrMult(def.attributes[skill.attr]);
 }

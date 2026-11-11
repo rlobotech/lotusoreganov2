@@ -110,9 +110,8 @@ describe('class starts', () => {
     expect(learnUnlocked(m, 1)).toEqual([]);
   });
 
-  it('the rogue is the mobile dagger class', () => {
+  it('the rogue is the dagger class', () => {
     const rogue = CLASSES.rogue;
-    expect(rogue.move).toBeGreaterThan(CLASSES.warrior.move);
     expect(starterGear(rogue.kit, 'm', 1).weapon?.kind).toBe('dagger');
     expect(rogue.skills).toContain('dagger_slash');
   });

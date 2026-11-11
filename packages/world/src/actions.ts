@@ -15,7 +15,15 @@ import { evenShares } from './caravan-data.ts';
 import { petIsOut } from './caravan.ts';
 import { cityStock } from './stock.ts';
 import { bagCapacity, itemFromStock } from './loot.ts';
-import { ATTRS, CLASSES, memberDerived, spentPoints, unmetRequirements } from './progression.ts';
+import {
+  ATTRS,
+  BASE_ATTRIBUTE,
+  CLASSES,
+  MAX_ATTRIBUTE,
+  memberDerived,
+  spentPoints,
+  unmetRequirements,
+} from './progression.ts';
 import {
   activeQuest,
   MAX_ACTIVE_QUESTS,
@@ -362,6 +370,10 @@ export function allocatePoints(
   }
   if (total === 0) return fail('bad_amount', 'Nothing to spend');
   if (total > m.points) return fail('not_enough_points', 'Not enough unspent points');
+  for (const k of ATTRS) {
+    if (BASE_ATTRIBUTE + m.alloc[k] + (add[k] ?? 0) > MAX_ATTRIBUTE)
+      return fail('attribute_cap', `An attribute cannot go above ${MAX_ATTRIBUTE}`);
+  }
   for (const k of ATTRS) m.alloc[k] += add[k] ?? 0;
   m.points -= total;
   clampVitals(p, m);

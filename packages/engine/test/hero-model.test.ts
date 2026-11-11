@@ -3,6 +3,7 @@ import { skillCost } from '../src/ai.ts';
 import {
   deriveHero,
   deriveUnit,
+  HERO,
   hpMult,
   scalingAttr,
   skillAttrMult,
@@ -38,7 +39,7 @@ describe('the hero stat model', () => {
 
   it('adds 1% health per point of Vitality and scales with level', () => {
     expect(deriveHero({ ...ten, vit: 40 }, 1).maxHp).toBe(140);
-    expect(deriveHero(ten, 11).maxHp).toBe(Math.round(100 * hpMult(11) * 1.1));
+    expect(deriveHero(ten, 11).maxHp).toBe(Math.round(100 * (1 + 10 * HERO.hpPerLevel) * 1.1));
   });
 
   it('regenerates 0.5% of max mana per Energy point, and gear adds flat mana and other bonuses', () => {

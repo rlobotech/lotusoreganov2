@@ -3,6 +3,7 @@ import type {
   Attributes,
   CombatEvent,
   ExtraDamage,
+  HeroBonus,
   ItemEffect,
   Outcome,
   Resistances,
@@ -176,8 +177,10 @@ export interface Member {
    * (older saves and solo parties); once set, only that user can spend its gold or move its items.
    */
   ownerId?: string;
-  /** Attribute points the player has spent (on top of class, race and level growth). */
+  /** Attribute points the player has spent (on top of the 10 every attribute starts with). */
   alloc: Attributes;
+  /** 2 once the attributes follow the current rules (10 each, 1 point per level); older saves are reset on load. */
+  attrModel?: number;
   /** Unspent attribute points. */
   points: number;
   /** Spend new points automatically in the class's usual pattern. */
@@ -220,6 +223,8 @@ export interface Item extends GearStats {
   /** Where it is worn. Items without a slot cannot be equipped (older saves). */
   slot?: Slot;
   bonuses?: Partial<Attributes>;
+  /** Flat bonuses for a hero from this item: extra mana, evasion %, critical %, initiative, accuracy % and move. */
+  stats?: HeroBonus;
   /** A book: using it teaches this skill and uses the book up. */
   teaches?: string;
   /** A caravan accessory. It lives in a shared bag slot until equipped in the Caravan tab. */
@@ -483,9 +488,6 @@ export interface MemberTemplate {
 export interface ClassDef {
   id: ClassId;
   name: string;
-  base: Attributes;
-  growth: Attributes;
-  move: number;
   skills: string[];
   ai: AIRule[];
   /** The pattern attribute points follow when spent automatically (repeats). */
