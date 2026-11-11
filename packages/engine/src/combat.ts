@@ -23,15 +23,21 @@ import {
 import { effectStatus } from './effects.ts';
 import { createRng, type Rng } from './rng.ts';
 import {
-  attrMult,
-  derive,
-  hitChance,
+  deriveUnit,
   resistPct,
   SCALING,
+  skillAttrMult,
   spellBase,
   weaponRange,
 } from './scaling.ts';
-import { canBeMoved, canTrample, effectiveStat, isHidden, pctMult } from './stats.ts';
+import {
+  canBeMoved,
+  canTrample,
+  effectiveStat,
+  hitChanceBetween,
+  isHidden,
+  pctMult,
+} from './stats.ts';
 import {
   ENGINE_VERSION,
   LOG_FORMAT_VERSION,
@@ -51,7 +57,7 @@ import {
 
 /** The runtime state of a unit standing on a tile (a fight can start it hurt). */
 function unitState(def: UnitDef, x: number, y: number): UnitState {
-  const base = derive(def.attributes, def.level, def.move);
+  const base = deriveUnit(def);
   return {
     def,
     id: def.id,
@@ -251,9 +257,7 @@ export function runCombat(input: CombatInput): CombatResult {
         ? Math.max(
             1,
             Math.round(
-              (def.power / 10) *
-                spellBase(caster.def.level) *
-                attrMult(caster.def.attributes[skill.attr]),
+              (def.power / 10) * spellBase(caster.def.level) * skillAttrMult(caster.def, skill),
             ),
           )
         : 0;
@@ -472,7 +476,7 @@ export function runCombat(input: CombatInput): CombatResult {
       return;
     }
 
-    const attr = caster.def.attributes[skill.attr];
+    const attrBonus = skillAttrMult(caster.def, skill);
     // The unit's own skill and class skill levels make the skill stronger.
     const strength = caster.def.skillMods?.[skill.id]?.power ?? 1;
     // Hiding is broken by a damaging skill, and the first hit out of it is an ambush.
@@ -493,7 +497,7 @@ export function runCombat(input: CombatInput): CombatResult {
               roll(1 - s, 1 + s) *
               (skill.power / 10) *
               strength *
-              attrMult(attr),
+              attrBonus,
           ),
         );
         const amount = Math.min(wanted, target.base.maxHp - target.hp);
@@ -696,13 +700,10 @@ export function runCombat(input: CombatInput): CombatResult {
     strength: number,
     o: { mult?: number; ricochet?: boolean; ambush?: boolean } = {},
   ): 'miss' | 'hit' | 'killed' {
-    const attr = caster.def.attributes[skill.attr];
+    const attrBonus = skillAttrMult(caster.def, skill);
     let chance: number | undefined;
     if (skill.source === 'weapon' || skill.dodgeable) {
-      chance = hitChance(
-        caster.base.accuracy * pctMult(caster, 'accuracy'),
-        target.base.evasion * pctMult(target, 'evasion'),
-      );
+      chance = hitChanceBetween(caster, target);
       if (!rng.chance(chance)) {
         events.push({ t: 'miss', target: target.id, skill: skill.id, chance: Math.round(chance) });
         return 'miss';
@@ -711,8 +712,7 @@ export function runCombat(input: CombatInput): CombatResult {
     const crit = rng.chance(caster.base.crit);
     const critMult = crit ? SCALING.critMultiplier : 1;
     const ambushMult = o.ambush ? SCALING.ambushMultiplier : 1;
-    const dmgMult =
-      attrMult(attr) * pctMult(caster, 'damage') * critMult * ambushMult * (o.mult ?? 1);
+    const dmgMult = attrBonus * pctMult(caster, 'damage') * critMult * ambushMult * (o.mult ?? 1);
     let base: number;
     let type: DamageType;
     if (skill.source === 'weapon') {
@@ -757,10 +757,7 @@ export function runCombat(input: CombatInput): CombatResult {
         !o.ricochet &&
         (!skill.weapons || (kind && skill.weapons.includes(kind)))
       ) {
-        const offChance = hitChance(
-          caster.base.accuracy * pctMult(caster, 'accuracy'),
-          target.base.evasion * pctMult(target, 'evasion'),
-        );
+        const offChance = hitChanceBetween(caster, target);
         if (!rng.chance(offChance)) {
           events.push({
             t: 'miss',
@@ -775,7 +772,7 @@ export function runCombat(input: CombatInput): CombatResult {
           roll(off.min, off.max) *
           (skill.power / 10) *
           strength *
-          attrMult(attr) *
+          attrBonus *
           pctMult(caster, 'damage') *
           (offCrit ? SCALING.critMultiplier : 1) *
           ambushMult *

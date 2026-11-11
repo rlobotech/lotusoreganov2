@@ -308,6 +308,15 @@ export interface ExtraDamage {
   max: number;
 }
 
+export interface HeroBonus {
+  mana?: number;
+  evasion?: number;
+  crit?: number;
+  initiative?: number;
+  accuracy?: number;
+  move?: number;
+}
+
 export interface UnitDef {
   id: string;
   name: string;
@@ -315,6 +324,14 @@ export interface UnitDef {
   level: number;
   attributes: Attributes;
   move: number;
+  /**
+   * Which stat rules the unit follows. A 'hero' (a party member) uses the hero model: fixed base
+   * health, mana, evasion, critical chance, initiative and move, with percent bonuses from its
+   * attributes. Anything else (monsters, summons) keeps the older attribute formulas.
+   */
+  model?: 'hero';
+  /** Flat bonuses from gear for a 'hero': extra mana, evasion %, critical %, initiative, accuracy % and move. */
+  bonus?: HeroBonus;
   skills: string[];
   /** Evaluated top to bottom; the first rule that can be carried out this turn wins. */
   ai: AIRule[];

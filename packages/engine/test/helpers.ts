@@ -1,4 +1,4 @@
-import { derive, weaponRange } from '../src/scaling.ts';
+import { deriveUnit, weaponRange } from '../src/scaling.ts';
 import type {
   AIRule,
   ArenaDef,
@@ -28,7 +28,7 @@ export function stateOf(
   y: number,
   over: Partial<UnitState> = {},
 ): UnitState {
-  const base = derive(def.attributes, def.level, def.move);
+  const base = deriveUnit(def);
   return {
     def,
     id: def.id,

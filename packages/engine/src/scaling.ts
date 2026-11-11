@@ -1,4 +1,14 @@
-import type { Attributes, DamageType, Derived, WeaponDef } from './types.ts';
+import type {
+  AttrName,
+  Attributes,
+  DamageType,
+  Derived,
+  HeroBonus,
+  SkillDef,
+  UnitDef,
+  WeaponDef,
+  WeaponKind,
+} from './types.ts';
 
 /**
  * Every number that changes with level lives here, so the level 1 to 100 curve is tuned in one
@@ -32,6 +42,21 @@ export const SCALING = {
   hitEven: 85,
   hitMin: 5,
   hitMax: 95,
+} as const;
+
+/** The hero model: the same fixed numbers for every hero, with percent bonuses from attributes. */
+export const HERO = {
+  baseHp: 100,
+  baseMana: 100,
+  /** Percent chance to dodge, and to land a critical hit. */
+  evasion: 5,
+  crit: 5,
+  move: 3,
+  initiative: 10,
+  /** Each attribute point adds this share (1%) to health or damage. */
+  perPoint: 0.01,
+  /** Each Energy point regenerates this share (0.5%) of max mana per round. */
+  energyRegen: 0.005,
 } as const;
 
 export const hpMult = (level: number): number => 1 + (level - 1) * SCALING.hpPerLevel;
@@ -72,7 +97,7 @@ export function hitChance(accuracy: number, evasion: number): number {
   return Math.min(SCALING.hitMax, Math.max(SCALING.hitMin, SCALING.hitEven + edge));
 }
 
-/** Attributes and level to derived stats. Placeholders to be tuned with the balance tools. */
+/** Attributes and level to derived stats (the older model, still used by monsters and summons). */
 export function derive(a: Attributes, level: number, move: number): Derived {
   return {
     maxHp: Math.round((SCALING.hpBase + SCALING.hpPerVit * a.vit) * hpMult(level)),
@@ -84,4 +109,56 @@ export function derive(a: Attributes, level: number, move: number): Derived {
     crit: Math.min(50, 5 + a.dex * 0.1),
     manaRegen: 1 + Math.round(a.energy * 0.3),
   };
+}
+
+/**
+ * The hero model. Health is 100 scaled by level and by 1% per point of Vitality; mana is 100 plus
+ * gear and regenerates 0.5% of itself per round per point of Energy; evasion, critical chance, move
+ * and initiative are fixed (gear adds to them); `accuracy` is a bonus in percent (0 by default).
+ */
+export function deriveHero(a: Attributes, level: number, bonus: HeroBonus = {}): Derived {
+  const maxMana = HERO.baseMana + (bonus.mana ?? 0);
+  return {
+    maxHp: Math.round(HERO.baseHp * hpMult(level) * (1 + a.vit * HERO.perPoint)),
+    maxMana,
+    move: HERO.move + (bonus.move ?? 0),
+    speed: HERO.initiative + (bonus.initiative ?? 0),
+    accuracy: bonus.accuracy ?? 0,
+    evasion: HERO.evasion + (bonus.evasion ?? 0),
+    crit: Math.min(100, HERO.crit + (bonus.crit ?? 0)),
+    manaRegen: Math.round(maxMana * HERO.energyRegen * a.energy),
+  };
+}
+
+/** The derived stats of a unit under the rules it follows. */
+export function deriveUnit(def: UnitDef): Derived {
+  return def.model === 'hero'
+    ? deriveHero(def.attributes, def.level, def.bonus)
+    : derive(def.attributes, def.level, def.move);
+}
+
+const STRENGTH_WEAPONS: WeaponKind[] = ['sword', 'axe', 'mace', 'hammer'];
+const DEXTERITY_WEAPONS: WeaponKind[] = ['dagger', 'bow'];
+
+/** The attribute behind a weapon kind (staffs are Intelligence), or nothing for no weapon. */
+export function weaponAttr(kind: WeaponKind | undefined): AttrName | undefined {
+  if (!kind) return undefined;
+  if (STRENGTH_WEAPONS.includes(kind)) return 'str';
+  if (DEXTERITY_WEAPONS.includes(kind)) return 'dex';
+  return 'int';
+}
+
+type ScaledSkill = Pick<SkillDef, 'attr'> & Partial<Pick<SkillDef, 'source' | 'kind'>>;
+
+/** Which attribute a skill's damage or healing scales with. Weapons: by kind; spells and heals: Intelligence. */
+export function scalingAttr(def: Pick<UnitDef, 'weaponKind'>, skill: ScaledSkill): AttrName {
+  if (skill.source === undefined) return skill.attr;
+  if (skill.source === 'spell' || skill.kind === 'heal') return 'int';
+  return weaponAttr(def.weaponKind) ?? skill.attr;
+}
+
+/** The damage (or healing) multiplier a caster's attributes give a skill: 1% a point for heroes, the older 2% for others. */
+export function skillAttrMult(def: UnitDef, skill: ScaledSkill): number {
+  if (def.model === 'hero') return 1 + def.attributes[scalingAttr(def, skill)] * HERO.perPoint;
+  return attrMult(def.attributes[skill.attr]);
 }

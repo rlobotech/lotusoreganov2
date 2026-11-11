@@ -38,8 +38,11 @@ const hpPct = (u: UnitState) => (u.hp / u.base.maxHp) * 100;
 const manaPct = (u: UnitState) => (u.base.maxMana > 0 ? (u.mana / u.base.maxMana) * 100 : 0);
 
 /** Mana a skill costs this unit (costs grow with level, like mana). */
+/** Heroes pay a skill's mana cost as written (their mana does not grow with level); others pay more as they level. */
 export const skillCost = (unit: UnitState, skill: SkillDef): number =>
-  Math.round(skill.manaCost * manaCostMult(unit.def.level));
+  unit.def.model === 'hero'
+    ? skill.manaCost
+    : Math.round(skill.manaCost * manaCostMult(unit.def.level));
 
 /** How many summons of the skill's kind the unit may have out at once (default one). */
 export const summonLimit = (unit: UnitState, skill: SkillDef): number =>

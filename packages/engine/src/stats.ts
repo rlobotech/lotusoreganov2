@@ -1,3 +1,4 @@
+import { hitChance, SCALING } from './scaling.ts';
 import type { StatName, UnitState } from './types.ts';
 
 export { derive } from './scaling.ts';
@@ -9,6 +10,29 @@ function modSum(u: UnitState, stat: StatName): number {
     if (s.def.kind === 'mod' && s.def.stat === stat) v += s.def.amount;
   }
   return v;
+}
+
+/** The chance (percent) that `caster` hits `target` with an attack that can miss. */
+export function hitChanceBetween(caster: UnitState, target: UnitState): number {
+  const heroCaster = caster.def.model === 'hero';
+  const heroTarget = target.def.model === 'hero';
+  if (!heroCaster && !heroTarget) {
+    return hitChance(
+      caster.base.accuracy * pctMult(caster, 'accuracy'),
+      target.base.evasion * pctMult(target, 'evasion'),
+    );
+  }
+  // Heroes dodge by a plain percent (statuses add points to it); a monster's dodge is how far its
+  // evasion beats its own accuracy, read as a percent.
+  const dodge = heroTarget
+    ? target.base.evasion + modSum(target, 'evasion')
+    : 100 -
+      hitChance(
+        target.base.accuracy * pctMult(target, 'accuracy'),
+        target.base.evasion * pctMult(target, 'evasion'),
+      );
+  const bonus = (heroCaster ? caster.base.accuracy : 0) + modSum(caster, 'accuracy');
+  return Math.min(SCALING.hitMax, Math.max(SCALING.hitMin, 100 - dodge + bonus));
 }
 
 /** Speed and move with their modifiers applied (flat). */

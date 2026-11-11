@@ -1,17 +1,23 @@
 export * from './types.ts';
 export { createRng, type Rng } from './rng.ts';
-export { effectiveStat, pctMult } from './stats.ts';
+export { effectiveStat, hitChanceBetween, pctMult } from './stats.ts';
 export {
   armorPoints,
   attrMult,
   damageMult,
   derive,
+  deriveHero,
+  deriveUnit,
   hitChance,
+  HERO,
   hpMult,
   manaCostMult,
   resistPct,
+  scalingAttr,
   SCALING,
+  skillAttrMult,
   spellBase,
+  weaponAttr,
   weaponRange,
 } from './scaling.ts';
 export {
