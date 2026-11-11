@@ -50,3 +50,5 @@ Files: `apps/web/src/lib/ReplayView.svelte`, `apps/web/src/viewer/state.ts`, `pa
 - Skill icons are placeholders until art exists.
 - A fight made before this change has no skill list: the card shows without the row.
 - Summoned units have no skill row (they carry none in the log).
+
+- Cards: the Status line was replaced by small status icons above the card (green good, red bad); hovering or tapping one shows its name and effect (`STATUS_INFO` in `labels.ts`, with a fallback for unknown ids).

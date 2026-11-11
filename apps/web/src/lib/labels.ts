@@ -63,11 +63,85 @@ export const MOVE_LABELS: Record<NonNullable<AiRuleInfo['move']>['mode'], string
   stay: 'hold position',
 };
 
-export const STATUS_LABELS: Record<string, string> = {
-  poison: 'Poison',
-  stun: 'Stun',
-  war_cry: 'War Cry',
+/** What a status is called, what it does, and the small symbol that stands for it. `bad` ones are drawn red. */
+export const STATUS_INFO: Record<
+  string,
+  { name: string; effect: string; glyph: string; bad?: boolean }
+> = {
+  poison: {
+    name: 'Poison',
+    effect: 'Takes poison damage at the end of every round.',
+    glyph: '☠',
+    bad: true,
+  },
+  bleed: {
+    name: 'Bleed',
+    effect: 'Takes blood damage at the end of every round.',
+    glyph: '❦',
+    bad: true,
+  },
+  burn: {
+    name: 'Burn',
+    effect: 'Takes fire damage at the end of every round.',
+    glyph: '♨',
+    bad: true,
+  },
+  chill: {
+    name: 'Chill',
+    effect: 'Slowed: speed is lowered for a couple of rounds.',
+    glyph: '❄',
+    bad: true,
+  },
+  stun: { name: 'Stun', effect: 'Loses its next turn.', glyph: '✦', bad: true },
+  regen: { name: 'Regeneration', effect: 'Heals a little at the end of every round.', glyph: '✚' },
+  stealth: {
+    name: 'Stealth',
+    effect:
+      'Hidden: enemies cannot target it. Its next damaging skill breaks the hiding and hits harder (an ambush).',
+    glyph: '◌',
+  },
+  trample: {
+    name: 'Trample',
+    effect: 'Walks through units in its way and pushes them aside.',
+    glyph: '⇉',
+  },
+  immobile: {
+    name: 'Immobile',
+    effect: 'Cannot be pushed, pulled or trampled aside. It can still walk and act.',
+    glyph: '⚓',
+  },
+  war_cry: { name: 'War Cry', effect: 'Deals more damage for a few rounds.', glyph: '▲' },
+  might: { name: 'Might', effect: 'Deals more damage for a few rounds.', glyph: '▲' },
+  haste: {
+    name: 'Haste',
+    effect: 'Faster: acts earlier in the round for a few rounds.',
+    glyph: '»',
+  },
+  evasive: { name: 'Evasive', effect: 'Harder to hit for a few rounds.', glyph: '◈' },
+  defensive_stance: {
+    name: 'Defensive Stance',
+    effect: 'Much harder to hit for a few rounds.',
+    glyph: '◈',
+  },
+  fortify: { name: 'Fortify', effect: 'Harder to hit for a few rounds.', glyph: '◈' },
 };
+
+/** The same names for places that only need the name. */
+export const STATUS_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(STATUS_INFO).map(([id, i]) => [id, i.name]),
+);
+
+/** Info for any status id, with a sensible fallback for one without an entry. */
+export function statusInfo(id: string) {
+  return (
+    STATUS_INFO[id] ?? {
+      name: id.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()),
+      effect: 'A lasting effect.',
+      glyph: id.charAt(0).toUpperCase(),
+      bad: false,
+    }
+  );
+}
 
 /** A plain-language summary of one rule, e.g. "Heal an ally (lowest health % first) with health below 75%". */
 export function describeRule(rule: AiRuleInfo, skills: SkillInfo[]): string {

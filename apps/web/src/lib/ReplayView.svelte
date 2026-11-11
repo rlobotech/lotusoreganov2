@@ -272,7 +272,7 @@
         <div class="dock dock-left"><UnitCard unit={view.hero} /></div>
       {/if}
       {#if view.foe}
-        <div class="dock dock-right"><UnitCard unit={view.foe} /></div>
+        <div class="dock dock-right"><UnitCard unit={view.foe} side="right" /></div>
       {/if}
     {/if}
   </div>
