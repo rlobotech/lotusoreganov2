@@ -25,6 +25,25 @@
     <div class="tag">{card.levelText}</div>
   {/if}
 
+  {#if card.description.length}
+    <section class="desc">
+      {#each card.description as d (d)}
+        <div>{d}</div>
+      {/each}
+    </section>
+  {/if}
+
+  {#if card.output}
+    <section>
+      <div class="damage">
+        <span class="big" style:color={card.output.color}>
+          {card.output.min}-{card.output.max}
+        </span>
+        <span class="muted">{card.output.label}</span>
+      </div>
+    </section>
+  {/if}
+
   {#if card.stats.length}
     <section>
       {#each card.stats as s (s.label)}
@@ -66,11 +85,6 @@
 
   {#if card.warn}<div class="warn">{card.warn}</div>{/if}
   {#if card.note}<div class="note">{card.note}</div>{/if}
-
-  <footer>
-    <span class="cls">{card.foot}</span>
-    <span class="muted">{card.footRight}</span>
-  </footer>
 </div>
 
 <style>
@@ -181,6 +195,15 @@
   .val {
     text-align: right;
   }
+  .desc {
+    gap: 4px;
+    font-size: 0.95em;
+  }
+  .damage {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
   .power {
     display: flex;
     align-items: baseline;
@@ -215,16 +238,5 @@
     font-size: 0.88em;
     color: var(--muted);
     font-style: italic;
-  }
-  footer {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding-top: 9px;
-    border-top: 1px solid #ffffff14;
-    font-size: 0.8em;
-  }
-  .cls {
-    color: var(--c);
   }
 </style>

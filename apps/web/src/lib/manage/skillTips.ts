@@ -8,7 +8,7 @@ import {
   type SkillInfo,
 } from '@game/shared';
 import { DAMAGE_COLORS } from '../inventory/itemUi.ts';
-import { cap } from '../labels.ts';
+import { cap, statusInfo } from '../labels.ts';
 import { initials } from './skillTree.ts';
 
 /**
@@ -122,6 +122,10 @@ export interface SkillCardData {
   /** 0 to 1 towards the next level, or null when there is no bar (not learned, or at the top). */
   progress: number | null;
   progressText: string;
+  /** What one use deals or heals now, before resistances. */
+  output: { min: number; max: number; label: string; color: string; heal: boolean } | null;
+  /** What the skill does, in sentences, and what its effect on a unit does. */
+  description: string[];
   stats: Array<{ label: string; value: string }>;
   power: {
     total: number;
@@ -134,8 +138,6 @@ export interface SkillCardData {
   needs: string[];
   warn?: string;
   note?: string;
-  foot: string;
-  footRight: string;
 }
 
 const KIND_LABEL: Record<SkillInfo['kind'], string> = {
@@ -171,12 +173,6 @@ export function skillCard(
     if (s.radius) stats.push({ label: 'Area', value: 'Hits around the target' });
     if (s.retreat) stats.push({ label: 'Movement', value: `Steps back ${s.retreat}` });
     if (s.free) stats.push({ label: 'Action', value: 'Free' });
-    if (s.status) {
-      stats.push({
-        label: 'Effect',
-        value: `${cap(s.status.id.replace('_', ' '))}, ${s.status.duration} rounds`,
-      });
-    }
     if (s.weapons) stats.push({ label: 'Needs', value: s.weapons.map(cap).join(' or ') });
   }
   const max = lv && lv.level >= MAX_SKILL_LEVEL;
@@ -194,6 +190,8 @@ export function skillCard(
       next && lv && lv.next
         ? `${lv.xp} / ${lv.next} ${s.measure === 'uses' ? 'uses' : s.measure === 'healing' ? 'healed' : 'damage'}`
         : '',
+    output: outputOf(s, m),
+    description: describeSkill(s),
     stats,
     power:
       known && lv
@@ -213,12 +211,88 @@ export function skillCard(
     needs: known ? [] : missing ? missing.split(', ') : s.needs,
     warn: opts.warn,
     note: opts.note,
-    foot: `${cap(s.home)} · row ${s.row}`,
-    footRight: `class level ${(s.row - 1) * LEVELS_PER_ROW}`,
   };
 }
 
 /** The card as the `data-card` attribute of the element that shows it. */
+const STAT_TEXT: Record<string, { name: string; unit: string }> = {
+  damage: { name: 'damage dealt', unit: '%' },
+  accuracy: { name: 'accuracy', unit: '%' },
+  evasion: { name: 'evasion (harder to hit)', unit: '%' },
+  speed: { name: 'initiative', unit: '' },
+  move: { name: 'movement', unit: ' tiles' },
+};
+
+/** What the status a skill gives does, in a sentence ("+25% damage dealt for 3 rounds"). */
+export function statusText(s: Pick<SkillInfo, 'status' | 'side'>): string | null {
+  const st = s.status;
+  if (!st) return null;
+  const rounds = `${st.duration} round${st.duration === 1 ? '' : 's'}`;
+  const who =
+    s.side === 'self' ? 'You get' : s.side === 'ally' ? 'The ally gets' : 'The target gets';
+  if (st.kind === 'mod' && st.stat && st.amount !== undefined) {
+    const t = STAT_TEXT[st.stat] ?? { name: st.stat, unit: '' };
+    const sign = st.amount > 0 ? '+' : '';
+    return `${who} ${sign}${st.amount}${t.unit} ${t.name} for ${rounds}.`;
+  }
+  if (st.kind === 'dot' && st.damageType) {
+    return `${statusInfo(st.id).name}: ${cap(st.damageType)} damage at the end of every round for ${rounds}.`;
+  }
+  if (st.kind === 'hot')
+    return `${statusInfo(st.id).name}: heals at the end of every round for ${rounds}.`;
+  return `${statusInfo(st.id).name} for ${rounds}: ${statusInfo(st.id).effect}`;
+}
+
+/** What a skill does, in sentences. */
+export function describeSkill(s: SkillInfo): string[] {
+  const out: string[] = [];
+  if (s.passive) {
+    return [`Always on and takes no slot. It levels up by ${MEASURE[s.measure]}.`];
+  }
+  const area = s.radius ? `the target and every unit within ${s.radius} tiles` : null;
+  if (s.kind === 'damage') {
+    const how = s.source === 'weapon' ? 'with your weapon' : 'with magic';
+    out.push(
+      area
+        ? `Hits ${area} ${how}.`
+        : `Hits one enemy ${how}${s.range > 1 ? ` up to ${s.range} tiles away` : ''}.`,
+    );
+  } else if (s.kind === 'heal') {
+    out.push(s.side === 'self' ? 'Heals you.' : 'Heals an ally.');
+  } else if (s.kind === 'summon') {
+    out.push('Calls up an ally that fights beside the party.');
+  }
+  if (s.ricochet)
+    out.push(`The arrow bounces to up to ${s.ricochet} more enemies, weaker each time.`);
+  if (s.teleport) out.push('You appear beside the target first.');
+  if (s.dash) out.push(`Gives ${s.dash} more tiles of movement this turn.`);
+  if (s.push) out.push(`Pushes each target back ${s.push} tile${s.push === 1 ? '' : 's'}.`);
+  if (s.retreat) out.push(`Then you step back ${s.retreat} tile${s.retreat === 1 ? '' : 's'}.`);
+  const status = statusText(s);
+  if (status) {
+    out.push(
+      s.statusChance !== undefined && s.statusChance < 100
+        ? `${s.statusChance}% chance: ${status}`
+        : status,
+    );
+  }
+  return out;
+}
+
+/** What one use deals or heals for this hero now, for the card. */
+function outputOf(s: SkillInfo, m: MemberInfo): SkillCardData['output'] {
+  const o = m.skillOutput?.[s.id];
+  if (!o) return null;
+  const type = o.type as keyof typeof DAMAGE_COLORS | null;
+  return {
+    min: o.min,
+    max: o.max,
+    heal: o.heal,
+    label: o.heal ? 'healing' : type ? `${cap(type)} damage` : 'damage',
+    color: type ? DAMAGE_COLORS[type] : '#7ad14a',
+  };
+}
+
 export const cardAttr = (
   s: SkillInfo,
   m: MemberInfo,

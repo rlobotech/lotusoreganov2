@@ -17,6 +17,7 @@ export {
   scalingAttr,
   SCALING,
   skillAttrMult,
+  skillOutput,
   spellBase,
   unitSpellBase,
   weaponAttr,

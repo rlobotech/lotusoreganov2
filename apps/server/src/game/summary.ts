@@ -1,5 +1,5 @@
-import { resistPct, type DamageType } from '@game/engine';
-import type { PartySummary, QuestInfo, SkillInfo, WorldInfo } from '@game/shared';
+import { resistPct, skillOutput, type DamageType } from '@game/engine';
+import type { MemberInfo, PartySummary, QuestInfo, SkillInfo, WorldInfo } from '@game/shared';
 import {
   activeQuest,
   type SiteDef,
@@ -8,6 +8,10 @@ import {
   levelGains,
   memberBreakdown,
   memberDerived,
+  memberUnit,
+  skillLevelOf,
+  skillLevelPower,
+  classPower,
   MAX_CLASS_SKILL_LEVEL,
   equippedLimit,
   weaponProblem,
@@ -44,6 +48,7 @@ import {
   spendableGold,
   tradeCity,
   xpToNext,
+  type Member,
   type PartyState,
   type QuestDef,
   type WorldDef,
@@ -213,6 +218,7 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
             return [id, { level, xp: m.skillXp[id] ?? 0, next: cost > 0 ? cost : null }];
           }),
         ),
+        skillOutput: skillOutputs(state, m),
         equipped: m.equipped,
         equipLimit: equippedLimit(state.level),
         skillIssues: Object.fromEntries(
@@ -287,6 +293,36 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
   };
 }
 
+/** What a status does, for the skill card. */
+function statusInfo(
+  st: NonNullable<(typeof SKILLS)[string]['status']>,
+): NonNullable<SkillInfo['status']> {
+  return {
+    id: st.id,
+    kind: st.kind,
+    duration: st.duration,
+    ...(st.kind === 'mod' ? { stat: st.stat, amount: st.amount } : {}),
+    ...(st.kind === 'dot' ? { damageType: st.damageType, power: st.power } : {}),
+    ...(st.kind === 'hot' ? { power: st.power } : {}),
+  };
+}
+
+/** What each attack and healing skill of the catalogue deals or heals for this member right now. */
+function skillOutputs(state: PartyState, m: Member): MemberInfo['skillOutput'] {
+  const def = memberUnit(state, m);
+  const out: MemberInfo['skillOutput'] = {};
+  for (const s of Object.values(SKILLS)) {
+    const node = SKILL_TREE[s.id];
+    const strength = node
+      ? skillLevelPower(Math.max(1, skillLevelOf(m, s.id))) *
+        classPower(memberClassLevel(m, node.home))
+      : 1;
+    const o = skillOutput(def, s, strength);
+    if (o) out[s.id] = o;
+  }
+  return out;
+}
+
 /** Skill definitions the AI editor and character sheet show. */
 export function skillCatalog(): SkillInfo[] {
   const fromCombat = Object.values(SKILLS).map((s): SkillInfo => {
@@ -317,9 +353,14 @@ export function skillCatalog(): SkillInfo[] {
       ...(node?.proposed ? { proposed: true } : {}),
       usable: true,
       ...(s.weapons ? { weapons: s.weapons } : {}),
-      ...(s.status
-        ? { status: { id: s.status.id, kind: s.status.kind, duration: s.status.duration } }
+      ...(s.status ? { status: statusInfo(s.status) } : {}),
+      ...(s.statusChance !== undefined && s.statusChance < 100
+        ? { statusChance: s.statusChance }
         : {}),
+      ...(s.ricochet ? { ricochet: s.ricochet.bounces } : {}),
+      ...(s.push ? { push: s.push.distance } : {}),
+      ...(s.dash ? { dash: s.dash } : {}),
+      ...(s.teleport ? { teleport: true } : {}),
     };
   });
   // Skills of the tree without a combat definition yet: the masteries (passive), the summons and Dash.

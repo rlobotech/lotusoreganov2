@@ -123,7 +123,6 @@
                   data-tip={skillTip(s, m)}
                   data-card={cardAttr(s, m, {
                     warn: issue ? `Cannot be used now: ${issue}.` : undefined,
-                    note: 'Click to put it away.',
                   })}
                   use:dnd.draggable={{
                     memberId: m.id,
@@ -168,9 +167,7 @@ Class level {g.level}. What this hero has learned of this class."
                     class:carried
                     style:--c={color(s) || 'var(--gold)'}
                     data-tip={skillTip(s, m)}
-                    data-card={cardAttr(s, m, {
-                      note: carried ? 'Carried: it is in an active slot.' : 'Click to carry it.',
-                    })}
+                    data-card={cardAttr(s, m)}
                     use:dnd.draggable={{
                       memberId: m.id,
                       id: s.id,
@@ -252,7 +249,7 @@ Class level {g.level}. What this hero has learned of this class."
   }
   /* The skill box has its own size: the active skills stay where they are and only the list scrolls. */
   .box {
-    height: 340px;
+    height: 440px;
     min-height: 0;
   }
   h4 {
@@ -343,9 +340,9 @@ Class level {g.level}. What this hero has learned of this class."
     overflow-y: auto;
     scrollbar-width: thin;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     grid-auto-rows: min-content;
-    gap: 5px;
+    gap: 6px;
     padding: 2px 4px 2px 2px;
     border: 1px dashed transparent;
     border-radius: 6px;
@@ -360,9 +357,9 @@ Class level {g.level}. What this hero has learned of this class."
   .group {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     grid-auto-rows: min-content;
-    gap: 5px;
+    gap: 6px;
   }
   .cls {
     grid-column: 1 / -1;
@@ -379,6 +376,20 @@ Class level {g.level}. What this hero has learned of this class."
   }
   .slot.carried {
     opacity: 0.4;
+  }
+  /* The available skills are twice the size of the active boxes. */
+  .available .slot {
+    height: 100px;
+    padding: 4px 8px;
+  }
+  .available .slot .name {
+    font-size: 15px;
+    line-height: 1.2;
+  }
+  .available .slot .lv {
+    right: 6px;
+    bottom: 4px;
+    font-size: 13px;
   }
   .empty {
     grid-column: 1 / -1;

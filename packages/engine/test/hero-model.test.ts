@@ -9,6 +9,7 @@ import {
   unitSpellBase,
   scalingAttr,
   skillAttrMult,
+  skillOutput,
   summonPower,
   weaponAttr,
 } from '../src/scaling.ts';
@@ -220,5 +221,36 @@ describe('summon power', () => {
     const half = deriveUnit(unitDef('s', 'party', [], [], { level: 10, power: 0.5 }));
     expect(half.maxHp).toBe(Math.round(d.maxHp * 0.5));
     expect(deriveUnit(hero({ power: 0.5 })).maxHp).toBe(deriveUnit(hero()).maxHp);
+  });
+});
+
+describe('what a skill deals, for the character sheet', () => {
+  it('a weapon skill is the weapon range plus the level gain, times the power and the attribute', () => {
+    const h = hero({ level: 11, weapon: { min: 10, max: 15, type: 'cut' } });
+    // +10 flat from 10 levels, Strength 10 is +10%
+    const o = skillOutput(h, melee)!;
+    expect(o).toEqual({
+      min: Math.round(20 * 1.1),
+      max: Math.round(25 * 1.1),
+      type: 'cut',
+      heal: false,
+    });
+    // A stronger skill (power 15) and skill level strength 1.2 scale it
+    const strong = skillOutput(h, { ...melee, power: 15 }, 1.2)!;
+    expect(strong.min).toBe(Math.round(20 * 1.5 * 1.2 * 1.1));
+  });
+
+  it('a spell uses the spell base with its 15% spread, and a heal has no damage type', () => {
+    const h = hero({ level: 1 });
+    const o = skillOutput(h, bolt)!;
+    expect(o.type).toBe('fire');
+    expect(o.min).toBe(Math.round(unitSpellBase(h) * 0.85 * 1.1));
+    expect(o.max).toBe(Math.round(unitSpellBase(h) * 1.15 * 1.1));
+    const heal = skillOutput(h, { ...bolt, kind: 'heal', side: 'ally' })!;
+    expect(heal).toMatchObject({ type: null, heal: true });
+  });
+
+  it('is nothing for a skill that neither hurts nor heals', () => {
+    expect(skillOutput(hero(), { ...bolt, kind: 'status' })).toBeNull();
   });
 });

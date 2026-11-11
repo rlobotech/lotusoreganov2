@@ -52,12 +52,7 @@
     };
   }
 
-  const learnedFrom = (id: string) => member.skills.includes(id);
   const reached = (s: SkillInfo) => (member.skillLevels[s.id]?.level ?? 0) > 0;
-  const hint = (s: SkillInfo) =>
-    learnedFrom(s.id)
-      ? undefined
-      : 'It is learned on its own once the class level of its row and its other requirements are met.';
 </script>
 
 <div class="tree" style:--c={color}>
@@ -152,7 +147,7 @@ Opens at {classLabel(current.id)} class skill level {lv}."
               style:top="{c.row * CELL_H + (CELL_H - ICON) / 2}px"
               style:width="{ICON}px"
               style:height="{ICON}px"
-              data-tip={skillTip(c.skill, member, hint(c.skill))}
+              data-tip={skillTip(c.skill, member)}
               data-card={cardAttr(c.skill, member)}
             >
               <span class="face"

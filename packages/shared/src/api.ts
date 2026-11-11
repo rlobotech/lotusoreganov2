@@ -167,6 +167,8 @@ export interface MemberInfo {
   classSkills: ClassSkillInfo[];
   /** The level of every learned skill of the tree, with its progress towards the next level. */
   skillLevels: Record<string, { level: number; xp: number; next: number | null }>;
+  /** What one use of each attack or healing skill deals or heals now (before resistances), by skill id. */
+  skillOutput: Record<string, { min: number; max: number; type: string | null; heal: boolean }>;
   /** The skills carried into a fight (the AI can use only these), and how many fit at this level. */
   equipped: string[];
   equipLimit: number;
@@ -208,7 +210,27 @@ export interface SkillInfo {
   retreat?: number;
   /** Costs no action. */
   free?: boolean;
-  status?: { id: string; kind: string; duration: number };
+  status?: {
+    id: string;
+    kind: string;
+    duration: number;
+    /** What a modifier changes (damage, accuracy, evasion, speed, move) and by how much. */
+    stat?: string;
+    amount?: number;
+    /** A damage or healing over time: its damage type and power (10 = one spell base a round). */
+    damageType?: string;
+    power?: number;
+  };
+  /** Percent chance to apply the status (absent: always). */
+  statusChance?: number;
+  /** An arrow that bounces to this many more enemies. */
+  ricochet?: number;
+  /** Pushes each target this many tiles. */
+  push?: number;
+  /** Gives this many more tiles of movement this turn. */
+  dash?: number;
+  /** Appears beside the target first. */
+  teleport?: boolean;
   /** The class whose tree it is in. */
   home: string;
   /** Where it sits in its class tree: row 1 is class level 0, each row asks 5 more; the column is 0 to 2. */

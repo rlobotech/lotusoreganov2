@@ -190,3 +190,35 @@ export const unitSpellBase = (def: Pick<UnitDef, 'model' | 'level'>): number =>
   def.model === 'hero'
     ? SCALING.spellBase + (def.level - 1) * HERO.magicalPerLevel
     : spellBase(def.level);
+
+/**
+ * What one use of a skill deals or heals before resistances and critical hits: the range its roll
+ * spans, for the character sheet. `strength` is the skill and class skill level power. Attacks of
+ * the weapon use its damage plus the flat gain of the level; spells use the unit's spell base.
+ */
+export function skillOutput(
+  def: UnitDef,
+  skill: SkillDef,
+  strength = 1,
+): { min: number; max: number; type: DamageType | null; heal: boolean } | null {
+  if (skill.kind !== 'damage' && skill.kind !== 'heal') return null;
+  const k = (skill.power / 10) * strength * skillAttrMult(def, skill) * (def.power ?? 1);
+  if (skill.kind === 'damage' && skill.source === 'weapon') {
+    const w = def.weapon ?? weaponRange(def.level, 'smash');
+    const flat = physicalFlat(def);
+    return {
+      min: Math.round((w.min + flat) * k),
+      max: Math.round((w.max + flat) * k),
+      type: skill.damageType ?? w.type,
+      heal: false,
+    };
+  }
+  const base = unitSpellBase(def);
+  const spread = SCALING.rollSpread;
+  return {
+    min: Math.max(1, Math.round(base * (1 - spread) * k)),
+    max: Math.max(1, Math.round(base * (1 + spread) * k)),
+    type: skill.kind === 'heal' ? null : (skill.damageType ?? 'smash'),
+    heal: skill.kind === 'heal',
+  };
+}

@@ -374,6 +374,19 @@ describe('what the Spellbook needs from the API', () => {
     expect(open(party.members[0])).toEqual(['warrior']);
     expect(open(party.members[1])).toEqual(['mage']);
 
+    // Every attack and healing skill has the range it deals or heals now; buffs say what they change.
+    const out = party.members[0].skillOutput;
+    expect(out.sword_slash.min).toBeGreaterThan(0);
+    expect(out.sword_slash.max).toBeGreaterThanOrEqual(out.sword_slash.min);
+    expect(out.sword_slash.heal).toBe(false);
+    expect(party.members[1].skillOutput.ember).toMatchObject({ type: 'fire', heal: false });
+    expect(party.members[2].skillOutput.heal).toMatchObject({ type: null, heal: true });
+    expect(out.war_cry).toBeUndefined();
+    const cry = list.find((x) => x.id === 'war_cry') as unknown as {
+      status: { stat: string; amount: number; duration: number };
+    };
+    expect(cry.status).toMatchObject({ stat: 'damage', amount: 25, duration: 3 });
+
     // A class book opens a tree for the hero who reads it; its row 2 skills are listed as locked, not row 1.
     await patch(id, (s) => {
       s.bag.push({

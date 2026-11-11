@@ -10,11 +10,13 @@ import {
 } from '../src/lib/manage/skillBox.ts';
 import {
   cardAttr,
+  describeSkill,
   doesLine,
   powerPct,
   skillCard,
   skillTip,
   slotTip,
+  statusText,
 } from '../src/lib/manage/skillTips.ts';
 
 const skill = (id: string, home: string, row: number, col: number, over = {}): SkillInfo =>
@@ -174,7 +176,8 @@ describe('the skill card', () => {
     });
     expect(c.next).toMatch(/Next level: \+5% power/);
     expect(c.needs).toEqual([]);
-    expect(c.foot).toBe('Mage · row 1');
+    expect(c.output).toBeNull();
+    expect(c.description[0]).toMatch(/Hits one enemy with magic up to 4 tiles away/);
     expect(c.note).toBe('Click to carry it.');
   });
 
@@ -187,7 +190,6 @@ describe('the skill card', () => {
     expect(c.progress).toBeNull();
     expect(c.power).toBeNull();
     expect(c.needs).toEqual(['Mage level 10 (have 4)', 'Ember level 2 (have 1)']);
-    expect(c.footRight).toBe('class level 10');
   });
 
   it('marks passive skills and the top level, and round-trips through the data-card attribute', () => {
@@ -198,5 +200,63 @@ describe('the skill card', () => {
     const top = hero({ skillLevels: { ember: { level: 10, xp: 0, next: null } } });
     expect(skillCard(CATALOG[0]!, top).next).toBe('Maximum level reached.');
     expect(JSON.parse(cardAttr(CATALOG[0]!, hero())).name).toBe('EMBER');
+  });
+});
+
+describe('what a skill card says it does', () => {
+  it('shows the damage range the server worked out, with its type', () => {
+    const m = hero({ skillOutput: { ember: { min: 87, max: 109, type: 'fire', heal: false } } });
+    expect(skillCard(CATALOG[0]!, m).output).toMatchObject({
+      min: 87,
+      max: 109,
+      label: 'Fire damage',
+      heal: false,
+    });
+    const heal = hero({ skillOutput: { ember: { min: 20, max: 26, type: null, heal: true } } });
+    expect(skillCard(CATALOG[0]!, heal).output).toMatchObject({ label: 'healing', heal: true });
+  });
+
+  it('says what a buff does: the stat, the amount and how long', () => {
+    const cry = skill('war_cry', 'warrior', 3, 0, {
+      kind: 'status',
+      damageType: null,
+      range: 1,
+      side: 'self',
+      status: { id: 'war_cry', kind: 'mod', duration: 3, stat: 'damage', amount: 25 },
+    });
+    expect(statusText(cry)).toBe('You get +25% damage dealt for 3 rounds.');
+    expect(describeSkill(cry)).toEqual(['You get +25% damage dealt for 3 rounds.']);
+    const slow = skill('chill', 'mage', 1, 0, {
+      side: 'enemy',
+      status: { id: 'chill', kind: 'mod', duration: 2, stat: 'speed', amount: -4 },
+      statusChance: 50,
+    });
+    expect(describeSkill(slow).at(-1)).toBe(
+      '50% chance: The target gets -4 initiative for 2 rounds.',
+    );
+  });
+
+  it('describes area, bounce, push, dash and retreat', () => {
+    const big = skill('x', 'mage', 1, 0, {
+      radius: 2,
+      ricochet: 2,
+      push: 1,
+      retreat: 2,
+      dash: 3,
+      teleport: true,
+    });
+    const text = describeSkill(big).join(' ');
+    expect(text).toMatch(/every unit within 2 tiles/);
+    expect(text).toMatch(/bounces to up to 2 more enemies/);
+    expect(text).toMatch(/Pushes each target back 1 tile/);
+    expect(text).toMatch(/step back 2 tiles/);
+    expect(text).toMatch(/3 more tiles of movement/);
+    expect(text).toMatch(/appear beside the target/);
+  });
+
+  it('keeps the card free of click hints and has no footer line', () => {
+    const c = skillCard(CATALOG[0]!, hero()) as unknown as Record<string, unknown>;
+    expect(c.foot).toBeUndefined();
+    expect(JSON.stringify(c)).not.toMatch(/Click to/);
   });
 });
