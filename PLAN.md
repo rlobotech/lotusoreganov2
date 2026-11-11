@@ -14,6 +14,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Battle viewer polish: flicker, summons, full screen, enemy list](plans/plan_2026_11_10_17_00_battle_viewer_polish.md) - done
 - [Battle unit cards: percent bars, click a hero, skills with cooldowns](plans/plan_2026_11_10_20_00_battle_unit_cards_skills.md) - done
 - [Inventory: optional hero selection, swap dual-wield weapons, level next to class](plans/plan_2026_11_11_09_00_inventory_selection_dual_wield.md) - done
+- [Attribute system rebuild and the new Attributes tab](plans/plan_2026_11_11_10_00_attribute_system_rebuild.md) - planned
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 
 
