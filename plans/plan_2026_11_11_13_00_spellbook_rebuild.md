@@ -1,6 +1,6 @@
 # Spellbook rebuild: skill rows, class books, all heroes at once
 
-Status: phase 1 done (tree data, class books, shop, migration); phases 2 to 6 not started.
+Status: phases 1 and 2 done (tree data, class books, shop, migration; API); phases 3 to 6 not started.
 
 ## Goal
 
@@ -96,6 +96,13 @@ a test checks this for every tree. Trees are small today and grow row by row as 
 - `bookOnly` is gone. Learning by training works for any hero in an open tree (it knows a skill of that class).
 - Books: `teachesClass` replaces `teaches`; the shop always sells all 11 class books (price follows the city level); `rollDrop` no longer drops books. Saves are migrated in `normalizeParty` (`migrateBook`).
 - The old Spellbook tab and tree view still work with the new data until phases 4 and 5 replace them; golden fight hashes were retaken; balance:levels stays at 92 to 100% wins.
+
+## Phase 2 notes (done)
+
+- The skill catalogue (`/content/skills`) carries `row` and `col` for every skill, with its `requires` (the arrows come from `requires.skills` inside the same class) and `needs` in words.
+- Each member has `classSkills[].open` (the hero knows a skill of that class) and `locked` lists the skills of every open tree that cannot be learned yet, with what is missing (row 1 and closed trees are left out).
+- Shared constants for the tab (`MAX_SKILL_LEVEL`, `SKILL_LEVEL_POWER_PCT`, `CLASS_POINT_POWER_PCT`, `LEVELS_PER_ROW`, `MAX_CLASS_SKILL_LEVEL`, `SKILL_SLOT_LEVELS`) are kept equal to the world rules by a server test; the next-level text is built in the web from them.
+- The learn endpoint already reads a class book (phase 1); the carried order (`equipped`) and `equipLimit` were already in the member info.
 
 ## Open points to settle later (not blocking)
 

@@ -172,7 +172,7 @@ export interface MemberInfo {
   equipLimit: number;
   /** Carried skills that cannot be used with the gear worn now, with the reason (a missing weapon). */
   skillIssues: Record<string, string>;
-  /** Skills of the character's own tree it cannot learn yet, with what is missing. */
+  /** Skills of the trees the character has opened that it cannot learn yet, with what is missing. */
   locked: Array<{ skill: string; missing: string }>;
   ai: AiRuleInfo[];
 }
@@ -184,6 +184,8 @@ export interface ClassSkillInfo {
   /** 0 to `max`. */
   level: number;
   max: number;
+  /** The character has opened this tree: it knows a skill of the class (row 1 comes with a class book). */
+  open: boolean;
 }
 
 export interface SkillInfo {

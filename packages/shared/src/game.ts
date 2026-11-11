@@ -22,6 +22,18 @@ export const classSchema = z.enum(CLASS_IDS);
 /** Every attribute of every hero starts at 10, and the points a player places can take it up to 100. */
 export const BASE_ATTRIBUTE = 10;
 export const MAX_ATTRIBUTE = 100;
+/**
+ * Skill rules the Spellbook shows (the world package holds the same numbers and a test keeps them equal):
+ * a skill is level 1 to 10, each level adds 5% power over level 1, each point of class skill level adds
+ * 1%, a tree row asks for 5 more class levels than the one above, and the carried skills grow with the
+ * character level (6, then 7 from level 30, 8 from level 60).
+ */
+export const MAX_SKILL_LEVEL = 10;
+export const SKILL_LEVEL_POWER_PCT = 5;
+export const CLASS_POINT_POWER_PCT = 1;
+export const LEVELS_PER_ROW = 5;
+export const MAX_CLASS_SKILL_LEVEL = 100;
+export const SKILL_SLOT_LEVELS = [1, 30, 60] as const;
 export const MIN_PARTY = 4;
 export const MAX_PARTY = 5;
 export const MAX_SLOTS = 2;

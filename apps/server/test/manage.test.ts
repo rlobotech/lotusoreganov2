@@ -1,8 +1,23 @@
-import { BASE_ATTRIBUTE, MAX_ATTRIBUTE } from '@game/shared';
+import {
+  BASE_ATTRIBUTE,
+  CLASS_POINT_POWER_PCT,
+  LEVELS_PER_ROW,
+  MAX_ATTRIBUTE,
+  MAX_CLASS_SKILL_LEVEL,
+  MAX_SKILL_LEVEL,
+  SKILL_LEVEL_POWER_PCT,
+  SKILL_SLOT_LEVELS,
+} from '@game/shared';
 import {
   BASE_ATTRIBUTE as WORLD_BASE_ATTRIBUTE,
   defaultConfig,
+  equippedLimit,
+  LEVELS_PER_ROW as WORLD_LEVELS_PER_ROW,
   MAX_ATTRIBUTE as WORLD_MAX_ATTRIBUTE,
+  MAX_CLASS_SKILL_LEVEL as WORLD_MAX_CLASS,
+  MAX_SKILL_LEVEL as WORLD_MAX_SKILL,
+  POWER_PER_CLASS_POINT,
+  POWER_PER_SKILL_LEVEL,
   memberDerived,
   STARTER_WORLD,
   type PartyState,
@@ -321,6 +336,67 @@ describe('carrying skills', () => {
       'Dash level 2',
     ]);
     expect(whirl.measure).toBe('damage');
+  });
+});
+
+describe('what the Spellbook needs from the API', () => {
+  it('keeps the shared skill numbers equal to the world rules', () => {
+    expect(MAX_SKILL_LEVEL).toBe(WORLD_MAX_SKILL);
+    expect(MAX_CLASS_SKILL_LEVEL).toBe(WORLD_MAX_CLASS);
+    expect(LEVELS_PER_ROW).toBe(WORLD_LEVELS_PER_ROW);
+    expect(SKILL_LEVEL_POWER_PCT / 100).toBeCloseTo(POWER_PER_SKILL_LEVEL);
+    expect(CLASS_POINT_POWER_PCT / 100).toBeCloseTo(POWER_PER_CLASS_POINT);
+    SKILL_SLOT_LEVELS.forEach((level, i) => expect(equippedLimit(level)).toBe(6 + i));
+    expect(equippedLimit(SKILL_SLOT_LEVELS[1] - 1)).toBe(6);
+  });
+
+  it('lists the skills with their row and column, and which trees a hero has opened', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    const { party } = (await getMe(cookie)).json();
+    const catalog = (await call(cookie, 'GET', '/content/skills')).json();
+    const list = (Array.isArray(catalog) ? catalog : catalog.skills) as Array<{
+      id: string;
+      home: string;
+      row: number;
+      col: number;
+    }>;
+    expect(list.find((x) => x.id === 'whirlwind')).toMatchObject({
+      home: 'warrior',
+      row: 5,
+      col: 2,
+    });
+    expect(list.find((x) => x.id === 'sword_slash')).toMatchObject({ row: 1, col: 2 });
+    // The catalogue also lists skills without a combat definition (masteries): they have a place too.
+    expect(list.find((x) => x.id === 'bow_mastery')).toMatchObject({ home: 'ranger', row: 1 });
+    const open = (m: { classSkills: Array<{ id: string; open: boolean }> }) =>
+      m.classSkills.filter((c) => c.open).map((c) => c.id);
+    expect(open(party.members[0])).toEqual(['warrior']);
+    expect(open(party.members[1])).toEqual(['mage']);
+
+    // A class book opens a tree for the hero who reads it; its row 2 skills are listed as locked, not row 1.
+    await patch(id, (s) => {
+      s.bag.push({
+        id: 'bk',
+        name: 'Book of the Rogue',
+        rarity: 'uncommon',
+        itemLevel: 3,
+        value: 6,
+        favorite: false,
+        teachesClass: 'rogue',
+      } as never);
+    });
+    const read = await call(cookie, 'POST', `/parties/${id}/learn`, {
+      memberId: 'm2',
+      itemId: 'bk',
+    });
+    expect(read.statusCode).toBe(200);
+    const mage = read.json().party.members[1];
+    expect(open(mage)).toEqual(['mage', 'rogue']);
+    const locked = mage.locked.map((x: { skill: string }) => x.skill);
+    expect(locked).toContain('stab');
+    expect(locked).not.toContain('dash');
+    expect(locked).not.toContain('chain_lightning');
   });
 });
 

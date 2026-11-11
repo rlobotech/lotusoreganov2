@@ -204,6 +204,7 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
           name: CLASS_NAMES[id],
           level: memberClassLevel(m, id),
           max: MAX_CLASS_SKILL_LEVEL,
+          open: memberClassLevel(m, id) > 0,
         })),
         skillLevels: Object.fromEntries(
           Object.entries(m.skillLevels).map(([id, level]) => {
@@ -221,9 +222,9 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
           }),
         ),
         locked: Object.values(SKILL_TREE).flatMap((n) => {
-          // Skills of the character's own tree that it cannot learn yet (other trees need a book).
+          // Skills of the trees the character has opened that it cannot learn yet (a closed tree needs its book).
           const why = unlockProblem(m, state.level, n);
-          return why && n.home === m.cls && !m.skills.includes(n.id) && !/starting skill/.test(why)
+          return why && !m.skills.includes(n.id) && !/starting skill|tree is closed/.test(why)
             ? [{ skill: n.id, missing: why }]
             : [];
         }),
