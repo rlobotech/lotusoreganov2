@@ -34,7 +34,12 @@
 <section class="panel" class:active class:other={!member.mine} data-member={member.id}>
   <header>
     <div class="top">
-      <h3>{member.name}</h3>
+      <h3
+        data-tip="{member.name}
+{cap(member.race)} {cap(member.cls)}{level !== undefined ? `, level ${level}` : ''}"
+      >
+        {member.name}
+      </h3>
       {#if !compact}
         <button
           class="gold"
@@ -49,12 +54,21 @@
         </button>
       {/if}
     </div>
-    <div class="classline muted small">
+    <div
+      class="classline muted small"
+      data-tip="{cap(member.race)} {cap(member.cls)}
+Race and class. Classes differ by their skills; every hero has the same attributes to start with."
+    >
       <span>
         {cap(member.race)}
         {cap(member.cls)}{member.mine ? '' : ' · other player'}
       </span>
-      {#if level !== undefined}<span class="lvl">Lvl {level}</span>{/if}
+      {#if level !== undefined}<span
+          class="lvl"
+          data-tip="Level {level}
+The whole party shares one level. Each level above 1 gives 1 attribute point, +20 health, +1 physical and +1 magical damage."
+          >Lvl {level}</span
+        >{/if}
     </div>
   </header>
 

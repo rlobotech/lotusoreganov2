@@ -8,12 +8,26 @@
   import { api } from '../api.ts';
   import { InventoryDnd, provideDnd } from '../inventory/dnd.svelte.ts';
   import CharacterPanel from '../inventory/CharacterPanel.svelte';
+  import { placeTooltip } from '../inventory/gesture.ts';
   import { DAMAGE_LABELS } from '../inventory/itemUi.ts';
   import ItemPopover from '../inventory/ItemPopover.svelte';
   import TeamStrip from '../inventory/TeamStrip.svelte';
-  import { ATTR_LABELS, ATTRS, attrEffect } from '../labels.ts';
+  import { ATTR_LABELS, ATTRS } from '../labels.ts';
   import { mineFirst } from '../members.ts';
   import { manage, session } from '../session.svelte.ts';
+  import {
+    attributeTip,
+    classSkillTip,
+    combatTip,
+    extraTip,
+    healthTip,
+    manaTip,
+    plusTip,
+    pointsTip,
+    resistTip,
+    SECTION_TIPS,
+    weaponTip,
+  } from './attrTips.ts';
 
   let { memberId = $bindable() }: { memberId: string | null } = $props();
 
@@ -43,6 +57,52 @@
       ?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
   }
 
+  // ---- hover cards: anything with a data-tip attribute explains itself ----
+  let tipText = $state('');
+  let tipEl = $state<HTMLElement | null>(null);
+  let tipHost: HTMLElement | null = null;
+  let tipRect = $state<{ left: number; top: number; right: number; bottom: number } | null>(null);
+  let tipPos = $state({ x: 0, y: 0 });
+
+  function showTip(host: HTMLElement) {
+    tipHost = host;
+    tipText = host.dataset.tip ?? '';
+    tipRect = host.getBoundingClientRect();
+  }
+  function hideTip() {
+    tipHost = null;
+    tipRect = null;
+    tipText = '';
+  }
+  const hostOf = (target: EventTarget | null) =>
+    (target as HTMLElement | null)?.closest?.<HTMLElement>('[data-tip]') ?? null;
+
+  function over(e: PointerEvent) {
+    if (e.pointerType === 'touch') return;
+    const host = hostOf(e.target);
+    if (host && host !== tipHost) showTip(host);
+    else if (!host) hideTip();
+  }
+  function out(e: PointerEvent) {
+    if (e.pointerType === 'touch') return;
+    const to = e.relatedTarget as Node | null;
+    if (tipHost && !(to && tipHost.contains(to))) hideTip();
+  }
+  // A finger has no hover: touching something shows its card, touching it again or elsewhere hides it.
+  function down(e: PointerEvent) {
+    if (e.pointerType !== 'touch') return;
+    const host = hostOf(e.target);
+    if (host && host !== tipHost) showTip(host);
+    else hideTip();
+  }
+
+  // Place the card next to its element once it has a size.
+  $effect(() => {
+    if (!tipRect || !tipEl) return;
+    const r = tipEl.getBoundingClientRect();
+    tipPos = placeTooltip(tipRect, { w: r.width, h: r.height }, { w: innerWidth, h: innerHeight });
+  });
+
   const PHYSICAL: DamageTypeName[] = ['piercing', 'smash', 'cut', 'blood'];
   const MAGICAL: DamageTypeName[] = [
     'fire',
@@ -54,21 +114,30 @@
     'dark',
     'light',
   ];
-  const RESISTS: DamageTypeName[] = [...PHYSICAL, ...MAGICAL];
 
   const pct = (a: number, b: number) => (b > 0 ? Math.max(0, Math.min(100, (a / b) * 100)) : 0);
   const sorted = (m: MemberInfo) => [...m.classSkills].sort((a, b) => a.name.localeCompare(b.name));
   const atCap = (m: MemberInfo, k: (typeof ATTRS)[number]) =>
     BASE_ATTRIBUTE + m.attributes.alloc[k] >= MAX_ATTRIBUTE;
   const lower = (t: DamageTypeName) => DAMAGE_LABELS[t].toLowerCase();
+  const label = (t: DamageTypeName) => DAMAGE_LABELS[t];
 </script>
+
+<svelte:window onscroll={hideTip} />
 
 <div class="attrs">
   <TeamStrip {members} selected={memberId} onselect={pick} />
   {#if error}<p class="bad">{error}</p>{/if}
 
-  <div class="scroller" bind:this={scroller}>
-    <div class="grid" style:--n={members.length}>
+  <div class="scroller" bind:this={scroller} onscroll={hideTip}>
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div
+      class="grid"
+      style:--n={members.length}
+      onpointerover={over}
+      onpointerout={out}
+      onpointerdown={down}
+    >
       <!-- One row per square; every hero is a column, so the squares line up across the party. -->
       {#each members as m (m.id)}
         <div class="cell" class:sel={m.id === memberId} data-member={m.id}>
@@ -85,22 +154,22 @@
 
       {#each members as m (m.id)}
         <section class="card" class:sel={m.id === memberId}>
-          <h4>Main</h4>
-          <div class="bar-row">
+          <h4 data-tip={SECTION_TIPS.main}>Main</h4>
+          <div class="bar-row" data-tip={healthTip(m)}>
             <span class="k">HP</span>
             <div class="bar">
               <div class="fill hp" style:width="{pct(m.alive ? m.hp : 0, m.maxHp)}%"></div>
             </div>
             <span class="num">{m.alive ? m.hp : 0}/{m.maxHp}</span>
           </div>
-          <div class="bar-row">
+          <div class="bar-row" data-tip={manaTip(m)}>
             <span class="k">MP</span>
             <div class="bar">
               <div class="fill mp" style:width="{pct(m.mana, m.maxMana)}%"></div>
             </div>
             <span class="num">{m.mana}/{m.maxMana}</span>
           </div>
-          <div class="row">
+          <div class="row" data-tip={weaponTip(m, 'weapon', label)}>
             <span>Weapon</span>
             <strong>
               {#if m.combat.weapon}
@@ -113,7 +182,7 @@
             </strong>
           </div>
           {#if m.combat.offWeapon}
-            <div class="row">
+            <div class="row" data-tip={weaponTip(m, 'offhand', label)}>
               <span>Off hand</span>
               <strong>
                 {m.combat.offWeapon.min + m.combat.gains.physical}-{m.combat.offWeapon.max +
@@ -123,7 +192,7 @@
             </div>
           {/if}
           {#each m.combat.extra as e (e.type)}
-            <div class="row muted">
+            <div class="row muted" data-tip={extraTip(e, label)}>
               <span>Extra</span><span>+{e.min}-{e.max} {lower(e.type)}</span>
             </div>
           {/each}
@@ -132,33 +201,27 @@
 
       {#each members as m (m.id)}
         <section class="card" class:sel={m.id === memberId}>
-          <h4>
+          <h4 data-tip={SECTION_TIPS.attributes}>
             Attributes
-            <span class="pts" class:has={m.points > 0}>
+            <span class="pts" class:has={m.points > 0} data-tip={pointsTip(m)}>
               {#if m.mine}{m.points} to spend{:else}look only{/if}
             </span>
           </h4>
           {#each ATTRS as k (k)}
-            <div class="attr">
-              <div class="top">
-                <span>{ATTR_LABELS[k]}</span>
-                <strong>{m.attributes.total[k]}</strong>
+            <div class="attr" data-tip={attributeTip(m, k)}>
+              <span class="aname">{ATTR_LABELS[k]}</span>
+              <strong class="aval">{m.attributes.total[k]}</strong>
+              <span class="plusbox" data-tip={plusTip(m, k)}>
                 <button
                   class="plus"
                   disabled={!m.mine || m.points < 1 || atCap(m, k)}
                   onclick={() => run(() => api.allocate(party.id, m.id, { [k]: 1 }))}
                   aria-label="Add a point to {ATTR_LABELS[k]} for {m.name}">+</button
                 >
-              </div>
-              <div class="muted tiny">
-                {m.attributes.base[k]}{#if m.attributes.alloc[k]}
-                  +{m.attributes.alloc[k]} pts{/if}{#if m.attributes.gear[k]}
-                  +{m.attributes.gear[k]} gear{/if}
-              </div>
-              <div class="effect tiny">{attrEffect(k, m.attributes.total[k])}</div>
+              </span>
             </div>
           {/each}
-          <label class="check">
+          <label class="check" data-tip={SECTION_TIPS.auto}>
             <input
               type="checkbox"
               checked={m.autoAlloc}
@@ -169,6 +232,7 @@
           </label>
           <button
             class="small-btn"
+            data-tip={SECTION_TIPS.reset}
             disabled={!m.mine}
             onclick={() => run(() => api.resetPoints(party.id, m.id))}
           >
@@ -179,32 +243,35 @@
 
       {#each members as m (m.id)}
         <section class="card" class:sel={m.id === memberId}>
-          <h4>Combat</h4>
-          <div class="row"><span>Evasion</span><strong>{m.derived.evasion}%</strong></div>
-          <div class="row"><span>Critical chance</span><strong>{m.derived.crit}%</strong></div>
-          <div class="row"><span>Initiative</span><strong>{m.derived.speed}</strong></div>
-          <div class="row"><span>Move</span><strong>{m.derived.move}</strong></div>
-          <div class="row">
+          <h4 data-tip={SECTION_TIPS.combat}>Combat</h4>
+          <div class="row" data-tip={combatTip(m, 'evasion')}>
+            <span>Evasion</span><strong>{m.derived.evasion}%</strong>
+          </div>
+          <div class="row" data-tip={combatTip(m, 'crit')}>
+            <span>Critical chance</span><strong>{m.derived.crit}%</strong>
+          </div>
+          <div class="row" data-tip={combatTip(m, 'initiative')}>
+            <span>Initiative</span><strong>{m.derived.speed}</strong>
+          </div>
+          <div class="row" data-tip={combatTip(m, 'move')}>
+            <span>Move</span><strong>{m.derived.move}</strong>
+          </div>
+          <div class="row" data-tip={combatTip(m, 'accuracy')}>
             <span>Accuracy bonus</span><strong
               >{m.derived.accuracy > 0 ? '+' : ''}{m.derived.accuracy}%</strong
             >
           </div>
-          <div class="row"><span>Mana per round</span><strong>{m.derived.manaRegen}</strong></div>
-          <div class="row" title="Every level above 1 adds health, and flat damage to each hit">
-            <span>From levels</span>
-            <strong class="small">
-              +{m.combat.gains.health} HP, +{m.combat.gains.physical} phys, +{m.combat.gains
-                .magical} magic
-            </strong>
+          <div class="row" data-tip={combatTip(m, 'regen')}>
+            <span>Mana per round</span><strong>{m.derived.manaRegen}</strong>
           </div>
         </section>
       {/each}
 
       {#each members as m (m.id)}
         <section class="card" class:sel={m.id === memberId}>
-          <h4>Class skills</h4>
+          <h4 data-tip={SECTION_TIPS.classSkills}>Class skills</h4>
           {#each sorted(m) as s (s.id)}
-            <div class="row" class:muted={s.level === 0} title="Level {s.level} of {s.max}">
+            <div class="row" class:muted={s.level === 0} data-tip={classSkillTip(s)}>
               <span>{s.name}</span>
               <span>
                 {#if s.level > 0}<strong>{s.level}</strong>{:else}0{/if}
@@ -217,24 +284,36 @@
 
       {#each members as m (m.id)}
         <section class="card" class:sel={m.id === memberId}>
-          <h4>Resistances</h4>
-          <div class="res">
-            {#each RESISTS as t (t)}
-              {@const r = m.combat.resist[t]}
-              <div class="row">
-                <span>{DAMAGE_LABELS[t]}</span>
-                <span>
-                  {#if r}<strong>{r.pct}%</strong>{:else}<span class="muted">0%</span>{/if}
-                </span>
+          <h4 data-tip={SECTION_TIPS.resistances}>Resistances</h4>
+          {#each [{ name: 'Physical', tip: SECTION_TIPS.physical, types: PHYSICAL }, { name: 'Magic', tip: SECTION_TIPS.magical, types: MAGICAL }] as g (g.name)}
+            <div class="group">
+              <span class="gname" data-tip={g.tip}>{g.name}</span>
+              <div class="glist">
+                {#each g.types as t (t)}
+                  {@const r = m.combat.resist[t]}
+                  <div class="row" data-tip={resistTip(label(t), r)}>
+                    <span>{label(t)}</span>
+                    <span>
+                      {#if r}<strong>{r.pct}%</strong>{:else}<span class="muted">0%</span>{/if}
+                    </span>
+                  </div>
+                {/each}
               </div>
-            {/each}
-          </div>
-          <div class="muted tiny">From worn armor.</div>
+            </div>
+          {/each}
         </section>
       {/each}
     </div>
   </div>
 </div>
+
+{#if tipText && tipRect}
+  <div class="tipcard" bind:this={tipEl} style="left:{tipPos.x}px;top:{tipPos.y}px" role="tooltip">
+    {#each tipText.split('\n') as line, i}
+      {#if i === 0}<strong>{line}</strong>{:else}<span>{line}</span>{/if}
+    {/each}
+  </div>
+{/if}
 
 <ItemPopover worn={() => []} />
 
@@ -308,16 +387,12 @@
   .row:first-of-type {
     border-top: 0;
   }
-  .small {
-    font-size: 11px;
-    font-weight: normal;
-    text-align: right;
-  }
   .bar-row {
     display: grid;
     grid-template-columns: 22px 1fr auto;
     align-items: center;
     gap: 6px;
+    padding: 2px 0;
   }
   .bar {
     height: 8px;
@@ -339,28 +414,37 @@
     min-width: 56px;
     text-align: right;
   }
+  /* The attributes are the numbers a player reads most, so they are set bigger. */
   .attr {
-    display: flex;
-    flex-direction: column;
-    padding: 3px 0;
+    display: grid;
+    grid-template-columns: 1fr auto 26px;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 0;
     border-top: 1px solid var(--line);
   }
-  .attr .top {
-    display: grid;
-    grid-template-columns: 1fr auto 24px;
-    align-items: center;
-    gap: 8px;
+  .attr:first-of-type {
+    border-top: 0;
+  }
+  .aname {
+    font-size: 15px;
+  }
+  .aval {
+    font-size: 17px;
+    color: var(--gold);
+  }
+  .plusbox {
+    display: flex;
+    justify-content: flex-end;
   }
   .plus {
-    min-height: 22px;
-    min-width: 22px;
-    width: 22px;
-    height: 22px;
+    min-height: 24px;
+    min-width: 24px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     line-height: 1;
-  }
-  .effect {
-    color: #b9d9ff;
+    font-size: 15px;
   }
   .tiny {
     font-size: 10px;
@@ -382,12 +466,59 @@
     font-size: 11px;
     align-self: flex-start;
   }
-  .res {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 12px;
+  /* Resistances: one list, with Physical and Magic written down the side of their rows. */
+  .group {
+    display: flex;
+    gap: 8px;
   }
-  .res .row:nth-child(-n + 2) {
+  .group + .group {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+  }
+  .gname {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    border-right: 1px solid var(--line);
+    padding-left: 6px;
+    flex: none;
+  }
+  .glist {
+    flex: 1;
+    min-width: 0;
+  }
+  .glist .row:first-child {
     border-top: 0;
+  }
+  [data-tip] {
+    cursor: help;
+  }
+  .tipcard {
+    position: fixed;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: max-content;
+    max-width: 280px;
+    padding: 8px 10px;
+    background: rgba(13, 11, 16, 0.97);
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.35;
+    pointer-events: none;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  }
+  .tipcard strong {
+    color: var(--gold);
+  }
+  .tipcard span {
+    color: var(--text);
   }
 </style>
