@@ -11,12 +11,15 @@
     personalSize,
     active = false,
     onsendgold,
+    onpick,
   }: {
     member: MemberInfo;
     personalSize: number;
     active?: boolean;
     /** Opens the "send gold" dialog for this character. */
     onsendgold?: (member: MemberInfo) => void;
+    /** Clicking the figure selects this character, or unselects it when it is the selected one. */
+    onpick?: (member: MemberInfo) => void;
   } = $props();
 
   const SLOT = 40;
@@ -54,9 +57,15 @@
         />
       {/each}
     </div>
-    <div class="figure">
+    <button
+      class="figure"
+      aria-pressed={active}
+      aria-label="{active ? 'Unselect' : 'Select'} {member.name}"
+      title={active ? 'Unselect' : 'Select'}
+      onclick={() => onpick?.(member)}
+    >
       <CharacterFigure race={member.race} cls={member.cls} alive={member.alive} size={112} />
-    </div>
+    </button>
     <div class="col right">
       {#each SLOT_LAYOUT.right as slot (slot)}
         <ItemSlot
@@ -159,7 +168,18 @@
     justify-content: center;
     align-items: center;
     min-height: 100%;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    cursor: pointer;
     background: radial-gradient(ellipse at 50% 85%, #2a2236 0%, transparent 70%);
+  }
+  .figure:hover {
+    border-color: var(--line);
+  }
+  .figure[aria-pressed='true'] {
+    border-color: #6a5a2a;
+    background: radial-gradient(ellipse at 50% 85%, #3d3350 0%, transparent 70%);
   }
   .bottom {
     grid-column: 1 / 4;

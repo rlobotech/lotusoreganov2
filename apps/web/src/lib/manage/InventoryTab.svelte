@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { ItemInfo, MemberInfo, SlotName } from '@game/shared';
-  import { onMount } from 'svelte';
   import { api } from '../api.ts';
   import BagGrid from '../inventory/BagGrid.svelte';
   import CharacterPanel from '../inventory/CharacterPanel.svelte';
@@ -12,11 +11,12 @@
   import { manage, session } from '../session.svelte.ts';
   import SendGold from './SendGold.svelte';
 
-  let { memberId = $bindable() }: { memberId: string } = $props();
+  let { memberId = $bindable() }: { memberId: string | null } = $props();
 
   const party = $derived(session.party!);
   const members = $derived(mineFirst(party.members));
-  const focus = $derived(members.find((m) => m.id === memberId) ?? members[0]!);
+  /** The selected hero, or nobody (the default). */
+  const focus = $derived(members.find((m) => m.id === memberId) ?? null);
   let error = $state('');
   let panels = $state<HTMLElement | null>(null);
   let sending = $state<MemberInfo | null>(null);
@@ -38,7 +38,7 @@
       if (from.kind === 'equip') {
         const bagFull = party.bag.length >= party.bagSize;
         void move(item, bagFull ? { kind: 'personal', memberId: from.memberId } : { kind: 'bag' });
-      } else if (item.slot && focus.mine) {
+      } else if (item.slot && focus?.mine) {
         void move(item, { kind: 'equip', memberId: focus.id });
       }
     },
@@ -47,28 +47,16 @@
 
   /** What the focused character wears in the slot(s) of an item, shown beside it. */
   const wornFor = (item: ItemInfo) =>
-    wornInSameSlot(item, focus.equipment).map((w) => ({ item: w, by: focus.name }));
+    focus ? wornInSameSlot(item, focus.equipment).map((w) => ({ item: w, by: focus.name })) : [];
 
   const ownerOf = (from: ItemPlace) => (from.kind === 'bag' ? null : from.memberId);
 
-  // The panel nearest the left edge of the scroller is the one in focus.
-  onMount(() => {
-    if (!panels) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        const best = entries
-          .filter((e) => e.isIntersecting && e.intersectionRatio > 0.6)
-          .sort((a, b) => a.boundingClientRect.left - b.boundingClientRect.left)[0];
-        const id = (best?.target as HTMLElement | undefined)?.dataset.member;
-        if (id) memberId = id;
-      },
-      { root: panels, threshold: [0.6, 0.9] },
-    );
-    for (const el of panels.querySelectorAll('[data-member]')) io.observe(el);
-    return () => io.disconnect();
-  });
-
+  /** Selects a hero, or unselects it when it is already the selected one. */
   function show(id: string) {
+    if (memberId === id) {
+      memberId = null;
+      return;
+    }
     memberId = id;
     panels
       ?.querySelector(`[data-member="${id}"]`)
@@ -77,7 +65,7 @@
 </script>
 
 <div class="inv">
-  <TeamStrip {members} selected={focus.id} onselect={show} />
+  <TeamStrip {members} selected={memberId} onselect={show} />
   {#if error}<p class="bad">{error}</p>{/if}
 
   <div class="panels" bind:this={panels}>
@@ -85,8 +73,9 @@
       <CharacterPanel
         member={m}
         personalSize={party.personalBagSize}
-        active={m.id === focus.id}
+        active={m.id === memberId}
         onsendgold={(who) => (sending = who)}
+        onpick={(who) => show(who.id)}
       />
     {/each}
   </div>
@@ -127,7 +116,7 @@
     {#if owner !== null && !owns(owner)}
       <span class="muted small">Belongs to another player.</span>
     {:else}
-      {#if held.item.slot && focus.mine}
+      {#if focus && held.item.slot && focus.mine}
         <button
           onclick={() => {
             void move(held.item, { kind: 'equip', memberId: focus.id });
@@ -147,7 +136,7 @@
           }}>To shared bag</button
         >
       {/if}
-      {#if focus.mine && !(held.from.kind === 'personal' && held.from.memberId === focus.id)}
+      {#if focus?.mine && !(held.from.kind === 'personal' && held.from.memberId === focus.id)}
         <button
           onclick={() => {
             void move(held.item, { kind: 'personal', memberId: owner ?? focus.id });

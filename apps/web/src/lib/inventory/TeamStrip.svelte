@@ -9,7 +9,7 @@
     onselect,
   }: {
     members: MemberInfo[];
-    selected: string;
+    selected: string | null;
     onselect: (id: string) => void;
   } = $props();
 </script>

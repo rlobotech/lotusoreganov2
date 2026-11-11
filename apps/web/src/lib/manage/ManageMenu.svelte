@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { mineFirst } from '../members.ts';
   import { session } from '../session.svelte.ts';
   import AiTab from './AiTab.svelte';
   import AttributesTab from './AttributesTab.svelte';
@@ -9,6 +8,7 @@
   import InventoryTab from './InventoryTab.svelte';
   import QuestsTab from './QuestsTab.svelte';
   import SpellbookTab from './SpellbookTab.svelte';
+  import PickHero from './PickHero.svelte';
 
   type Tab =
     'inventory' | 'attributes' | 'spellbook' | 'quests' | 'ai' | 'caravan' | 'trade' | 'city';
@@ -18,7 +18,9 @@
   // The tab to open first; after that the player's own choice wins.
   // svelte-ignore state_referenced_locally
   let chosen = $state<Tab>(start);
-  let memberId = $state(mineFirst(session.party!.members)[0]!.id);
+  /** The selected hero; nobody until one is clicked, and clicking the selected one again unselects it. */
+  let memberId = $state<string | null>(null);
+  const toggled = (id: string) => (id === memberId ? null : id);
 
   const unspent = $derived(party.members.reduce((s, m) => s + m.points, 0));
 
@@ -74,13 +76,25 @@
     {#if tab === 'inventory'}
       <InventoryTab bind:memberId />
     {:else if tab === 'attributes'}
-      <AttributesTab bind:memberId />
+      {#if memberId}
+        <AttributesTab bind:memberId={() => memberId!, (id) => (memberId = toggled(id))} />
+      {:else}
+        <PickHero what="attributes and spend points" onpick={(id) => (memberId = id)} />
+      {/if}
     {:else if tab === 'spellbook'}
-      <SpellbookTab bind:memberId />
+      {#if memberId}
+        <SpellbookTab bind:memberId={() => memberId!, (id) => (memberId = toggled(id))} />
+      {:else}
+        <PickHero what="skills" onpick={(id) => (memberId = id)} />
+      {/if}
     {:else if tab === 'quests'}
       <QuestsTab />
     {:else if tab === 'ai'}
-      <AiTab bind:memberId />
+      {#if memberId}
+        <AiTab bind:memberId={() => memberId!, (id) => (memberId = toggled(id))} />
+      {:else}
+        <PickHero what="combat rules" onpick={(id) => (memberId = id)} />
+      {/if}
     {:else if tab === 'caravan'}
       <CaravanTab />
     {:else if tab === 'trade'}
