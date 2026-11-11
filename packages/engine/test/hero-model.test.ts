@@ -9,6 +9,7 @@ import {
   unitSpellBase,
   scalingAttr,
   skillAttrMult,
+  summonPower,
   weaponAttr,
 } from '../src/scaling.ts';
 import { hitChanceBetween } from '../src/stats.ts';
@@ -208,5 +209,16 @@ describe('flat gains per level', () => {
     // the spread of the roll makes it approximate: 10 more on a base of 6
     expect(b - a).toBeGreaterThanOrEqual(8);
     expect(b - a).toBeLessThanOrEqual(12);
+  });
+});
+
+describe('summon power', () => {
+  it('weakens the health and damage of a hero’s summons, and leaves monsters’ summons alone', () => {
+    expect(summonPower(1)).toBeLessThan(1);
+    expect(summonPower(100)).toBeLessThan(summonPower(1));
+    const d = deriveUnit(unitDef('s', 'party', [], [], { level: 10 }));
+    const half = deriveUnit(unitDef('s', 'party', [], [], { level: 10, power: 0.5 }));
+    expect(half.maxHp).toBe(Math.round(d.maxHp * 0.5));
+    expect(deriveUnit(hero({ power: 0.5 })).maxHp).toBe(deriveUnit(hero()).maxHp);
   });
 });

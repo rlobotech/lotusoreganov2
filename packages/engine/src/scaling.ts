@@ -136,10 +136,21 @@ export function deriveHero(a: Attributes, level: number, bonus: HeroBonus = {}):
 
 /** The derived stats of a unit under the rules it follows. */
 export function deriveUnit(def: UnitDef): Derived {
-  return def.model === 'hero'
-    ? deriveHero(def.attributes, def.level, def.bonus)
-    : derive(def.attributes, def.level, def.move);
+  if (def.model === 'hero') return deriveHero(def.attributes, def.level, def.bonus);
+  const d = derive(def.attributes, def.level, def.move);
+  return def.power === undefined
+    ? d
+    : { ...d, maxHp: Math.max(1, Math.round(d.maxHp * def.power)) };
 }
+
+/**
+ * How strong a summon is (health and damage), a global knob tuned with the balance tools. Summons are
+ * built with the older level multipliers, which outgrow the flat gains of heroes, so this falls a
+ * little as levels rise.
+ */
+export const SUMMON_POWER = 0.4;
+export const summonPower = (level: number): number =>
+  SUMMON_POWER + -0.1 * (1 - Math.exp(-level / 25));
 
 const STRENGTH_WEAPONS: WeaponKind[] = ['sword', 'axe', 'mace', 'hammer'];
 const DEXTERITY_WEAPONS: WeaponKind[] = ['dagger', 'bow'];

@@ -330,6 +330,8 @@ export interface UnitDef {
    * attributes. Anything else (monsters, summons) keeps the older attribute formulas.
    */
   model?: 'hero';
+  /** A multiplier on the unit's health and on all the damage and healing it does (default 1). Summons use it as their difficulty knob. */
+  power?: number;
   /** Flat bonuses from gear for a 'hero': extra mana, evasion %, critical %, initiative, accuracy % and move. */
   bonus?: HeroBonus;
   skills: string[];

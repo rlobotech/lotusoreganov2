@@ -27,6 +27,7 @@ import {
   resistPct,
   SCALING,
   skillAttrMult,
+  summonPower,
   physicalFlat,
   unitSpellBase,
   weaponRange,
@@ -410,6 +411,7 @@ export function runCombat(input: CombatInput): CombatResult {
         energy: attr('energy'),
       },
       move: def.move,
+      ...(caster.def.model === 'hero' ? { power: summonPower(caster.def.level) } : {}),
       skills: def.skills,
       ai: def.ai,
       ...(def.size ? { size: def.size } : {}),
@@ -477,7 +479,7 @@ export function runCombat(input: CombatInput): CombatResult {
       return;
     }
 
-    const attrBonus = skillAttrMult(caster.def, skill);
+    const attrBonus = skillAttrMult(caster.def, skill) * (caster.def.power ?? 1);
     // The unit's own skill and class skill levels make the skill stronger.
     const strength = caster.def.skillMods?.[skill.id]?.power ?? 1;
     // Hiding is broken by a damaging skill, and the first hit out of it is an ambush.
@@ -701,7 +703,7 @@ export function runCombat(input: CombatInput): CombatResult {
     strength: number,
     o: { mult?: number; ricochet?: boolean; ambush?: boolean } = {},
   ): 'miss' | 'hit' | 'killed' {
-    const attrBonus = skillAttrMult(caster.def, skill);
+    const attrBonus = skillAttrMult(caster.def, skill) * (caster.def.power ?? 1);
     let chance: number | undefined;
     if (skill.source === 'weapon' || skill.dodgeable) {
       chance = hitChanceBetween(caster, target);
