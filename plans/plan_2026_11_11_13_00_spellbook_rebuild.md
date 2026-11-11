@@ -1,6 +1,6 @@
 # Spellbook rebuild: skill rows, class books, all heroes at once
 
-Status: phases 1 to 5 done (tree data, class books, shop, migration; API; reading books in the Inventory; the skill box; the skill tree); phase 6 (deploy) not started.
+Status: all six phases done and deployed (release r20261111-144855).
 
 ## Goal
 
