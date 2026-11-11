@@ -7,18 +7,18 @@ import { STARTER_WORLD as W } from '../src/starter-world.ts';
  * Six hours of play for eight parties of mixed classes (summoners, a rogue with Dash, casters...),
  * hashed: the events and every fight log. The hashes were taken before units could be bigger than a
  * tile, so a change that alters how single-tile fights play out shows up here. (The engine version
- * and the units’ skill lists inside the logs are left out: they are allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). All eight values changed again when heroes moved to the new attribute model (10 in every attribute, percent bonuses, 110 starting health, evasion-based hits) and again when heroes got flat gains per level (+20 health, +1 physical, +1 magical) and monster power was retuned, and again when summons of heroes got their own power knob (six of the eight parties have summoners); and again when the skill trees became rows (heroes start with row 1 of their tree only, class books replace skill books and monsters no longer drop books); and again when the AI became rows (a unit that wanted to heal itself walked away first and then healed from the old spot; it now heals in place); fights of monsters alone are unchanged but for that (see the engine golden test). If a change of the rules is meant to alter
+ * and the units’ skill lists inside the logs are left out: they are allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). All eight values changed again when heroes moved to the new attribute model (10 in every attribute, percent bonuses, 110 starting health, evasion-based hits) and again when heroes got flat gains per level (+20 health, +1 physical, +1 magical) and monster power was retuned, and again when summons of heroes got their own power knob (six of the eight parties have summoners); and again when the skill trees became rows (heroes start with row 1 of their tree only, class books replace skill books and monsters no longer drop books); and again when the AI became rows (a unit that wanted to heal itself walked away first and then healed from the old spot; it now heals in place); and again when heroes moved to the default gambit AI (a row for every active skill; saved heroes start over with it); fights of monsters alone are unchanged but for the self-heal change (see the engine golden test). If a change of the rules is meant to alter
  * the fights, run the test, check the new values by eye and replace them.
  */
 const GOLDEN = [
-  'c28ef58d5451:12',
-  '69e5cd554b49:9',
-  '7004cde7d0c7:9',
-  'd9b2784ff7f9:14',
-  '919370b078c4:9',
-  '104df8fcf9cb:10',
-  'a937586541d4:11',
-  '3b23d2e62ac3:9',
+  '6c0106ff7ebe:10',
+  'afab6d606032:9',
+  'e7a808b499c4:8',
+  '7e5759b647e1:13',
+  'd227ca6e2ced:9',
+  '508223e676da:10',
+  'f4b49a62f1c5:10',
+  'aa22740ed19c:8',
 ];
 
 const classes = [

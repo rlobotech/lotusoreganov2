@@ -1,4 +1,5 @@
 /** Response shapes of the game API, shared so the server and the web app cannot drift apart. */
+import type { AiRuleInfo, AiTargetName } from './ai.ts';
 
 export type SlotName = 'weapon' | 'offhand' | 'head' | 'body' | 'feet' | 'ring' | 'charm';
 export type AttrName = 'str' | 'dex' | 'int' | 'vit' | 'energy';
@@ -80,48 +81,6 @@ export interface ItemInfo extends GearInfo {
   bonuses?: Partial<AttrMap>;
 }
 
-export type TargetOrderName =
-  | 'nearest'
-  | 'farthest'
-  | 'crowded'
-  | 'lowest_hp'
-  | 'highest_hp'
-  | 'lowest_hp_pct'
-  | 'strongest'
-  | 'least_armor';
-
-export type MoveModeName = 'toward' | 'away' | 'range' | 'stay';
-
-/** The skill id of the basic weapon attack, whatever the weapon is. */
-export const WEAPON_ATTACK_ID = 'weapon_attack';
-
-export interface AiRuleInfo {
-  /** A skill id, or 'weapon_attack'. Who it targets (self, enemy, ally) follows from the skill. */
-  skill: string;
-  order?: TargetOrderName;
-  /** Conditions on the target. */
-  filter?: {
-    hpBelowPct?: number;
-    hpAbovePct?: number;
-    fullHealth?: boolean;
-    lacksStatus?: string;
-    hasStatus?: string;
-  };
-  /** Special conditions on the character and the battlefield. */
-  when?: {
-    selfHpBelowPct?: number;
-    selfHpAbovePct?: number;
-    selfManaAbovePct?: number;
-    selfManaBelowPct?: number;
-    selfHasStatus?: string;
-    selfLacksStatus?: string;
-    enemyAdjacent?: boolean;
-    enemiesAtLeast?: number;
-  };
-  /** A move linked to the rule, before or after its skill. */
-  move?: { when: 'before' | 'after'; mode: MoveModeName };
-}
-
 export interface MemberInfo {
   id: string;
   name: string;
@@ -192,6 +151,8 @@ export interface ClassSkillInfo {
 
 export interface SkillInfo {
   id: string;
+  /** The kinds of target an AI row can give it, the first being what the editor picks. */
+  targets: AiTargetName[];
   name: string;
   kind: 'damage' | 'heal' | 'status' | 'summon';
   /** 'weapon' skills hit with the character's weapon; spells come with their own strength. */

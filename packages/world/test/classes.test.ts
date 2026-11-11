@@ -44,11 +44,6 @@ describe('the eleven classes of the sheet', () => {
       const m = createMember(0, { name: 'X', race: 'human', cls: id });
       expect(m.hp).toBeGreaterThan(0);
       expect(m.mana).toBeGreaterThanOrEqual(0);
-      // Everything the default AI uses is carried (or the basic Attack).
-      for (const rule of cls.ai) {
-        if (rule.skill !== 'attack')
-          expect(m.equipped, `${id}: ${rule.skill}`).toContain(rule.skill);
-      }
     },
   );
 

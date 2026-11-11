@@ -1,10 +1,15 @@
+import { CONDITIONS, MAX_CONDITIONS, MOVE_MODES } from '@game/engine';
 import {
   BASE_ATTRIBUTE,
+  CONDITION_CATALOG,
   CLASS_POINT_POWER_PCT,
   LEVELS_PER_ROW,
   MAX_ATTRIBUTE,
+  MAX_AI_CONDITIONS,
+  MAX_AI_ROWS,
   MAX_CLASS_SKILL_LEVEL,
   MAX_SKILL_LEVEL,
+  MOVE_CATALOG,
   SKILL_LEVEL_POWER_PCT,
   SKILL_SLOT_LEVELS,
 } from '@game/shared';
@@ -13,6 +18,7 @@ import {
   defaultConfig,
   equippedLimit,
   LEVELS_PER_ROW as WORLD_LEVELS_PER_ROW,
+  MAX_AI_ROWS as WORLD_MAX_AI_ROWS,
   MAX_ATTRIBUTE as WORLD_MAX_ATTRIBUTE,
   MAX_CLASS_SKILL_LEVEL as WORLD_MAX_CLASS,
   MAX_SKILL_LEVEL as WORLD_MAX_SKILL,
@@ -303,13 +309,7 @@ describe('carrying skills', () => {
     const id = await newParty(cookie);
     const base = `/parties/${id}/skills`;
     const body = { memberId: 'm1', skillId: 'sword_slash' };
-    // The warrior's AI uses Slash, so it cannot be put down yet.
-    const blocked = await call(cookie, 'POST', `${base}/put-down`, body);
-    expect(blocked.statusCode).toBe(409);
-    expect(blocked.json().error).toBe('cannot_put_down');
-    await call(cookie, 'PUT', `/parties/${id}/members/m1/ai`, {
-      rules: [{ skill: 'attack' }],
-    });
+    // The AI rows that use Slash do not stop it being put down: they are skipped until it is carried again.
     const down = await call(cookie, 'POST', `${base}/put-down`, body);
     expect(down.statusCode).toBe(200);
     expect(down.json().party.members[0].equipped).not.toContain('sword_slash');
@@ -336,6 +336,46 @@ describe('carrying skills', () => {
       'Dash level 2',
     ]);
     expect(whirl.measure).toBe('damage');
+  });
+});
+
+describe('what the AI tab needs from the API', () => {
+  it('keeps the shared AI catalog equal to the engine one', () => {
+    expect(CONDITION_CATALOG).toEqual(CONDITIONS.map((c) => ({ ...c, targets: [...c.targets] })));
+    expect(MAX_AI_CONDITIONS).toBe(MAX_CONDITIONS);
+    expect(MAX_AI_ROWS).toBe(WORLD_MAX_AI_ROWS);
+    expect(MOVE_CATALOG.map((m) => m.mode).sort()).toEqual([...MOVE_MODES].sort());
+  });
+
+  it('saves rows, refuses bad ones, resets to the default and lists the targets of a skill', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    const url = `/parties/${id}/members/m1/ai`;
+    const rows = [
+      {
+        skill: 'weapon_attack',
+        target: 'enemy',
+        conditions: [{ kind: 'lowest_hp', required: false }],
+        before: { mode: 'toward' },
+      },
+    ];
+    const saved = await call(cookie, 'PUT', url, { rules: rows });
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().party.members[0].ai).toEqual(rows);
+    const bad = await call(cookie, 'PUT', url, {
+      rules: [{ skill: 'weapon_attack', target: 'ground' }],
+    });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error).toBe('bad_rules');
+    const reset = await call(cookie, 'POST', `${url}/reset`);
+    const ai = reset.json().party.members[0].ai;
+    expect(ai[ai.length - 1].skill).toBe('weapon_attack');
+    expect(ai.length).toBeGreaterThan(1);
+    const skills = (await call(cookie, 'GET', '/content/skills')).json().skills as Array<{
+      id: string;
+      targets: string[];
+    }>;
+    expect(skills.find((s) => s.id === 'fireball')?.targets).toEqual(['ground', 'enemy']);
   });
 });
 

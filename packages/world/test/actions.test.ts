@@ -25,6 +25,7 @@ import {
 import { BASES, rollDrop, shopItem } from '../src/loot.ts';
 import { CLASSES, memberAttributes, memberDerived } from '../src/progression.ts';
 import { advance, createParty, defaultConfig, normalizeParty } from '../src/sim.ts';
+import { defaultAi } from '../src/ai-default.ts';
 import { STARTER_WORLD as W } from '../src/starter-world.ts';
 import { PERSONAL_BAG_SIZE, type Item, type PartyState } from '../src/types.ts';
 
@@ -214,27 +215,23 @@ describe('attribute points', () => {
 describe('combat AI', () => {
   const known = ['attack', ...CLASSES.warrior.skills.filter((id) => id !== 'attack')];
 
-  it('accepts sensible rules and rejects broken ones', () => {
+  it('accepts sensible rows and rejects broken ones', () => {
     expect(
       validateAiRules(
-        [{ skill: 'attack' }, { skill: 'sword_slash', when: { selfManaAbovePct: 30 } }],
+        [
+          { skill: 'weapon_attack' },
+          { skill: 'sword_slash', conditions: [{ kind: 'self_mana_above', value: 30 }] },
+        ],
         known,
       ),
     ).toBeNull();
     expect(validateAiRules([], known)).toBeNull();
     expect(validateAiRules('nope', known)).not.toBeNull();
-    expect(validateAiRules([{ skill: 'fireball' }], known)).toMatch(/does not carry/);
+    expect(validateAiRules([{ skill: 'fireball' }], known)).toMatch(/not learned/);
     expect(validateAiRules([{ skill: 'made_up' }], known)).toMatch(/unknown skill/);
-    expect(validateAiRules([{ skill: 'attack', order: 'random' }], known)).toMatch(/order/);
-    expect(validateAiRules([{ skill: 'attack', filter: { hpBelowPct: 150 } }], known)).toMatch(
-      /percent/,
-    );
-    expect(validateAiRules([{ skill: 'attack', when: { selfHpBelowPct: -1 } }], known)).toMatch(
-      /percent/,
-    );
     expect(
       validateAiRules(
-        Array.from({ length: 17 }, () => ({ skill: 'attack' })),
+        Array.from({ length: 21 }, () => ({ skill: 'weapon_attack' })),
         known,
       ),
     ).toMatch(/At most/);
@@ -244,15 +241,19 @@ describe('combat AI', () => {
   it('stores only the fields the engine understands', () => {
     const p = party();
     const rules = [
-      { skill: 'attack', order: 'lowest_hp', evil: 'x', filter: { hpBelowPct: 50, junk: 1 } },
+      {
+        skill: 'weapon_attack',
+        evil: 'x',
+        conditions: [{ kind: 'hp_below', value: 50, junk: 1 }],
+      },
     ];
     expect(setMemberAi(p, 'm1', rules)).toEqual({ ok: true });
     expect(p.members[0]!.ai).toEqual([
-      { skill: 'attack', order: 'lowest_hp', filter: { hpBelowPct: 50 } },
+      { skill: 'weapon_attack', conditions: [{ kind: 'hp_below', value: 50 }] },
     ]);
   });
 
-  it('refuses a rule set without touching the old one, and can reset to the class default', () => {
+  it('refuses a rule set without touching the old one, and can reset to the default AI', () => {
     const p = party();
     const before = structuredClone(p.members[0]!.ai);
     expect(setMemberAi(p, 'm1', [{ skill: 'fireball' }])).toMatchObject({
@@ -260,14 +261,14 @@ describe('combat AI', () => {
       code: 'bad_rules',
     });
     expect(p.members[0]!.ai).toEqual(before);
-    setMemberAi(p, 'm1', [{ skill: 'attack' }]);
+    setMemberAi(p, 'm1', [{ skill: 'weapon_attack' }]);
     resetMemberAi(p, 'm1');
-    expect(p.members[0]!.ai).toEqual(CLASSES.warrior.ai);
+    expect(p.members[0]!.ai).toEqual(defaultAi(p.members[0]!));
   });
 
   it('fights actually use the edited rules', () => {
     const p = party(2);
-    setMemberAi(p, 'm1', [{ skill: 'attack' }]);
+    setMemberAi(p, 'm1', [{ skill: 'weapon_attack' }]);
     const r = advance(p, 3 * 3600_000, W, cfg);
     const used = new Set<string>();
     for (const rep of r.replays) {

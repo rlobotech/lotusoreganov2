@@ -15,12 +15,7 @@ import {
 import { bookItem, rollDrop, starterGear } from '../src/loot.ts';
 import { CLASSES, createMember, normalizeMember } from '../src/progression.ts';
 import { equippedLimit, levelUpCost, unlockLevel } from '../src/skill-levels.ts';
-import {
-  CLASS_NAMES,
-  CLASS_START_SKILLS,
-  SKILL_TREE,
-  treeProblems,
-} from '../src/skill-tree.ts';
+import { CLASS_NAMES, CLASS_START_SKILLS, SKILL_TREE, treeProblems } from '../src/skill-tree.ts';
 import { advance, createParty, defaultConfig, memberUnit, normalizeParty } from '../src/sim.ts';
 import { SKILLS } from '../src/skills.ts';
 import { STARTER_WORLD as W } from '../src/starter-world.ts';
@@ -99,9 +94,10 @@ describe('class starts', () => {
       expect(m.skills).toContain(id);
       expect(isUsable(id)).toBe(true);
     }
-    // The AI uses only what the member carries (or the basic attack).
+    // The AI has a row for every active skill the member knows, and ends with the weapon attack.
+    expect(m.ai[m.ai.length - 1]!.skill).toBe('weapon_attack');
     for (const rule of m.ai) {
-      if (rule.skill !== 'attack') expect(m.equipped, rule.skill).toContain(rule.skill);
+      if (rule.skill !== 'weapon_attack') expect(m.skills, rule.skill).toContain(rule.skill);
     }
     // And it can fight: the unit has at least one skill whose weapon it holds.
     const kind = m.equipment.weapon?.kind;

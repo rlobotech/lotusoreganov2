@@ -22,6 +22,7 @@ import {
 const skill = (id: string, home: string, row: number, col: number, over = {}): SkillInfo =>
   ({
     id,
+    targets: ['enemy'],
     name: id.toUpperCase(),
     home,
     row,

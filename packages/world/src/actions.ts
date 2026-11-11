@@ -1,11 +1,18 @@
 import { SKILLS } from './skills.ts';
 import {
-  LEGACY_MOVE_MODES,
-  TARGET_ORDERS,
+  allowedTargets,
+  conditionDef,
+  MAX_CONDITIONS,
+  MOVE_MODES,
+  WAIT,
   WEAPON_ATTACK,
-  type LegacyAIRule,
+  type AiCondition,
+  type AIRule,
+  type AiTarget,
   type Attributes,
+  type RuleMove,
 } from '@game/engine';
+import { defaultAi } from './ai-default.ts';
 import { doneQuests, handInQuests } from './delivery.ts';
 import { hexDistance, siteAt } from './hex.ts';
 import { huntAreaProblem, loopIndexOf, nearestAreaHex, patrolLoop } from './hunting.ts';
@@ -18,7 +25,6 @@ import { bagCapacity, itemFromStock } from './loot.ts';
 import {
   ATTRS,
   BASE_ATTRIBUTE,
-  CLASSES,
   MAX_ATTRIBUTE,
   memberDerived,
   spentPoints,
@@ -404,93 +410,107 @@ export function resetPoints(p: PartyState, memberId: string, viewer?: string): A
 
 // ---------- combat AI ----------
 
-export const MAX_AI_RULES = 16;
-const ORDERS = new Set<string>(TARGET_ORDERS);
-const MODES = new Set<string>(LEGACY_MOVE_MODES);
+export const MAX_AI_ROWS = 20;
+const MODES = new Set<string>(MOVE_MODES);
+const TARGETS = new Set<string>(['self', 'ally', 'enemy', 'ground']);
 
-const isPct = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
 const isName = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 30;
+const isWhole = (v: unknown, min: number, max: number) =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
-const FILTER_PCTS = ['hpBelowPct', 'hpAbovePct'] as const;
-const FILTER_NAMES = ['lacksStatus', 'hasStatus'] as const;
-const WHEN_PCTS = [
-  'selfHpBelowPct',
-  'selfHpAbovePct',
-  'selfManaAbovePct',
-  'selfManaBelowPct',
-] as const;
-const WHEN_NAMES = ['selfHasStatus', 'selfLacksStatus'] as const;
+/** Returns a message if one condition is not acceptable, or null. */
+function conditionProblem(c: unknown, kind: AiTarget): string | null {
+  if (!c || typeof c !== 'object') return 'a condition is not valid';
+  const { kind: k, value, required } = c as AiCondition;
+  const def = typeof k === 'string' ? conditionDef(k) : undefined;
+  if (!def) return 'unknown condition';
+  if (def.scope !== 'self' && !def.targets.includes(kind)) {
+    return `"${def.label}" does not fit a ${kind} target`;
+  }
+  if (required !== undefined && typeof required !== 'boolean') return 'bad condition';
+  if (def.value === 'status' && !isName(value)) return `"${def.label}" needs a status`;
+  if (def.value === 'percent' && !isWhole(value, 0, 100)) return `"${def.label}": 0 to 100`;
+  if (def.value === 'count' && !isWhole(value, 1, 12)) return `"${def.label}": 1 to 12`;
+  if (def.value === 'distance' && !isWhole(value, 0, 30)) return `"${def.label}": 0 to 30 tiles`;
+  return null;
+}
 
-/** Returns a message if the rules are not acceptable, or null. */
+function moveProblem(mv: unknown): string | null {
+  if (!mv || typeof mv !== 'object') return 'bad move';
+  const { mode, value, ignoreFreeHits } = mv as RuleMove;
+  if (!MODES.has(mode)) return 'unknown move';
+  if (mode === 'keep_range' && !isWhole(value, 1, 12)) return 'a range is 1 to 12 tiles';
+  if (ignoreFreeHits !== undefined && typeof ignoreFreeHits !== 'boolean') return 'bad move';
+  return null;
+}
+
+/** What a row can aim at: a skill's kinds of target, the weapon attack's enemy, nothing for wait. */
+function rowTargets(skill: string): AiTarget[] {
+  if (skill === WAIT) return [];
+  const def = skill === WEAPON_ATTACK ? SKILLS.attack : SKILLS[skill];
+  return def ? allowedTargets(def) : [];
+}
+
+/** Returns a message if the rows are not acceptable, or null. `known` are the skills the hero has learned. */
 export function validateAiRules(rules: unknown, known: readonly string[]): string | null {
   if (!Array.isArray(rules)) return 'Rules must be a list';
-  if (rules.length > MAX_AI_RULES) return `At most ${MAX_AI_RULES} rules`;
+  if (rules.length > MAX_AI_ROWS) return `At most ${MAX_AI_ROWS} rows`;
   for (const [i, r] of rules.entries()) {
-    const at = `Rule ${i + 1}`;
+    const at = `Row ${i + 1}`;
     if (!r || typeof r !== 'object') return `${at} is not valid`;
-    const rule = r as LegacyAIRule;
-    if (rule.skill !== WEAPON_ATTACK) {
-      if (typeof rule.skill !== 'string' || !SKILLS[rule.skill]) return `${at}: unknown skill`;
-      if (!known.includes(rule.skill)) return `${at}: this character does not carry ${rule.skill}`;
+    const row = r as AIRule;
+    const special = row.skill === WEAPON_ATTACK || row.skill === WAIT;
+    if (!special) {
+      if (typeof row.skill !== 'string' || !SKILLS[row.skill]) return `${at}: unknown skill`;
+      if (!known.includes(row.skill)) return `${at}: this character has not learned that skill`;
     }
-    if (rule.order !== undefined && !ORDERS.has(rule.order)) return `${at}: unknown target order`;
-    const f = rule.filter;
-    if (f !== undefined) {
-      if (typeof f !== 'object' || f === null) return `${at}: bad filter`;
-      for (const k of FILTER_PCTS) {
-        if (f[k] !== undefined && !isPct(f[k])) return `${at}: percentages are 0 to 100`;
-      }
-      for (const k of FILTER_NAMES) {
-        if (f[k] !== undefined && !isName(f[k])) return `${at}: bad status`;
-      }
-      if (f.fullHealth !== undefined && typeof f.fullHealth !== 'boolean')
-        return `${at}: bad filter`;
+    if (row.on !== undefined && typeof row.on !== 'boolean') return `${at}: bad switch`;
+    const allowed = rowTargets(row.skill);
+    if (row.target !== undefined) {
+      if (!TARGETS.has(row.target)) return `${at}: unknown target`;
+      if (!allowed.includes(row.target)) return `${at}: this skill cannot aim at that`;
     }
-    const w = rule.when;
-    if (w !== undefined) {
-      if (typeof w !== 'object' || w === null) return `${at}: bad condition`;
-      for (const k of WHEN_PCTS) {
-        if (w[k] !== undefined && !isPct(w[k])) return `${at}: percentages are 0 to 100`;
+    const aim = row.target ?? allowed.find((t) => t !== 'ground') ?? 'self';
+    if (row.conditions !== undefined) {
+      if (!Array.isArray(row.conditions)) return `${at}: bad conditions`;
+      if (row.conditions.length > MAX_CONDITIONS)
+        return `${at}: at most ${MAX_CONDITIONS} conditions`;
+      for (const c of row.conditions) {
+        const problem = conditionProblem(c, aim);
+        if (problem) return `${at}: ${problem}`;
       }
-      for (const k of WHEN_NAMES) {
-        if (w[k] !== undefined && !isName(w[k])) return `${at}: bad status`;
-      }
-      if (w.enemyAdjacent !== undefined && typeof w.enemyAdjacent !== 'boolean')
-        return `${at}: bad condition`;
-      const n = w.enemiesAtLeast;
-      if (n !== undefined && !(Number.isInteger(n) && n >= 1 && n <= 12))
-        return `${at}: enemy count is 1 to 12`;
     }
-    const mv = rule.move;
-    if (mv !== undefined) {
-      if (typeof mv !== 'object' || mv === null) return `${at}: bad move`;
-      if (mv.when !== 'before' && mv.when !== 'after') return `${at}: a move goes before or after`;
-      if (!MODES.has(mv.mode)) return `${at}: unknown move`;
+    for (const key of ['before', 'after'] as const) {
+      if (row[key] === undefined) continue;
+      if (row.skill === WAIT) return `${at}: waiting does not move`;
+      const problem = moveProblem(row[key]);
+      if (problem) return `${at}: ${problem}`;
     }
   }
   return null;
 }
 
 /** Keeps only the fields the engine understands, so nothing unexpected is stored. */
-function cleanRule(r: LegacyAIRule): LegacyAIRule {
-  const out: LegacyAIRule = { skill: r.skill };
-  if (r.order) out.order = r.order;
-  if (r.filter) {
-    const f: NonNullable<LegacyAIRule['filter']> = {};
-    for (const k of FILTER_PCTS) if (r.filter[k] !== undefined) f[k] = r.filter[k];
-    for (const k of FILTER_NAMES) if (r.filter[k]) f[k] = r.filter[k];
-    if (r.filter.fullHealth) f.fullHealth = true;
-    if (Object.keys(f).length) out.filter = f;
+function cleanRule(r: AIRule): AIRule {
+  const out: AIRule = { skill: r.skill };
+  if (r.on === false) out.on = false;
+  if (r.target) out.target = r.target;
+  if (r.conditions?.length) {
+    out.conditions = r.conditions.map((c) => ({
+      kind: c.kind,
+      ...(c.value !== undefined ? { value: c.value } : {}),
+      ...(c.required === false ? { required: false } : {}),
+    }));
   }
-  if (r.when) {
-    const w: NonNullable<LegacyAIRule['when']> = {};
-    for (const k of WHEN_PCTS) if (r.when[k] !== undefined) w[k] = r.when[k];
-    for (const k of WHEN_NAMES) if (r.when[k]) w[k] = r.when[k];
-    if (r.when.enemyAdjacent !== undefined) w.enemyAdjacent = r.when.enemyAdjacent;
-    if (r.when.enemiesAtLeast !== undefined) w.enemiesAtLeast = r.when.enemiesAtLeast;
-    if (Object.keys(w).length) out.when = w;
+  for (const key of ['before', 'after'] as const) {
+    const mv = r[key];
+    if (!mv) continue;
+    out[key] = {
+      mode: mv.mode,
+      ...(mv.mode === 'keep_range' ? { value: mv.value } : {}),
+      ...(mv.ignoreFreeHits ? { ignoreFreeHits: true } : {}),
+    };
   }
-  if (r.move) out.move = { when: r.move.when, mode: r.move.mode };
   return out;
 }
 
@@ -502,18 +522,17 @@ export function setMemberAi(
 ): ActionResult {
   const m = ownMember(p, memberId, viewer);
   if (isFail(m)) return m;
-  // The AI can only use what the member carries (the basic Attack if it has one).
-  const usable = [...(m.skills.includes('attack') ? ['attack'] : []), ...m.equipped];
-  const problem = validateAiRules(rules, usable);
+  const problem = validateAiRules(rules, m.skills);
   if (problem) return fail('bad_rules', problem);
-  m.ai = (rules as LegacyAIRule[]).map(cleanRule);
+  m.ai = (rules as AIRule[]).map(cleanRule);
   return OK;
 }
 
+/** Sets the AI to the default: a row for every active skill the member knows, then the weapon attack. */
 export function resetMemberAi(p: PartyState, memberId: string, viewer?: string): ActionResult {
   const m = ownMember(p, memberId, viewer);
   if (isFail(m)) return m;
-  m.ai = structuredClone(CLASSES[m.cls].ai);
+  m.ai = defaultAi(m);
   return OK;
 }
 

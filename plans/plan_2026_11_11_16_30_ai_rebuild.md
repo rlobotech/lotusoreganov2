@@ -1,6 +1,6 @@
 # AI rebuild: gambit lists for every hero
 
-Status: **phase 1 done** (engine); phases 2 to 5 waiting for the go-ahead.
+Status: **phases 1 and 2 done** (engine, world, server, API); phases 3 to 5 waiting for the go-ahead.
 
 ## Goal
 
@@ -103,6 +103,15 @@ Movement { mode, value?, provoke: boolean }
 - The first AI's shape stays as `LegacyAIRule` (monster data, class defaults, saved heroes, summons) and `upgradeAi` turns a list into rows, ending with the weapon attack the first AI always fell back on, and `kite` for rules without a move. Heroes' saved lists are still in that shape until phase 2 resets them.
 - One behavior change: a unit that healed itself walked away first and healed from where it had stood; it now heals in place (engine and world golden hashes retaken). Balance sweep after: 92-100% wins at levels 1-100, as before.
 - Tests: `packages/engine/test/gambit.test.ts` (rows, conditions, targets, ground, moves, legacy mapping); old tests moved to `LegacyAIRule`.
+
+## Phase 2 notes (world, server, API, done)
+
+- Heroes keep their rows in  (new shape) with . A hero saved without it (the first AI) starts over with the default AI when the party is loaded; new heroes get it at creation. Class  data is gone.
+-  (): a row for every learned active skill (buffs and summons, then heals on the lowest HP % ally, then attacks on the closest enemy, later tree rows first; area skills aim at the ground spot that hits the most), ending with the weapon attack on the closest enemy. Ranged rows keep the step back () the first AI had; Dash keeps its "no enemy next to me" condition.
+- Validation (): up to 20 rows, a learned skill (or weapon attack / wait), a target the skill allows, up to 5 conditions that fit the target (values checked), moves with a range for keep_range; saving drops unknown fields. Put-down of a skill is no longer blocked by AI rows: rows of a skill that is not carried are skipped.
+- Shared (): row types, , , , ;  lists what a skill can aim at. A server test keeps the catalogs equal to the engine's.
+- The web AI tab is a plain list with a "Set default AI" button until phases 3 and 4 (the old form is gone). Not deployed.
+- Balance after the default AI: 92-100% wins at levels 1-100. World golden hashes retaken.
 
 ## Decisions (from the user)
 

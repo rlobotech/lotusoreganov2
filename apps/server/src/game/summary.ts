@@ -1,4 +1,4 @@
-import { resistPct, skillOutput, type DamageType } from '@game/engine';
+import { allowedTargets, resistPct, skillOutput, type DamageType } from '@game/engine';
 import type { MemberInfo, PartySummary, QuestInfo, SkillInfo, WorldInfo } from '@game/shared';
 import {
   activeQuest,
@@ -234,8 +234,7 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
             ? [{ skill: n.id, missing: why }]
             : [];
         }),
-        // Saved lists only use the four first moves (checked on save) until the AI tab is rebuilt.
-        ai: m.ai as MemberInfo['ai'],
+        ai: m.ai,
       };
     }),
     bag: state.bag,
@@ -330,6 +329,7 @@ export function skillCatalog(): SkillInfo[] {
     const node = SKILL_TREE[s.id];
     return {
       id: s.id,
+      targets: allowedTargets(s),
       name: s.name,
       kind: s.kind,
       source: s.source,
@@ -369,6 +369,7 @@ export function skillCatalog(): SkillInfo[] {
     .filter((n) => !SKILLS[n.id])
     .map((n): SkillInfo => ({
       id: n.id,
+      targets: [],
       name: n.name,
       kind: 'status',
       source: 'spell',

@@ -28,3 +28,4 @@ export {
 } from './sim.ts';
 export * from './skill-tree.ts';
 export * from './skill-levels.ts';
+export * from './ai-default.ts';

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  equipMemberSkill,
-  learnFromBook,
-  setMemberAi,
-  unequipMemberSkill,
-} from '../src/actions.ts';
+import { equipMemberSkill, learnFromBook, unequipMemberSkill } from '../src/actions.ts';
 import {
   carryProblem,
   learnSkill,
@@ -36,11 +31,7 @@ describe('carrying skills', () => {
   it('puts a skill down and carries it again, within the limit', () => {
     const p = party();
     const mage = p.members[0]!;
-    // The AI of a mage uses its three bolts, so put the others down through a new AI first.
-    expect(unequipMemberSkill(p, mage.id, 'ember')).toMatchObject({ code: 'cannot_put_down' });
-    expect(setMemberAi(p, mage.id, [{ skill: 'frost_shard' }, { skill: 'attack' }])).toEqual({
-      ok: true,
-    });
+    // The AI rows that use the skill are skipped while it is down, so nothing stops putting it down.
     expect(unequipMemberSkill(p, mage.id, 'ember')).toEqual({ ok: true });
     expect(mage.equipped).not.toContain('ember');
     expect(unequipMemberSkill(p, mage.id, 'ember')).toMatchObject({ code: 'cannot_put_down' });

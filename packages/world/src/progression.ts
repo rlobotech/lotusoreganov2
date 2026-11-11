@@ -1,8 +1,8 @@
+import { defaultAi } from './ai-default.ts';
 import {
   armorPoints,
   deriveHero,
   HERO,
-  type LegacyAIRule,
   type Attributes,
   type DamageType,
   type Derived,
@@ -54,8 +54,6 @@ export function levelGains(level: number): { health: number; physical: number; m
 export const BASE_ATTRIBUTE = 10;
 export const MAX_ATTRIBUTE = 100;
 
-const warriorAi: LegacyAIRule[] = [{ skill: 'sword_slash' }, { skill: 'attack' }];
-
 /**
  * Turns armor shares (1 = a full set at that level, negative = a weakness) into resistance points.
  * Monsters use it; characters get theirs from the armor they wear.
@@ -74,7 +72,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'warrior',
     name: 'Warrior',
     skills: ['attack', ...CLASS_START_SKILLS.warrior!],
-    ai: warriorAi,
     pointOrder: ['str', 'vit', 'str', 'vit', 'dex'],
     kit: ['Rusty Sword', 'Wooden Shield', 'Leather Cap', 'Iron Mail', 'Worn Boots'],
   },
@@ -82,7 +79,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'mage',
     name: 'Mage',
     skills: ['attack', ...CLASS_START_SKILLS.mage!],
-    ai: [{ skill: 'frost_shard', order: 'lowest_hp' }, { skill: 'ember' }, { skill: 'attack' }],
     pointOrder: ['int', 'int', 'energy', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Cloth Robe'],
   },
@@ -90,11 +86,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'priest',
     name: 'Priest',
     skills: ['attack', ...CLASS_START_SKILLS.priest!],
-    ai: [
-      { skill: 'heal', order: 'lowest_hp_pct', filter: { hpBelowPct: 60 } },
-      { skill: 'blunt_strike' },
-      { skill: 'attack' },
-    ],
     pointOrder: ['energy', 'energy', 'int', 'vit'],
     kit: ['Oak Mace', 'Spell Tome', 'Cloth Hood', 'Cloth Robe'],
   },
@@ -102,7 +93,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'barbarian',
     name: 'Barbarian',
     skills: ['attack', ...CLASS_START_SKILLS.barbarian!],
-    ai: [{ skill: 'axe_slash' }, { skill: 'attack' }],
     pointOrder: ['str', 'str', 'vit', 'dex'],
     kit: ['Great Axe', 'Leather Cap', 'Padded Vest', 'Worn Boots'],
   },
@@ -110,7 +100,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'paladin',
     name: 'Paladin',
     skills: ['attack', ...CLASS_START_SKILLS.paladin!],
-    ai: [{ skill: 'righteous_strike' }, { skill: 'attack' }],
     pointOrder: ['str', 'vit', 'energy', 'vit'],
     kit: ['War Hammer', 'Leather Cap', 'Iron Mail', 'Worn Boots'],
   },
@@ -118,7 +107,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'warlock',
     name: 'Warlock',
     skills: ['attack', ...CLASS_START_SKILLS.warlock!],
-    ai: [{ skill: 'summon_imp' }, { skill: 'shadow_bolt' }, { skill: 'attack' }],
     pointOrder: ['int', 'int', 'vit', 'energy'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Cloth Robe'],
   },
@@ -126,7 +114,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'necromancer',
     name: 'Necromancer',
     skills: ['attack', ...CLASS_START_SKILLS.necromancer!],
-    ai: [{ skill: 'summon_skeleton' }, { skill: 'attack' }],
     pointOrder: ['int', 'energy', 'int', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Cloth Robe'],
   },
@@ -134,7 +121,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'shaman',
     name: 'Shaman',
     skills: ['attack', ...CLASS_START_SKILLS.shaman!],
-    ai: [{ skill: 'spirit_flame', order: 'lowest_hp' }, { skill: 'gust' }, { skill: 'attack' }],
     pointOrder: ['int', 'energy', 'int', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Padded Vest'],
   },
@@ -142,10 +128,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'druid',
     name: 'Druid',
     skills: ['attack', ...CLASS_START_SKILLS.druid!],
-    ai: [
-      { skill: 'poison_dart', order: 'highest_hp', filter: { lacksStatus: 'poison' } },
-      { skill: 'attack' },
-    ],
     pointOrder: ['int', 'vit', 'energy', 'int'],
     kit: ['Gnarled Staff', 'Leather Cap', 'Padded Vest'],
   },
@@ -153,7 +135,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'ranger',
     name: 'Ranger',
     skills: ['attack', ...CLASS_START_SKILLS.ranger!],
-    ai: [{ skill: 'ricochet_arrow' }, { skill: 'attack' }],
     pointOrder: ['dex', 'dex', 'str', 'vit'],
     kit: ['Short Bow', 'Leather Cap', 'Padded Vest', 'Worn Boots'],
   },
@@ -161,11 +142,6 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'rogue',
     name: 'Rogue',
     skills: ['attack', ...CLASS_START_SKILLS.rogue!],
-    ai: [
-      { skill: 'dash', when: { enemyAdjacent: false } },
-      { skill: 'dagger_slash' },
-      { skill: 'attack' },
-    ],
     pointOrder: ['dex', 'dex', 'vit', 'str'],
     kit: ['Iron Dagger', 'Leather Cap', 'Padded Vest', 'Worn Boots'],
   },
@@ -280,9 +256,11 @@ export function createMember(index: number, t: MemberTemplate, level = 1): Membe
     skillLevels: {},
     skillXp: {},
     equipped: [],
-    ai: structuredClone(cls.ai),
+    ai: [],
+    aiModel: 2,
   };
   startSkills(m, level);
+  m.ai = defaultAi(m);
   autoEquip(m, level);
   m.equipment = starterGear(cls.kit, m.id, level);
   m.attrModel = 2;
@@ -307,7 +285,7 @@ export function normalizeMember(m: Member, level = 1): Member {
   m.skillLevels ??= {};
   m.skillXp ??= {};
   m.equipped ??= [];
-  m.ai ??= structuredClone(cls.ai);
+  // A member saved with the first AI starts over with the default rows (set below, once the skills are known).
   // A member saved before the attribute rules of today: attributes go back to 10 and the points
   // the level earns (one per level) are theirs to place again.
   if (m.attrModel !== 2) {
@@ -318,6 +296,10 @@ export function normalizeMember(m: Member, level = 1): Member {
   }
   // A member saved before skill levels: every learned skill of the tree is at level 1.
   if (Object.keys(m.skillLevels).length === 0) startSkills(m, 1);
+  if (m.aiModel !== 2 || !Array.isArray(m.ai)) {
+    m.ai = defaultAi(m);
+    m.aiModel = 2;
+  }
   return m;
 }
 

@@ -214,10 +214,8 @@ export function carryProblem(m: Member, level: number, id: string): string | nul
   return equipProblem(m, level, id);
 }
 
-/** Puts a skill down. Refuses while an AI rule still uses it, so no rule is left without a skill. */
+/** Puts a skill down. The AI rows that use it are skipped until it is carried again. */
 export function putDownProblem(m: Member, id: string): string | null {
   if (!m.equipped.includes(id)) return 'not carried';
-  const rule = m.ai.findIndex((r) => r.skill === id);
-  if (rule >= 0) return `AI rule ${rule + 1} uses it: change the rule first`;
   return null;
 }
