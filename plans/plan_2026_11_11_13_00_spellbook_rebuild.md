@@ -31,6 +31,9 @@ skill levels, and a skill book now opens a whole class tree instead of one skill
   the active slots or the available list.
 - Starters: a row holds at most 3, so classes with 4 or 5 starters spill into row 2. A class book teaches
   row 1 only.
+- Books are only bought, never dropped: monsters stop dropping them (`BOOK_CHANCE` and the drop roll in
+  `loot.ts` go). The shop is the only source; it sells one class book per class (not per skill).
+  Books already in saved bags stay and are converted to class books.
 - Every existing skill is re-placed into a row (layout below, for review).
 - Skill books that teach a single middle skill are removed. A class book is read in the Inventory tab, not
   in the Spellbook.
@@ -71,7 +74,8 @@ a test checks this for every tree. Trees are small today and grow row by row as 
 1. **Tree data and rules (world).** Add `row` and `col` to every tree node, derive the class level
    requirement from the row, add the validator (1 to 3 per row, no empty row between, row 1 has only
    starters, no crossing arrows, parent in an earlier row). Class books (`teachesClass`) replace skill
-   books; the bag, shop, loot and caravan data are migrated. Own-tree-only learning and `bookOnly` go.
+   books; shop stock sells class books, loot no longer drops books, and the bag, shop and caravan data are
+   migrated. Own-tree-only learning and `bookOnly` go.
    Tests for the layout, books and unlocking.
 2. **API and server.** Skill info carries row, col and requirements as data; member info carries what the
    tab needs (open classes, class levels, carried order). Learn endpoint reads a class book. Migration for
