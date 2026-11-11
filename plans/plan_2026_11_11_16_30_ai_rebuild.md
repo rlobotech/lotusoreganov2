@@ -1,6 +1,6 @@
 # AI rebuild: gambit lists for every hero
 
-Status: **plan, waiting for answers** (nothing built yet).
+Status: **plan agreed, waiting for "start phase 1"** (nothing built yet).
 
 ## Goal
 
@@ -94,6 +94,13 @@ Movement { mode, value?, provoke: boolean }
 4. Web editor: Edit mode, row editor (skill, target, conditions, movement), V/X, drag reorder, default button.
 5. Polish, README, deploy on go-ahead.
 
+## Decisions (from the user)
+
+- **Ground** is a real target: the engine picks a tile for area skills (conditions like most enemies in radius, hits no ally).
+- **Monsters** run on the same new engine; their existing rules are mapped to the new rows automatically, no data rewrite.
+- **Saved heroes** are reset to the new default AI (old lists are dropped, no conversion).
+- **Rows**: at most 20 per hero. The movement toggle is called **Ignore free hits** (off: avoid paths that give enemies opportunity attacks).
+
 ## Open questions
 
-See the chat; answers will be folded in here.
+None left. Waiting for the go-ahead to start phase 1.

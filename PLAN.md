@@ -16,7 +16,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Inventory: optional hero selection, swap dual-wield weapons, level next to class](plans/plan_2026_11_11_09_00_inventory_selection_dual_wield.md) - done
 - [Attribute system rebuild and the new Attributes tab](plans/plan_2026_11_11_10_00_attribute_system_rebuild.md) - done
 - [Spellbook rebuild: skill rows, class books, all heroes at once](plans/plan_2026_11_11_13_00_spellbook_rebuild.md) - done
-- [AI rebuild: gambit lists for every hero](plans/plan_2026_11_11_16_30_ai_rebuild.md) - plan, waiting for answers
+- [AI rebuild: gambit lists for every hero](plans/plan_2026_11_11_16_30_ai_rebuild.md) - plan agreed, waiting for phase 1
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 
 
