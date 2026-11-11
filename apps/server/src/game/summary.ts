@@ -234,7 +234,8 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
             ? [{ skill: n.id, missing: why }]
             : [];
         }),
-        ai: m.ai,
+        // Saved lists only use the four first moves (checked on save) until the AI tab is rebuilt.
+        ai: m.ai as MemberInfo['ai'],
       };
     }),
     bag: state.bag,

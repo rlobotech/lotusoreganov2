@@ -2,7 +2,7 @@ import {
   armorPoints,
   deriveHero,
   HERO,
-  type AIRule,
+  type LegacyAIRule,
   type Attributes,
   type DamageType,
   type Derived,
@@ -54,7 +54,7 @@ export function levelGains(level: number): { health: number; physical: number; m
 export const BASE_ATTRIBUTE = 10;
 export const MAX_ATTRIBUTE = 100;
 
-const warriorAi: AIRule[] = [{ skill: 'sword_slash' }, { skill: 'attack' }];
+const warriorAi: LegacyAIRule[] = [{ skill: 'sword_slash' }, { skill: 'attack' }];
 
 /**
  * Turns armor shares (1 = a full set at that level, negative = a weakness) into resistance points.

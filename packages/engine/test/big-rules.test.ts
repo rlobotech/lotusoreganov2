@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSummon, planAfterMove, planKite, planRetreat, planTurn, provokers } from '../src/ai.ts';
+import { canSummon, planMove, planKite, planRetreat, planTurn, provokers } from '../src/ai.ts';
 import { runCombat } from '../src/combat.ts';
 import { distance, footprint, makeGrid, squareFits } from '../src/grid.ts';
 import type { ArenaDef, CombatEvent, SkillDef, UnitState } from '../src/types.ts';
@@ -133,7 +133,16 @@ describe('moving near a huge unit', () => {
     for (const p of retreat ?? []) expect(squareFits(grid, p.x, p.y, 2, new Set())).toBe(true);
     const kite = planKite(grid, [walker, h], skills, walker);
     for (const p of kite ?? []) expect(squareFits(grid, p.x, p.y, 2, new Set())).toBe(true);
-    const after = planAfterMove(grid, [walker, h], skills, walker, 'away', melee, h);
+    const after = planMove(
+      grid,
+      [walker, h],
+      skills,
+      walker,
+      { mode: 'away', ignoreFreeHits: true },
+      melee,
+      h,
+      h,
+    );
     for (const p of after ?? []) expect(squareFits(grid, p.x, p.y, 2, new Set())).toBe(true);
   });
 });
@@ -264,7 +273,9 @@ describe('summons of any size', () => {
       arena: openArena(10, 7),
       units: [
         unitDef('c', 'party', ['call_big'], [{ skill: 'call_big' }]),
-        unitDef('d', 'enemy', [], [], { attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 } }),
+        unitDef('d', 'enemy', [], [], {
+          attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 },
+        }),
       ],
       skills: { call_big: callBig, attack: melee },
     });

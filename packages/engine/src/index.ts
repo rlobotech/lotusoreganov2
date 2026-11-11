@@ -42,3 +42,16 @@ export { runCombat } from './combat.ts';
 export { effectStatus } from './effects.ts';
 export { formatLog } from './format.ts';
 export * as samples from './samples.ts';
+export {
+  allowedTargets,
+  canAimAtGround,
+  conditionDef,
+  CONDITIONS,
+  defaultTarget,
+  MAX_CONDITIONS,
+  upgradeAi,
+  upgradeRule,
+  type ConditionDef,
+  type ConditionScope,
+  type ConditionValue,
+} from './gambit.ts';

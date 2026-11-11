@@ -43,7 +43,9 @@ const skills = { call_imp: imp, imp_bolt: impBolt, call_skeleton: skeleton, atta
 
 /** An enemy that cannot hurt anyone, so a fight runs long and nothing dies. */
 const dummy = () =>
-  unitDef('dummy', 'enemy', [], [], { attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 } });
+  unitDef('dummy', 'enemy', [], [], {
+    attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 },
+  });
 
 const summons = (events: CombatEvent[]) =>
   events.filter((e): e is Extract<CombatEvent, { t: 'summon' }> => e.t === 'summon');

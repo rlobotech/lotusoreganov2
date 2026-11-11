@@ -1,5 +1,6 @@
 import {
   runCombat,
+  upgradeAi,
   type ArenaDef,
   type CombatEvent,
   type StatusDef,
@@ -33,7 +34,7 @@ function fight(warriorSkills: string[], statuses?: StatusDef[]) {
     attributes: attrs,
     move: 0, // it holds its place on its own, so only the status can be what stops the boar
     skills: ['attack', ...warriorSkills],
-    ai: [...warriorSkills.map((skill) => ({ skill })), { skill: 'attack' }],
+    ai: upgradeAi([...warriorSkills.map((skill) => ({ skill })), { skill: 'attack' }]),
     weaponKind: 'sword',
     ...(statuses ? { statuses } : {}),
   };
@@ -46,7 +47,7 @@ function fight(warriorSkills: string[], statuses?: StatusDef[]) {
     move: 4,
     skills: ['attack'],
     // It wants the archer behind the warrior (the farthest), not the warrior in front of it.
-    ai: [{ skill: 'attack', order: 'farthest' as const }],
+    ai: upgradeAi([{ skill: 'attack', order: 'farthest' as const }]),
     statuses: [trample],
   };
   // Something behind the warrior for the boar to want to reach.
@@ -58,7 +59,7 @@ function fight(warriorSkills: string[], statuses?: StatusDef[]) {
     attributes: attrs,
     move: 3,
     skills: ['attack'],
-    ai: [{ skill: 'attack' }],
+    ai: upgradeAi([{ skill: 'attack' }]),
   };
   const arena: ArenaDef = {
     ...corridor,

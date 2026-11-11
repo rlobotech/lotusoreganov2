@@ -1,6 +1,7 @@
+import { upgradeAi } from './gambit.ts';
 import { weaponRange } from './scaling.ts';
 import type {
-  AIRule,
+  LegacyAIRule,
   ArenaDef,
   Attributes,
   CombatInput,
@@ -209,7 +210,7 @@ function unit(
   attributes: Attributes,
   move: number,
   skillIds: string[],
-  ai: AIRule[],
+  ai: LegacyAIRule[],
   sprite: string,
   weaponType: DamageType,
   resist: Resistances = {},
@@ -222,7 +223,7 @@ function unit(
     attributes,
     move,
     skills: skillIds,
-    ai,
+    ai: upgradeAi(ai),
     sprite,
     weapon: weaponRange(level, weaponType),
     resist,

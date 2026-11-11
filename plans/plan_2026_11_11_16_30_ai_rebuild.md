@@ -1,6 +1,6 @@
 # AI rebuild: gambit lists for every hero
 
-Status: **plan agreed, waiting for "start phase 1"** (nothing built yet).
+Status: **phase 1 done** (engine); phases 2 to 5 waiting for the go-ahead.
 
 ## Goal
 
@@ -93,6 +93,16 @@ Movement { mode, value?, provoke: boolean }
 3. Web overview: tab, portrait + character rows, one AI box per hero with the one-line rows and hovers.
 4. Web editor: Edit mode, row editor (skill, target, conditions, movement), V/X, drag reorder, default button.
 5. Polish, README, deploy on go-ahead.
+
+## Phase 1 notes (engine, done)
+
+- New row shape in the engine (`AIRule`: skill, on, target, conditions, before, after) with a condition catalog (`CONDITIONS`, `gambit.ts`: rankings, target filters and conditions about the unit). Same file: `allowedTargets`, `defaultTarget`, `MAX_CONDITIONS` (5).
+- `planTurn` is rewritten around rows: gate on the unit's own conditions, pick targets (units, or tiles for the ground), required filters drop, required rankings keep the best, optional ones sort in list order, then the before-move, the walk into reach, the skill, the after-move. No hidden fallback: no row possible means wait. A wait row ends the turn.
+- Ground is real: the `skill` event carries the tile (target is empty), the area lands there, no ricochet/summon/teleport/dash on the ground.
+- Moves: toward, toward_weakest, away, keep_range X, range, kite (step away only from adjacent enemies, ranged skills only) and stay; `ignoreFreeHits` off drops any path that gives an enemy a free hit. The before-move is planned from the spot the unit would be in (state restored afterwards).
+- The first AI's shape stays as `LegacyAIRule` (monster data, class defaults, saved heroes, summons) and `upgradeAi` turns a list into rows, ending with the weapon attack the first AI always fell back on, and `kite` for rules without a move. Heroes' saved lists are still in that shape until phase 2 resets them.
+- One behavior change: a unit that healed itself walked away first and healed from where it had stood; it now heals in place (engine and world golden hashes retaken). Balance sweep after: 92-100% wins at levels 1-100, as before.
+- Tests: `packages/engine/test/gambit.test.ts` (rows, conditions, targets, ground, moves, legacy mapping); old tests moved to `LegacyAIRule`.
 
 ## Decisions (from the user)
 

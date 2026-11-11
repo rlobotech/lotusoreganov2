@@ -1,5 +1,5 @@
 import type {
-  AIRule,
+  LegacyAIRule,
   Attributes,
   CombatEvent,
   ExtraDamage,
@@ -194,7 +194,7 @@ export interface Member {
   /** The skills the member carries into a fight: 6, 7 from level 30 and 8 from level 60. */
   equipped: string[];
   /** The member's combat AI, edited by the player. */
-  ai: AIRule[];
+  ai: LegacyAIRule[];
 }
 
 /** What a worn item does in combat, beyond its attribute bonuses. All optional. */
@@ -489,7 +489,7 @@ export interface ClassDef {
   id: ClassId;
   name: string;
   skills: string[];
-  ai: AIRule[];
+  ai: LegacyAIRule[];
   /** The pattern attribute points follow when spent automatically (repeats). */
   pointOrder: Array<keyof Attributes>;
   /** Item bases a new character of this class starts wearing (common, at the party's level). */

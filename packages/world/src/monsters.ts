@@ -1,6 +1,7 @@
 import {
+  upgradeAi,
   weaponRange,
-  type AIRule,
+  type LegacyAIRule,
   type Attributes,
   type DamageType,
   type StatusDef,
@@ -23,7 +24,7 @@ export interface MonsterTemplate {
   growth: Attributes;
   move: number;
   skills: string[];
-  ai: AIRule[];
+  ai: LegacyAIRule[];
   /** What its weapon deals (claws, bow, club...). */
   weapon: DamageType;
   /** Armor as shares of a full set of resistances; negative shares are weaknesses. */
@@ -162,7 +163,7 @@ function monster(
   family: Family,
   weapon: DamageType,
   skills: string[],
-  ai: AIRule[],
+  ai: LegacyAIRule[],
   armor: Partial<Record<DamageType, number>>,
 ): MonsterTemplate {
   const f = FAMILIES[family];
@@ -682,7 +683,7 @@ export function monsterUnit(t: MonsterTemplate, id: string, level: number): Unit
     attributes: monsterAttributes(t, level),
     move: t.move,
     skills: t.skills,
-    ai: t.ai,
+    ai: upgradeAi(t.ai),
     sprite: t.sprite,
     weapon: weaponRange(level, t.weapon),
     weaponKind: naturalKind(t),

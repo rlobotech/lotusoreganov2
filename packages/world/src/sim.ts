@@ -11,7 +11,7 @@ import { CLASS_NAMES, SKILL_TREE } from './skill-tree.ts';
 import { trainFromFight, learnUnlocked } from './learning.ts';
 import { mountSpeed, tentHealing } from './caravan-data.ts';
 import { deliverPetGoods, recallPet, settlePet, type PetEmit } from './caravan.ts';
-import { createRng, runCombat, weaponRange, type Rng, type UnitDef } from '@game/engine';
+import { createRng, runCombat, upgradeAi, weaponRange, type Rng, type UnitDef } from '@game/engine';
 import { ARENAS } from './arenas.ts';
 import {
   findPath,
@@ -272,7 +272,7 @@ export function memberUnit(p: PartyState, m: Member): UnitDef {
     skills: unitSkills(m),
     skillMods: skillMods(m),
     summonLimits: summonLimitsOf(m),
-    ai: m.ai,
+    ai: upgradeAi(m.ai),
     sprite: `${m.race}_${m.cls}`,
     weapon: gear.weapon ?? weaponRange(p.level, 'smash', 0.5),
     weaponKind: gear.kind,

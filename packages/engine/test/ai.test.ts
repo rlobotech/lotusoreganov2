@@ -45,7 +45,7 @@ describe('gambit priority', () => {
     const a = stateOf({ ...allyDef, id: 'a' }, 3, 2, { hp: 40 });
     const b = stateOf({ ...allyDef, id: 'b' }, 3, 3, { hp: 20 });
     const plan = planTurn(grid, [priest, a, b, stateOf(enemyDef, 8, 2)], skills, priest);
-    expect(plan.kind === 'act' && plan.target.id).toBe('b');
+    expect(plan.kind === 'act' && plan.target?.id).toBe('b');
   });
 
   it('skips a rule when mana is too low or the skill is on cooldown', () => {

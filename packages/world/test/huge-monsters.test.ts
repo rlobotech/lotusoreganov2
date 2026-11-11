@@ -3,6 +3,7 @@ import {
   makeGrid,
   reach,
   runCombat,
+  upgradeAi,
   type CombatEvent,
   type UnitDef,
 } from '@game/engine';
@@ -48,7 +49,7 @@ function sixHeroes(level: number): UnitDef[] {
     attributes: { ...attrs, str: 20, vit: 20 },
     move: 3,
     skills: ['attack'],
-    ai: [{ skill: 'attack' }],
+    ai: upgradeAi([{ skill: 'attack' }]),
     weaponKind: 'sword' as const,
   }));
 }

@@ -2,9 +2,8 @@ import {
   occupiedTiles,
   opportunitySkill,
   pushable,
-  planAfterMove,
+  planMove,
   summonTile,
-  planKite,
   planRetreat,
   planTurn,
   provokers,
@@ -15,12 +14,15 @@ import {
   footprint,
   freeSquaresAround,
   makeGrid,
+  sizeOf,
   squareFits,
   squareOpen,
   tileIndex,
+  type Box,
   type Grid,
 } from './grid.ts';
 import { effectStatus } from './effects.ts';
+import { upgradeAi } from './gambit.ts';
 import { createRng, type Rng } from './rng.ts';
 import {
   deriveUnit,
@@ -276,8 +278,13 @@ export function runCombat(input: CombatInput): CombatResult {
     }
   }
 
-  function targetsOf(caster: UnitState, skill: SkillDef, primary: UnitState): UnitState[] {
-    if (!skill.radius) return [primary];
+  function targetsOf(
+    caster: UnitState,
+    skill: SkillDef,
+    primary: UnitState | null,
+    centre: Box,
+  ): UnitState[] {
+    if (!skill.radius) return primary ? [primary] : [];
     return units.filter((u) => {
       if (!u.alive) return false;
       const sideOk =
@@ -286,7 +293,7 @@ export function runCombat(input: CombatInput): CombatResult {
           : skill.side === 'enemy'
             ? u.team !== caster.team
             : u === caster;
-      return sideOk && distance(u, primary) <= skill.radius!;
+      return sideOk && distance(u, centre) <= skill.radius!;
     });
   }
 
@@ -413,7 +420,7 @@ export function runCombat(input: CombatInput): CombatResult {
       move: def.move,
       ...(caster.def.model === 'hero' ? { power: summonPower(caster.def.level) } : {}),
       skills: def.skills,
-      ai: def.ai,
+      ai: upgradeAi(def.ai),
       ...(def.size ? { size: def.size } : {}),
       ...(def.sprite ? { sprite: def.sprite } : {}),
       ...(def.weapon
@@ -445,7 +452,15 @@ export function runCombat(input: CombatInput): CombatResult {
     });
   }
 
-  function useSkill(caster: UnitState, skill: SkillDef, primary: UnitState, reaction = false) {
+  function useSkill(
+    caster: UnitState,
+    skill: SkillDef,
+    primary: UnitState | null,
+    reaction = false,
+    ground?: Point,
+  ) {
+    // Aimed at a tile: the area lands there and nobody is the primary target.
+    const centre: Box = primary ?? { ...ground!, size: 1 };
     if (!reaction) {
       caster.mana -= skillCost(caster, skill);
       if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown;
@@ -454,9 +469,9 @@ export function runCombat(input: CombatInput): CombatResult {
       t: 'skill',
       unit: caster.id,
       skill: skill.id,
-      target: primary.id,
-      x: primary.x,
-      y: primary.y,
+      target: primary?.id ?? '',
+      x: centre.x,
+      y: centre.y,
       vfx: skill.vfx ?? null,
       mana: caster.mana,
       ...(reaction ? { reaction: true } : {}),
@@ -472,7 +487,7 @@ export function runCombat(input: CombatInput): CombatResult {
       caster.noProvoke = true;
     }
     if (skill.teleport) {
-      stepBeside(caster, primary);
+      stepBeside(caster, primary!);
       if (skill.status && caster.alive && rng.chance(skill.statusChance ?? 100)) {
         applyStatus(caster, caster, skill.status, skill);
       }
@@ -486,8 +501,8 @@ export function runCombat(input: CombatInput): CombatResult {
     const ambush = skill.kind === 'damage' && isHidden(caster);
     let firstHit = false;
     // Where an area skill landed, before anyone is pushed (the others are pushed away from here).
-    const impact = { x: primary.x, y: primary.y, size: primary.size };
-    for (const target of targetsOf(caster, skill, primary)) {
+    const impact = { x: centre.x, y: centre.y, size: sizeOf(centre) };
+    for (const target of targetsOf(caster, skill, primary, centre)) {
       if (skill.kind === 'damage') {
         const res = strike(caster, skill, target, strength, { ambush });
         if (target === primary) firstHit = res !== 'miss';
@@ -524,7 +539,7 @@ export function runCombat(input: CombatInput): CombatResult {
       }
     }
     // A bouncing arrow goes on from the target it hit to the nearest other enemy, weaker each time.
-    if (skill.kind === 'damage' && skill.ricochet && firstHit) {
+    if (skill.kind === 'damage' && skill.ricochet && firstHit && primary) {
       const { bounces, falloff, reach } = skill.ricochet;
       const hit = new Set([primary.id]);
       let last = primary;
@@ -846,6 +861,16 @@ export function runCombat(input: CombatInput): CombatResult {
     return true;
   }
 
+  /** The nearest living enemy that can be picked (what a move is measured against when the target is not an enemy). */
+  function nearestFoe(unit: UnitState): UnitState | null {
+    let best: UnitState | null = null;
+    for (const u of units) {
+      if (!u.alive || u.team === unit.team || isHidden(u)) continue;
+      if (!best || distance(unit, u) < distance(unit, best)) best = u;
+    }
+    return best;
+  }
+
   function takeTurn(unit: UnitState) {
     events.push({ t: 'turn', unit: unit.id });
     // Stun is counted in skipped turns (not rounds), so a stun applied after the target
@@ -869,24 +894,33 @@ export function runCombat(input: CombatInput): CombatResult {
         if (step === 0) events.push({ t: 'skip', unit: unit.id, reason: 'wait' });
         return;
       }
+      if (plan.before.length > 0 && !walk(unit, plan.before)) return;
       if (plan.path.length > 0 && !walk(unit, plan.path)) return;
       if (plan.kind === 'approach') return;
-      useSkill(unit, plan.skill, plan.target);
+      useSkill(unit, plan.skill, plan.target, false, plan.ground);
       if (!unit.alive) return;
       if (plan.skill.free) continue;
-      // Movement left over is used to get clear of enemies, or a retreat skill does it for free.
-      const move = plan.rule?.move;
+      // A retreat skill gets clear for free; otherwise the row's own move uses the movement left.
+      const after = plan.rule?.after;
       if (plan.skill.retreat) {
         const path = planRetreat(grid, units, unit, plan.skill.retreat);
         if (path) walk(unit, path, { disengage: true, retreat: true });
-      } else if (move?.when === 'after') {
-        const path = planAfterMove(grid, units, skills, unit, move.mode, plan.skill, plan.target);
-        if (path) walk(unit, path, { retreat: move.mode !== 'toward' });
-      } else if (plan.rule?.move?.mode === 'stay') {
-        // The rule asked the unit to hold its ground.
-      } else if (plan.skill.range > 1 && plan.skill.side !== 'self') {
-        const path = planKite(grid, units, skills, unit);
-        if (path) walk(unit, path, { retreat: true });
+      } else if (after) {
+        const aimBox = plan.target && plan.target !== unit ? plan.target : null;
+        const ref =
+          plan.target && plan.target.team !== unit.team && plan.target.alive ? plan.target : null;
+        const path = planMove(
+          grid,
+          units,
+          skills,
+          unit,
+          after,
+          plan.skill,
+          aimBox ?? (plan.ground ? { ...plan.ground, size: 1 } : null),
+          ref ?? nearestFoe(unit),
+        );
+        if (path)
+          walk(unit, path, { retreat: after.mode !== 'toward' && after.mode !== 'toward_weakest' });
       }
       return;
     }

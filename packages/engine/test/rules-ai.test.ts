@@ -1,14 +1,19 @@
+import { upgradeAi } from '../src/gambit.ts';
 import { describe, expect, it } from 'vitest';
-import { planAfterMove, planTurn } from '../src/ai.ts';
+import { planMove, planTurn } from '../src/ai.ts';
 import { distance, makeGrid } from '../src/grid.ts';
-import { WEAPON_ATTACK, type AIRule, type SkillDef } from '../src/types.ts';
+import { WEAPON_ATTACK, type LegacyAIRule, type SkillDef } from '../src/types.ts';
 import { bolt, bow, melee, openArena, stateOf, unitDef } from './helpers.ts';
 
 const skills: Record<string, SkillDef> = { attack: melee, bolt, shoot: bow };
 const grid = makeGrid(openArena(14, 5));
 
 /** One acting unit at (5,2) with the rules, against enemies at the given tiles. */
-function setup(ai: AIRule[], enemies: Array<[number, number, number?]>, own = ['attack', 'shoot']) {
+function setup(
+  ai: LegacyAIRule[],
+  enemies: Array<[number, number, number?]>,
+  own = ['attack', 'shoot'],
+) {
   const me = stateOf(unitDef('me', 'party', own, ai), 5, 2);
   const foes = enemies.map(([x, y, str], i) =>
     stateOf(
@@ -22,7 +27,7 @@ function setup(ai: AIRule[], enemies: Array<[number, number, number?]>, own = ['
   return { me, foes, units: [me, ...foes] };
 }
 
-const plan = (ai: AIRule[], enemies: Array<[number, number, number?]>, own?: string[]) => {
+const plan = (ai: LegacyAIRule[], enemies: Array<[number, number, number?]>, own?: string[]) => {
   const { me, units } = setup(ai, enemies, own);
   return { me, units, plan: planTurn(grid, units, skills, me) };
 };
@@ -34,9 +39,9 @@ describe('target order', () => {
       [10, 2, 30],
       [7, 3, 10],
     ];
-    const pick = (order: AIRule['order']) => {
+    const pick = (order: LegacyAIRule['order']) => {
       const r = plan([{ skill: 'shoot', order }], foes).plan;
-      return r.kind === 'act' ? r.target.id : r.kind;
+      return r.kind === 'act' ? r.target?.id : r.kind;
     };
     expect(pick('nearest')).toBe('e2');
     expect(pick('farthest')).toBe('e1');
@@ -54,14 +59,14 @@ describe('target order', () => {
       ],
     );
     const crowded = planTurn(grid, units, skills, me);
-    expect(crowded.kind === 'act' && crowded.target.id).toBe('e1');
+    expect(crowded.kind === 'act' && crowded.target?.id).toBe('e1');
     foes[0]!.resist = { cut: 50 };
     foes[1]!.resist = { cut: 90 };
     foes[2]!.resist = { cut: 0 };
     foes[3]!.resist = { cut: 90 };
-    me.def = { ...me.def, ai: [{ skill: 'shoot', order: 'least_armor' }] };
+    me.def = { ...me.def, ai: upgradeAi([{ skill: 'shoot', order: 'least_armor' }]) };
     const least = planTurn(grid, units, skills, me);
-    expect(least.kind === 'act' && least.target.id).toBe('e2');
+    expect(least.kind === 'act' && least.target?.id).toBe('e2');
   });
 });
 
@@ -76,15 +81,15 @@ describe('conditions', () => {
     );
     foes[0]!.hp -= 1;
     const p = planTurn(grid, units, skills, me);
-    expect(p.kind === 'act' && p.target.id).toBe('e1');
+    expect(p.kind === 'act' && p.target?.id).toBe('e1');
   });
 
   it('own-health, status and enemy-count conditions gate a rule', () => {
-    const ai = (when: NonNullable<AIRule['when']>): AIRule[] => [
+    const ai = (when: NonNullable<LegacyAIRule['when']>): LegacyAIRule[] => [
       { skill: 'shoot', when },
       { skill: 'attack' },
     ];
-    const used = (when: NonNullable<AIRule['when']>) => {
+    const used = (when: NonNullable<LegacyAIRule['when']>) => {
       const r = plan(ai(when), [[7, 2]]).plan;
       return r.kind === 'act' ? r.skill.id : r.kind;
     };
@@ -122,21 +127,59 @@ describe('linked moves', () => {
     expect(distance(end(towards.plan, towards.me), { x: 8, y: 2 })).toBeLessThan(
       distance(end(dflt.plan, dflt.me), { x: 8, y: 2 }) + 1,
     );
-    expect(towards.plan.kind === 'act' && towards.plan.rule?.move?.mode).toBe('toward');
+    expect(towards.plan.kind === 'act' && towards.plan.rule?.before?.mode).toBe('toward');
   });
 
   it('after-moves: away steps back, toward closes in, range stays in reach', () => {
     const { me, foes, units } = setup([], [[8, 2]]);
     const target = foes[0]!;
     me.movesLeft = 3;
-    const away = planAfterMove(grid, units, skills, me, 'away', bow, target);
+    const away = planMove(
+      grid,
+      units,
+      skills,
+      me,
+      { mode: 'away', ignoreFreeHits: true },
+      bow,
+      target,
+      target,
+    );
     expect(away).not.toBeNull();
     expect(distance(away![away!.length - 1]!, target)).toBeGreaterThan(distance(me, target));
-    const toward = planAfterMove(grid, units, skills, me, 'toward', bow, target);
+    const toward = planMove(
+      grid,
+      units,
+      skills,
+      me,
+      { mode: 'toward', ignoreFreeHits: true },
+      bow,
+      target,
+      target,
+    );
     expect(distance(toward![toward!.length - 1]!, target)).toBeLessThan(distance(me, target));
-    const range = planAfterMove(grid, units, skills, me, 'range', bow, target);
+    const range = planMove(
+      grid,
+      units,
+      skills,
+      me,
+      { mode: 'range', ignoreFreeHits: true },
+      bow,
+      target,
+      target,
+    );
     expect(distance(range![range!.length - 1]!, target)).toBeLessThanOrEqual(bow.range);
-    expect(planAfterMove(grid, units, skills, me, 'stay', bow, target)).toBeNull();
+    expect(
+      planMove(
+        grid,
+        units,
+        skills,
+        me,
+        { mode: 'stay', ignoreFreeHits: true },
+        bow,
+        target,
+        target,
+      ),
+    ).toBeNull();
   });
 });
 

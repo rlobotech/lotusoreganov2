@@ -13,12 +13,14 @@ import {
   type Reach,
 } from './grid.ts';
 import { manaCostMult } from './scaling.ts';
-import { canBeMoved, canTrample, hasStatus, isHidden, isStunned } from './stats.ts';
+import { canBeMoved, canTrample, isHidden, isStunned } from './stats.ts';
+import { allowedTargets, aims, pickAims, selfOk, sideTarget, type Aim } from './gambit.ts';
 import {
+  WAIT,
   WEAPON_ATTACK,
   type AIRule,
-  type MoveMode,
   type Point,
+  type RuleMove,
   type SkillDef,
   type UnitState,
 } from './types.ts';
@@ -30,12 +32,19 @@ import {
  * - wait: nothing possible.
  */
 export type Plan =
-  | { kind: 'act'; skill: SkillDef; target: UnitState; path: Point[]; rule?: AIRule }
-  | { kind: 'approach'; target: UnitState; path: Point[] }
+  | {
+      kind: 'act';
+      skill: SkillDef;
+      /** The unit it is used on (null: a spot on the ground, see `ground`). */
+      target: UnitState | null;
+      ground?: Point;
+      /** The walk before the skill (a row's move), then the walk into reach. */
+      before: Point[];
+      path: Point[];
+      rule?: AIRule;
+    }
+  | { kind: 'approach'; target: UnitState | null; before: Point[]; path: Point[] }
   | { kind: 'wait' };
-
-const hpPct = (u: UnitState) => (u.hp / u.base.maxHp) * 100;
-const manaPct = (u: UnitState) => (u.base.maxMana > 0 ? (u.mana / u.base.maxMana) * 100 : 0);
 
 /** Mana a skill costs this unit (costs grow with level, like mana). */
 /** Heroes pay a skill's mana cost as written (their mana does not grow with level); others pay more as they level. */
@@ -165,87 +174,6 @@ export function provokers(
   );
 }
 
-function whenOk(units: readonly UnitState[], unit: UnitState, when: AIRule['when']): boolean {
-  if (!when) return true;
-  if (when.selfHpBelowPct !== undefined && !(hpPct(unit) < when.selfHpBelowPct)) return false;
-  if (when.selfHpAbovePct !== undefined && !(hpPct(unit) > when.selfHpAbovePct)) return false;
-  if (when.selfHasStatus !== undefined && !hasStatus(unit, when.selfHasStatus)) return false;
-  if (when.selfLacksStatus !== undefined && hasStatus(unit, when.selfLacksStatus)) return false;
-  if (when.enemiesAtLeast !== undefined) {
-    const n = units.filter((u) => u.alive && u.team !== unit.team).length;
-    if (n < when.enemiesAtLeast) return false;
-  }
-  if (when.selfManaAbovePct !== undefined && !(manaPct(unit) > when.selfManaAbovePct)) return false;
-  if (when.selfManaBelowPct !== undefined && !(manaPct(unit) < when.selfManaBelowPct)) return false;
-  if (when.enemyAdjacent !== undefined) {
-    const next = units.some((u) => u.alive && u.team !== unit.team && adjacent(u, unit));
-    if (next !== when.enemyAdjacent) return false;
-  }
-  return true;
-}
-
-function candidates(
-  units: UnitState[],
-  unit: UnitState,
-  skill: SkillDef,
-  rule: AIRule,
-): UnitState[] {
-  let pool = units.filter((u) => {
-    if (!u.alive) return false;
-    if (skill.side === 'self') return u === unit;
-    // Enemies cannot pick a hidden unit.
-    return skill.side === 'ally' ? u.team === unit.team : u.team !== unit.team && !isHidden(u);
-  });
-
-  // Sensible implicit filters so units do not waste turns.
-  if (skill.kind === 'heal') pool = pool.filter((u) => u.hp < u.base.maxHp);
-  if (skill.kind === 'status' && skill.status) {
-    const id = skill.status.id;
-    pool = pool.filter((u) => !hasStatus(u, id));
-  }
-
-  const f = rule.filter;
-  if (f) {
-    pool = pool.filter((u) => {
-      if (f.hpBelowPct !== undefined && !(hpPct(u) < f.hpBelowPct)) return false;
-      if (f.hpAbovePct !== undefined && !(hpPct(u) > f.hpAbovePct)) return false;
-      if (f.fullHealth && u.hp < u.base.maxHp) return false;
-      if (f.lacksStatus !== undefined && hasStatus(u, f.lacksStatus)) return false;
-      if (f.hasStatus !== undefined && !hasStatus(u, f.hasStatus)) return false;
-      return true;
-    });
-  }
-
-  const key = (u: UnitState): number => {
-    switch (rule.order ?? 'nearest') {
-      case 'nearest':
-        return distance(unit, u);
-      case 'farthest':
-        return -distance(unit, u);
-      case 'crowded':
-        // The unit with the most of its own side within two tiles (best for area spells).
-        return -units.filter((o) => o.alive && o.team === u.team && distance(o, u) <= 2).length;
-      case 'strongest':
-        return -u.def.attributes.str;
-      case 'least_armor':
-        return Object.values(u.resist).reduce((sum, v) => sum + v, 0);
-      case 'lowest_hp':
-        return u.hp;
-      case 'highest_hp':
-        return -u.hp;
-      case 'lowest_hp_pct':
-        return hpPct(u);
-    }
-  };
-  return pool.sort((a, b) => {
-    const d = key(a) - key(b);
-    if (d !== 0) return d;
-    const dist = distance(unit, a) - distance(unit, b);
-    if (dist !== 0) return dist;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  });
-}
-
 // How much a tile's safety and the opportunity attacks on the way matter when a ranged unit picks
 // where to stand. Moving away from an adjacent enemy is worth it when the gain in distance beats
 // the cost of the free hits it provokes.
@@ -271,15 +199,17 @@ export function planTurn(
 ): Plan {
   const occupied = occupiedTiles(grid, units, unit);
   let cached: Reach | undefined;
+  let cachedAt = '';
   const getReach = (): Reach => {
-    if (cached) return cached;
+    const at = `${unit.x},${unit.y}`;
+    if (cached && cachedAt === at) return cached;
+    cachedAt = at;
     if (canTrample(unit)) {
       const { wall, soft } = trampleSets(grid, units, unit);
       return (cached = reachThrough(grid, unit, wall, soft, unit.size));
     }
     return (cached = reach(grid, unit, occupied, unit.size));
   };
-  const move = unit.movesLeft;
 
   const usable = (s: SkillDef) =>
     unit.mana >= skillCost(unit, s) &&
@@ -290,10 +220,10 @@ export function planTurn(
   /** The unit's own square if it stood with its top-left on `tile`. */
   const here = (tile: Point): Box => ({ x: tile.x, y: tile.y, size: unit.size });
 
-  function canHitFrom(tile: Point, target: UnitState, skill: SkillDef): boolean {
+  function canHitFrom(tile: Point, aim: Box, skill: SkillDef): boolean {
     const box = here(tile);
-    if (distance(box, target) > skill.range) return false;
-    return skill.range <= 1 || hasLineOfSight(grid, box, target);
+    if (distance(box, aim) > skill.range) return false;
+    return skill.range <= 1 || hasLineOfSight(grid, box, aim);
   }
 
   /** Opportunity attacks the walk along `path` would provoke. */
@@ -307,21 +237,26 @@ export function planTurn(
     return n;
   }
 
-  function reachPlan(skill: SkillDef, target: UnitState, rule: AIRule): Plan | null {
-    if (skill.side === 'self') return { kind: 'act', skill, target: unit, path: [], rule };
-    const before = rule.move?.when === 'before' ? rule.move.mode : undefined;
-    // 'stay': the rule only applies from where the unit already stands.
-    if (before === 'stay') {
-      return canHitFrom(unit, target, skill)
-        ? { kind: 'act', skill, target, path: [], rule }
-        : null;
+  const tileOf = (p: Point) => p.y * grid.width + p.x;
+
+  /** How the unit gets to where it can use the skill: act now (after the walk), or only walk closer. */
+  function approach(
+    skill: SkillDef,
+    aim: Aim,
+    rule: AIRule,
+  ): { act: boolean; path: Point[] } | null {
+    // On itself, or on a spot it already reaches from where it stands.
+    if (aim.unit === unit) return { act: true, path: [] };
+    // 'stay': the row only applies from where the unit already stands.
+    if (rule.before?.mode === 'stay') {
+      return canHitFrom(unit, aim.box, skill) ? { act: true, path: [] } : null;
     }
     // A retreat skill gets clear for free afterwards, so it fires from where the unit stands.
-    if (skill.retreat && canHitFrom(unit, target, skill)) {
-      return { kind: 'act', skill, target, path: [], rule };
-    }
+    if (skill.retreat && canHitFrom(unit, aim.box, skill)) return { act: true, path: [] };
     const r = getReach();
-    const ranged = before ? before !== 'toward' : skill.range > 1;
+    const move = unit.movesLeft;
+    const closeIn = rule.before?.mode === 'toward' || rule.before?.mode === 'toward_weakest';
+    const ranged = skill.range > 1 && !closeIn;
     let best = -1;
     let bestScore = -Infinity;
     let nearest = -1;
@@ -330,7 +265,7 @@ export function planTurn(
       const d = r.dist[i]!;
       if (d < 0) continue;
       const tile = { x: i % grid.width, y: Math.floor(i / grid.width) };
-      if (!canHitFrom(tile, target, skill)) continue;
+      if (!canHitFrom(tile, aim.box, skill)) continue;
       if (d < nearestDist) {
         nearest = i;
         nearestDist = d;
@@ -348,42 +283,83 @@ export function planTurn(
         best = i;
       }
     }
-    if (best >= 0)
-      return {
-        kind: 'act',
-        skill,
-        target,
-        path: best === tileOf(unit) ? [] : pathTo(grid, r, best),
-        rule,
-      };
+    if (best >= 0) return { act: true, path: best === tileOf(unit) ? [] : pathTo(grid, r, best) };
     if (nearest < 0 || move <= 0) return null;
-    return { kind: 'approach', target, path: pathTo(grid, r, nearest).slice(0, move) };
+    return { act: false, path: pathTo(grid, r, nearest).slice(0, move) };
   }
 
-  const tileOf = (p: Point) => p.y * grid.width + p.x;
-
-  function tryRule(skill: SkillDef, rule: AIRule): Plan | null {
-    for (const target of candidates(units, unit, skill, rule)) {
-      const plan = reachPlan(skill, target, rule);
-      if (plan) return plan;
+  /** The enemy a move is measured against: the target if it is an enemy, else the nearest enemy. */
+  function referenceEnemy(aim: Aim): UnitState | null {
+    if (aim.unit && aim.unit.team !== unit.team) return aim.unit;
+    let best: UnitState | null = null;
+    for (const u of units) {
+      if (!u.alive || u.team === unit.team || isHidden(u)) continue;
+      if (!best || distance(unit, u) < distance(unit, best)) best = u;
     }
-    return null;
+    return best;
+  }
+
+  /** A whole row: the move before, the walk into reach, then the skill. Null when it cannot be done. */
+  function build(skill: SkillDef, aim: Aim, rule: AIRule): Plan | null {
+    const saved = { x: unit.x, y: unit.y, moves: unit.movesLeft };
+    let before: Point[] = [];
+    try {
+      const mv = rule.before;
+      if (mv && mv.mode !== 'stay' && unit.movesLeft > 0) {
+        const own = aim.unit === unit;
+        const p = planMove(
+          grid,
+          units,
+          skills,
+          unit,
+          mv,
+          skill,
+          own ? null : aim.box,
+          referenceEnemy(aim),
+        );
+        if (p && p.length > 0) {
+          before = p;
+          const end = p[p.length - 1]!;
+          unit.x = end.x;
+          unit.y = end.y;
+          unit.movesLeft = Math.max(0, unit.movesLeft - p.length);
+        }
+      }
+      const walk = approach(skill, aim, rule);
+      if (!walk) return null;
+      return walk.act
+        ? {
+            kind: 'act',
+            skill,
+            target: aim.unit,
+            ...(aim.unit ? {} : { ground: { x: aim.box.x, y: aim.box.y } }),
+            before,
+            path: walk.path,
+            rule,
+          }
+        : { kind: 'approach', target: aim.unit, before, path: walk.path };
+    } finally {
+      unit.x = saved.x;
+      unit.y = saved.y;
+      unit.movesLeft = saved.moves;
+    }
   }
 
   for (const rule of unit.def.ai) {
+    if (rule.on === false || !selfOk(units, unit, rule.conditions)) continue;
+    // Waiting is a row too: when its conditions hold, the turn ends there.
+    if (rule.skill === WAIT) return { kind: 'wait' };
     const skill = rule.skill === WEAPON_ATTACK ? basicAttack(unit, skills) : skills[rule.skill];
     if (!skill || !unit.def.skills.includes(skill.id) || !usable(skill)) continue;
-    if (!whenOk(units, unit, rule.when)) continue;
-    const plan = tryRule(skill, rule);
-    if (plan) return plan;
+    const kind = rule.target ?? sideTarget(skill);
+    if (!allowedTargets(skill).includes(kind)) continue;
+    const list = pickAims(units, unit, aims(grid, units, unit, skill, kind), rule.conditions, kind);
+    for (const aim of list) {
+      const plan = build(skill, aim, rule);
+      if (plan) return plan;
+    }
   }
-
-  // Fallback: a free basic attack on the nearest enemy.
-  const fallback = basicAttack(unit, skills);
-  if (fallback) {
-    const plan = tryRule(fallback, { skill: fallback.id });
-    if (plan) return plan;
-  }
+  // No row could be done.
   return { kind: 'wait' };
 }
 
@@ -499,53 +475,74 @@ export function planRetreat(
   return best < 0 ? null : pathTo(grid, r, best);
 }
 
+/** The living enemy with the least HP that can be picked (nearest first on a tie). */
+function weakestEnemy(units: readonly UnitState[], unit: UnitState): UnitState | null {
+  let best: UnitState | null = null;
+  for (const u of units) {
+    if (!u.alive || u.team === unit.team || isHidden(u)) continue;
+    if (!best || u.hp < best.hp || (u.hp === best.hp && distance(unit, u) < distance(unit, best))) {
+      best = u;
+    }
+  }
+  return best;
+}
+
 /**
- * The walk a rule's `after` move asks for once its skill is done, or null to stay put.
- * toward: closer to the target. away: clear of enemies, weighing opportunity attacks.
- * range: like away, but the target must stay within the skill's reach.
+ * The walk a row's move asks for, or null to stay put. `aim` is where the skill is aimed (null for a
+ * skill on the unit itself) and `ref` the enemy the move is measured against.
+ * Unless the move says `ignoreFreeHits`, a path that gives an enemy a free hit is not taken.
  */
-export function planAfterMove(
+export function planMove(
   grid: Grid,
   units: UnitState[],
   skills: Record<string, SkillDef>,
   unit: UnitState,
-  mode: MoveMode,
+  mv: RuleMove,
   skill: SkillDef,
-  target: UnitState,
+  aim: Box | null,
+  ref: UnitState | null,
 ): Point[] | null {
-  if (mode === 'stay' || unit.movesLeft < 1) return null;
+  if (mv.mode === 'stay' || unit.movesLeft < 1) return null;
+  if (mv.mode === 'kite') {
+    return skill.range > 1 && skill.side !== 'self' ? planKite(grid, units, skills, unit) : null;
+  }
+  const mark = mv.mode === 'toward_weakest' ? weakestEnemy(units, unit) : ref;
+  const closing = mv.mode === 'toward' || mv.mode === 'toward_weakest';
+  if ((closing || mv.mode === 'keep_range') && !mark) return null;
+  const wanted = mv.value ?? 3;
   const r = reach(grid, unit, occupiedTiles(grid, units, unit), unit.size);
   const inReach = (tile: Box) =>
-    distance(tile, target) <= skill.range &&
-    (skill.range <= 1 || hasLineOfSight(grid, tile, target));
+    !aim ||
+    (distance(tile, aim) <= skill.range && (skill.range <= 1 || hasLineOfSight(grid, tile, aim)));
+  const score = (tile: Box, steps: number, threats: number): number => {
+    if (closing) return -distance(tile, mark!) - steps * MOVE_WEIGHT;
+    if (mv.mode === 'keep_range') {
+      return -Math.abs(distance(tile, mark!) - wanted) * 10 - steps * MOVE_WEIGHT;
+    }
+    return (
+      Math.min(nearestEnemy(units, unit, tile), SAFETY_CAP) * SAFETY_WEIGHT -
+      threats * THREAT_WEIGHT -
+      steps * MOVE_WEIGHT
+    );
+  };
   let best = -1;
-  let bestScore =
-    mode === 'toward'
-      ? -distance(unit, target)
-      : Math.min(nearestEnemy(units, unit, unit), SAFETY_CAP) * SAFETY_WEIGHT;
+  let bestScore = score(unit, 0, 0);
   for (let i = 0; i < r.dist.length; i++) {
     const d = r.dist[i]!;
     if (d < 1 || d > unit.movesLeft) continue;
     const tile = { x: i % grid.width, y: Math.floor(i / grid.width), size: unit.size };
-    if (mode === 'range' && target.alive && skill.side !== 'self' && !inReach(tile)) continue;
+    if (mv.mode === 'range' && !inReach(tile)) continue;
     const path = pathTo(grid, r, i);
-    let score: number;
-    if (mode === 'toward') {
-      score = -distance(tile, target) - d * MOVE_WEIGHT;
-    } else {
-      let from: Point = unit;
-      let threats = 0;
-      for (const p of path) {
-        threats += provokers(units, skills, unit, from, p).length;
-        from = p;
-      }
-      score =
-        Math.min(nearestEnemy(units, unit, tile), SAFETY_CAP) * SAFETY_WEIGHT -
-        threats * THREAT_WEIGHT -
-        d * MOVE_WEIGHT;
+    let threats = 0;
+    let from: Point = unit;
+    for (const p of path) {
+      threats += provokers(units, skills, unit, from, p).length;
+      from = p;
     }
-    if (score > bestScore) {
-      bestScore = score;
+    if (threats > 0 && !mv.ignoreFreeHits) continue;
+    const s = score(tile, d, threats);
+    if (s > bestScore) {
+      bestScore = s;
       best = i;
     }
   }

@@ -1,9 +1,9 @@
 import { SKILLS } from './skills.ts';
 import {
-  MOVE_MODES,
+  LEGACY_MOVE_MODES,
   TARGET_ORDERS,
   WEAPON_ATTACK,
-  type AIRule,
+  type LegacyAIRule,
   type Attributes,
 } from '@game/engine';
 import { doneQuests, handInQuests } from './delivery.ts';
@@ -406,7 +406,7 @@ export function resetPoints(p: PartyState, memberId: string, viewer?: string): A
 
 export const MAX_AI_RULES = 16;
 const ORDERS = new Set<string>(TARGET_ORDERS);
-const MODES = new Set<string>(MOVE_MODES);
+const MODES = new Set<string>(LEGACY_MOVE_MODES);
 
 const isPct = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
 const isName = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 30;
@@ -428,7 +428,7 @@ export function validateAiRules(rules: unknown, known: readonly string[]): strin
   for (const [i, r] of rules.entries()) {
     const at = `Rule ${i + 1}`;
     if (!r || typeof r !== 'object') return `${at} is not valid`;
-    const rule = r as AIRule;
+    const rule = r as LegacyAIRule;
     if (rule.skill !== WEAPON_ATTACK) {
       if (typeof rule.skill !== 'string' || !SKILLS[rule.skill]) return `${at}: unknown skill`;
       if (!known.includes(rule.skill)) return `${at}: this character does not carry ${rule.skill}`;
@@ -472,18 +472,18 @@ export function validateAiRules(rules: unknown, known: readonly string[]): strin
 }
 
 /** Keeps only the fields the engine understands, so nothing unexpected is stored. */
-function cleanRule(r: AIRule): AIRule {
-  const out: AIRule = { skill: r.skill };
+function cleanRule(r: LegacyAIRule): LegacyAIRule {
+  const out: LegacyAIRule = { skill: r.skill };
   if (r.order) out.order = r.order;
   if (r.filter) {
-    const f: NonNullable<AIRule['filter']> = {};
+    const f: NonNullable<LegacyAIRule['filter']> = {};
     for (const k of FILTER_PCTS) if (r.filter[k] !== undefined) f[k] = r.filter[k];
     for (const k of FILTER_NAMES) if (r.filter[k]) f[k] = r.filter[k];
     if (r.filter.fullHealth) f.fullHealth = true;
     if (Object.keys(f).length) out.filter = f;
   }
   if (r.when) {
-    const w: NonNullable<AIRule['when']> = {};
+    const w: NonNullable<LegacyAIRule['when']> = {};
     for (const k of WHEN_PCTS) if (r.when[k] !== undefined) w[k] = r.when[k];
     for (const k of WHEN_NAMES) if (r.when[k]) w[k] = r.when[k];
     if (r.when.enemyAdjacent !== undefined) w.enemyAdjacent = r.when.enemyAdjacent;
@@ -506,7 +506,7 @@ export function setMemberAi(
   const usable = [...(m.skills.includes('attack') ? ['attack'] : []), ...m.equipped];
   const problem = validateAiRules(rules, usable);
   if (problem) return fail('bad_rules', problem);
-  m.ai = (rules as AIRule[]).map(cleanRule);
+  m.ai = (rules as LegacyAIRule[]).map(cleanRule);
   return OK;
 }
 

@@ -1,6 +1,7 @@
+import { upgradeAi } from '../src/gambit.ts';
 import { deriveUnit, weaponRange } from '../src/scaling.ts';
 import type {
-  AIRule,
+  LegacyAIRule,
   ArenaDef,
   CombatEvent,
   Point,
@@ -16,10 +17,20 @@ export function unitDef(
   id: string,
   team: Team,
   skills: string[],
-  ai: AIRule[],
+  ai: LegacyAIRule[],
   over: Partial<UnitDef> = {},
 ): UnitDef {
-  return { id, name: id, team, level: 5, attributes: attrs, move: 3, skills, ai, ...over };
+  return {
+    id,
+    name: id,
+    team,
+    level: 5,
+    attributes: attrs,
+    move: 3,
+    skills,
+    ai: upgradeAi(ai),
+    ...over,
+  };
 }
 
 export function stateOf(

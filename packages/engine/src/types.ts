@@ -151,7 +151,7 @@ export interface SummonDef {
   shares: Partial<Attributes>;
   move: number;
   skills: string[];
-  ai: AIRule[];
+  ai: LegacyAIRule[];
   /** Its weapon, for weapon skills: the damage type and quality (1 = a normal weapon of its level). */
   weapon?: { type: DamageType; quality: number };
   /** How many tiles wide and high it is (default 1). */
@@ -255,29 +255,74 @@ export interface TargetFilter {
 }
 
 /**
- * A move linked to a rule. `before` walks first and the rule only applies if the skill can then be
- * used; `after` walks with the movement left once the skill is done.
- * - toward: close in on the target. away: get clear of enemies (weighing opportunity attacks).
- * - range: keep as far from enemies as the skill's reach allows. stay: do not move at all.
+ * How a move walks. The "reference enemy" is the row's target when that is an enemy, else the nearest enemy.
+ * - toward: close in on the reference enemy. toward_weakest: close in on the enemy with the least HP.
+ * - away: get clear of enemies (weighing opportunity attacks).
+ * - keep_range (value X): stand X tiles from the reference enemy (as near to X as it can get).
+ * - range: as far from enemies as the skill's reach allows, the target staying in reach.
+ * - kite: step away only when an enemy is next to the unit (does nothing for melee and self skills).
+ * - stay: do not move at all.
  */
-export type MoveMode = 'toward' | 'away' | 'range' | 'stay';
-export const MOVE_MODES: readonly MoveMode[] = ['toward', 'away', 'range', 'stay'];
+export type MoveMode =
+  'toward' | 'toward_weakest' | 'away' | 'keep_range' | 'range' | 'kite' | 'stay';
+export const MOVE_MODES: readonly MoveMode[] = [
+  'toward',
+  'toward_weakest',
+  'away',
+  'keep_range',
+  'range',
+  'kite',
+  'stay',
+];
+/** The modes the first AI used (saved heroes and the monster data are still written with them). */
+export const LEGACY_MOVE_MODES: readonly MoveMode[] = ['toward', 'away', 'range', 'stay'];
 
 export interface RuleMove {
-  when: 'before' | 'after';
   mode: MoveMode;
+  /** keep_range: the distance in tiles. */
+  value?: number;
+  /** True: walks the path even when enemies get a free hit on the way. Default false: avoids those paths. */
+  ignoreFreeHits?: boolean;
 }
 
-/** Special action: the unit's basic weapon attack, whatever it is. */
+/** Special actions that are not skills. */
 export const WEAPON_ATTACK = 'weapon_attack';
+/** Does nothing for the turn (when its conditions hold, the turn ends there). */
+export const WAIT = 'wait';
+
+/** Who a row aims at. 'ground' is a tile (area skills). */
+export type AiTarget = 'self' | 'ally' | 'enemy' | 'ground';
+
+/**
+ * One condition of a row. `required` (default true): a target that fails it is not taken. Not required:
+ * it only ranks the targets, in the order of the list, and is ignored when nobody matches.
+ */
+export interface AiCondition {
+  kind: string;
+  /** A number (a percentage, a distance, a count) or a status id. */
+  value?: number | string;
+  required?: boolean;
+}
 
 export interface AIRule {
-  /** A skill id, or WEAPON_ATTACK. Who it targets (self, enemy, ally) follows from the skill. */
+  /** A skill id, WEAPON_ATTACK or WAIT. */
   skill: string;
-  /** How to pick among valid targets. Default 'nearest'. */
+  /** Off: the row is skipped. Default on. */
+  on?: boolean;
+  /** Default: what the skill is for (see `defaultTarget`). */
+  target?: AiTarget;
+  conditions?: AiCondition[];
+  /** A walk before the skill (movement points left permitting), then the unit walks into reach. */
+  before?: RuleMove;
+  /** A walk with the movement left once the skill is done. */
+  after?: RuleMove;
+}
+
+/** The rules of the first AI: one order, a filter, conditions, one move. Still how data may be written. */
+export interface LegacyAIRule {
+  skill: string;
   order?: TargetOrder;
   filter?: TargetFilter;
-  /** Special conditions on the acting unit and the battlefield. */
   when?: {
     selfHpBelowPct?: number;
     selfHpAbovePct?: number;
@@ -285,13 +330,10 @@ export interface AIRule {
     selfManaBelowPct?: number;
     selfHasStatus?: string;
     selfLacksStatus?: string;
-    /** True: only when an enemy stands next to the unit. False: only when none does. */
     enemyAdjacent?: boolean;
-    /** At least this many enemies are still standing. */
     enemiesAtLeast?: number;
   };
-  /** A move linked to this rule. Without one, ranged units still step back after shooting. */
-  move?: RuleMove;
+  move?: { when: 'before' | 'after'; mode: MoveMode };
 }
 
 /** What a unit hits with. Skills of source 'weapon' roll between `min` and `max`. */
