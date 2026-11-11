@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import Portrait from './Portrait.svelte';
   import UnitCard from './UnitCard.svelte';
+  import SkillRow from './SkillRow.svelte';
+  import { session } from './session.svelte.ts';
   import { Playback } from '../viewer/playback.ts';
   import { buildWheel, wheelOpacity } from '../viewer/wheel.ts';
   import { Scene } from '../viewer/scene.ts';
@@ -269,7 +271,10 @@
         {#if view.outcome}<span class="outcome {view.outcome}">{view.outcome}</span>{/if}
       </div>
       {#if view.hero}
-        <div class="dock dock-left"><UnitCard unit={view.hero} /></div>
+        <div class="dock dock-left">
+          <UnitCard unit={view.hero} />
+          {#if view.hero.alive}<SkillRow unit={view.hero} skills={session.skills} />{/if}
+        </div>
       {/if}
       {#if view.foe}
         <div class="dock dock-right"><UnitCard unit={view.foe} side="right" /></div>
