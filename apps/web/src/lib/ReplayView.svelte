@@ -2,9 +2,11 @@
   import type { CombatEvent } from '@game/engine';
   import { onMount } from 'svelte';
   import Portrait from './Portrait.svelte';
+  import UnitCard from './UnitCard.svelte';
   import { Playback } from '../viewer/playback.ts';
   import { buildWheel, wheelOpacity } from '../viewer/wheel.ts';
   import { Scene } from '../viewer/scene.ts';
+  import type { UnitView } from '../viewer/state.ts';
   import { percent } from '../viewer/percent.ts';
   import { enemyColumns, enemyColumnSize, enemyList } from '../viewer/enemyList.ts';
 
@@ -20,7 +22,19 @@
   let sceneReady = $state(false);
   let pb = $state.raw<Playback | null>(null);
   let tick = $state(0);
-  let selectedId = $state<string | null>(null);
+  /** One hero and one enemy can be open at once; selecting another of the same side replaces it. */
+  let selectedHero = $state<string | null>(null);
+  let selectedEnemy = $state<string | null>(null);
+
+  function pick(id: string | null) {
+    if (id === null) {
+      selectedHero = selectedEnemy = null;
+      return;
+    }
+    const team = pb?.state.units[id]?.team;
+    if (team === 'party') selectedHero = id;
+    else if (team === 'enemy') selectedEnemy = id;
+  }
   let zoom = $state(1);
   let finishedFired = false;
   let wheelWidth = $state(0);
@@ -64,7 +78,7 @@
   onMount(() => {
     let alive = true;
     Scene.create(host, {
-      onSelect: (id) => (selectedId = id),
+      onSelect: pick,
       onZoom: (z) => (zoom = z),
     }).then((s) => {
       if (!alive) return s.destroy();
@@ -121,9 +135,16 @@
         .map((id) => p.state.units[id]!)
         .filter((u) => u.team === 'party' && !u.hidden && !(u.summoned && !u.alive)),
       enemies: enemyList(p.state),
-      selected: selectedId ? (p.state.units[selectedId] ?? null) : null,
+      hero: shown(p.state.units, selectedHero),
+      foe: shown(p.state.units, selectedEnemy),
     };
   });
+
+  /** The unit for an open card, or nothing when it is gone (a summon that died). */
+  function shown(units: Record<string, UnitView>, id: string | null): UnitView | null {
+    const u = id ? units[id] : undefined;
+    return u && !u.hidden && !(u.summoned && !u.alive) ? u : null;
+  }
 
   const speeds = [1, 2, 4];
   const fmtZoom = (z: number) => (Number.isInteger(z) ? `${z}x` : `${z.toFixed(2)}x`);
@@ -161,7 +182,14 @@
       </div>
       <div class="team" aria-label="Party">
         {#each view.party as u (u.id)}
-          <div class="member" class:dead={!u.alive} class:active={u.id === view.active}>
+          <button
+            class="member hero"
+            class:dead={!u.alive}
+            class:active={u.id === view.active}
+            class:selected={u.id === selectedHero}
+            onclick={() => scene?.select(u.id)}
+            title="{u.name} (level {u.level})"
+          >
             <Portrait name={u.name} sprite={u.sprite} team="party" size={40} />
             <div class="bars">
               <div class="mname">{u.name}</div>
@@ -171,12 +199,12 @@
               </div>
               {#if u.maxMana > 0}
                 <div class="bar mana">
-                  <div style="width:{Math.max(0, (u.mana / u.maxMana) * 100)}%"></div>
+                  <div style="width:{percent(u.mana, u.maxMana)}%"></div>
                   <span class="num">{percent(u.mana, u.maxMana)}%</span>
                 </div>
               {/if}
             </div>
-          </div>
+          </button>
         {/each}
       </div>
       {@const list = enemyColumns(view.enemies, enemyColumnSize(stageHeight), enemiesOpen)}
@@ -189,7 +217,7 @@
                   class="member enemy"
                   class:dead={!u.alive}
                   class:active={u.id === view.active}
-                  class:selected={u.id === selectedId}
+                  class:selected={u.id === selectedEnemy}
                   onclick={() => scene?.select(u.id)}
                   title="{u.name} (level {u.level})"
                 >
@@ -240,20 +268,11 @@
         Round {Math.max(1, view.round)} / {view.rounds}
         {#if view.outcome}<span class="outcome {view.outcome}">{view.outcome}</span>{/if}
       </div>
-      {#if view.selected}
-        {@const u = view.selected}
-        <div class="unit-card" class:enemy={u.team === 'enemy'}>
-          <strong>{u.name}</strong> <span class="muted">L{u.level}</span>
-          <div class="hp">
-            <div
-              class="hp-fill"
-              class:enemy={u.team === 'enemy'}
-              style="width:{Math.max(0, (u.hp / u.maxHp) * 100)}%"
-            ></div>
-          </div>
-          <div class="muted">{u.hp} / {u.maxHp} HP{u.alive ? '' : ' (defeated)'}</div>
-          {#if u.statuses.length}<div class="muted">{u.statuses.join(', ')}</div>{/if}
-        </div>
+      {#if view.hero}
+        <div class="dock dock-left"><UnitCard unit={view.hero} /></div>
+      {/if}
+      {#if view.foe}
+        <div class="dock dock-right"><UnitCard unit={view.foe} /></div>
       {/if}
     {/if}
   </div>
@@ -406,6 +425,9 @@
     width: 150px;
     pointer-events: none;
   }
+  .team .member {
+    pointer-events: auto;
+  }
   .member {
     display: flex;
     gap: 5px;
@@ -437,6 +459,7 @@
     gap: 6px;
     width: 150px;
   }
+  .member.hero,
   .member.enemy {
     width: 100%;
     min-height: 0;
@@ -506,34 +529,18 @@
   .bar.mana > div {
     background: #4a8ae0;
   }
-  .unit-card {
+  .dock {
     position: absolute;
-    left: 8px;
     bottom: 8px;
-    min-width: 150px;
-    padding: 8px 10px;
-    background: rgba(13, 11, 16, 0.88);
-    border: 1px solid var(--gold);
-    border-radius: 8px;
-    font-size: 13px;
-    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
   }
-  .unit-card.enemy {
-    border-color: var(--red);
+  .dock-left {
+    left: 8px;
   }
-  .hp {
-    height: 6px;
-    margin: 6px 0 4px;
-    background: #401818;
-    border-radius: 3px;
-    overflow: hidden;
-  }
-  .hp-fill {
-    height: 100%;
-    background: var(--green);
-  }
-  .hp-fill.enemy {
-    background: var(--red);
+  .dock-right {
+    right: 8px;
   }
   .muted {
     color: var(--muted);
