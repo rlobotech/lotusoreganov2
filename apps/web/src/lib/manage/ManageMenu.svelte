@@ -198,6 +198,8 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* Always leave room for the scrollbar, so the content does not shift sideways between tabs that scroll and tabs that do not. */
+    scrollbar-gutter: stable;
     display: flex;
     flex-direction: column;
     gap: 10px;
