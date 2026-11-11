@@ -19,6 +19,9 @@ export const raceSchema = z.enum(RACES);
 export const classSchema = z.enum(CLASS_IDS);
 
 /** A party has 4 or 5 heroes (the game is balanced for those sizes) and an account has 2 save slots. */
+/** Every attribute of every hero starts at 10, and the points a player places can take it up to 100. */
+export const BASE_ATTRIBUTE = 10;
+export const MAX_ATTRIBUTE = 100;
 export const MIN_PARTY = 4;
 export const MAX_PARTY = 5;
 export const MAX_SLOTS = 2;
@@ -40,7 +43,9 @@ export type CreatePartyInput = z.infer<typeof createPartySchema>;
 /** The hunting area: up to ten hexes that touch each other. */
 export const huntAreaSchema = z.object({
   tiles: z
-    .array(z.object({ col: z.number().int().min(0).max(1000), row: z.number().int().min(0).max(1000) }))
+    .array(
+      z.object({ col: z.number().int().min(0).max(1000), row: z.number().int().min(0).max(1000) }),
+    )
     .min(1)
     .max(10),
 });

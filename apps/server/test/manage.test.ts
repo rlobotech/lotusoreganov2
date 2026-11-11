@@ -1,4 +1,12 @@
-import { defaultConfig, memberDerived, STARTER_WORLD, type PartyState } from '@game/world';
+import { BASE_ATTRIBUTE, MAX_ATTRIBUTE } from '@game/shared';
+import {
+  BASE_ATTRIBUTE as WORLD_BASE_ATTRIBUTE,
+  defaultConfig,
+  MAX_ATTRIBUTE as WORLD_MAX_ATTRIBUTE,
+  memberDerived,
+  STARTER_WORLD,
+  type PartyState,
+} from '@game/world';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
@@ -600,6 +608,24 @@ describe('older saved parties', () => {
     const d = memberDerived({ race: 'dwarf', cls: 'warrior' }, 1);
     expect(me.json().party.members[0].maxHp).toBe(d.maxHp);
     void world;
+  });
+});
+
+describe('the numbers behind the Attributes tab', () => {
+  it('sends mana regeneration, level gains and the off-hand weapon, and shares the attribute limits', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    await patch(id, (s) => {
+      s.level = 11;
+    });
+    const m = (await getMe(cookie)).json().party.members[0];
+    expect(m.derived.manaRegen).toBe(Math.round(100 * 0.005 * m.attributes.total.energy));
+    expect(m.combat.gains).toEqual({ health: 200, physical: 10, magical: 10 });
+    expect(m.combat).toHaveProperty('offWeapon');
+    expect(BASE_ATTRIBUTE).toBe(10);
+    expect(MAX_ATTRIBUTE).toBe(100);
+    expect(MAX_ATTRIBUTE).toBe(WORLD_MAX_ATTRIBUTE);
+    expect(BASE_ATTRIBUTE).toBe(WORLD_BASE_ATTRIBUTE);
   });
 });
 

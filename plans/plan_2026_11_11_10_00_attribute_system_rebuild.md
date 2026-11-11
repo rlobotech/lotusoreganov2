@@ -1,6 +1,6 @@
 # Attribute system rebuild and the new Attributes tab
 
-Status: in progress (phases 1-2 done, flat level gains added)
+Status: in progress (phases 1-3 done)
 
 ## Goal
 
@@ -64,7 +64,7 @@ Same shape as the Inventory screen: portrait strip on top, then one column per h
 
 1. **Engine model (done: Wisdom renamed to Energy everywhere in code; `UnitDef.model: "hero"` and `bonus`, `deriveHero`, group scaling, `hitChanceBetween`, flat hero mana costs; monsters untouched; the balance check waits for phase 2 because the world does not use the hero model yet):** `energy`, the hero stat model, group scaling, hit chance, mana, monster path kept; tests and balance check. (Fight logs of heroes change on purpose: the golden hashes for hero fights are replaced after checking by eye.)
 2. **World and saved data (done: see the notes below):** members, points, caps, items and requirements, migration; tests.
-3. **API and the new tab:** `MemberInfo`, the tab layout and squares, point placement, selection, responsive behavior; browser check at 1920 and phone width.
+3. **API and the new tab (done: `MemberInfo` gains `derived.manaRegen`, `combat.gains` and `combat.offWeapon`; shared `BASE_ATTRIBUTE` and `MAX_ATTRIBUTE`; the tab is a grid with one column per hero, checked at 1920 px, a phone width, and with real point placement):** `MemberInfo`, the tab layout and squares, point placement, selection, responsive behavior; browser check at 1920 and phone width.
 4. **Balance, docs, deploy:** retune with the balance tools, README, plan done, deploy and a live pass.
 
 ## Risks and open points

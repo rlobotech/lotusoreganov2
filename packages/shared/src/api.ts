@@ -140,10 +140,16 @@ export interface MemberInfo {
     accuracy: number;
     evasion: number;
     crit: number;
+    /** Mana regenerated at the end of every round. */
+    manaRegen: number;
   };
   /** What the worn gear does in a fight: weapon damage and resistances (points and percent). */
   combat: {
+    /** What every level above 1 has given: health, and the flat physical and magical damage added to each hit. */
+    gains: { health: number; physical: number; magical: number };
     weapon: DamageRange | null;
+    /** The weapon of the off hand when the character dual wields. */
+    offWeapon: DamageRange | null;
     extra: DamageRange[];
     resist: Partial<Record<DamageTypeName, { points: number; pct: number }>>;
   };

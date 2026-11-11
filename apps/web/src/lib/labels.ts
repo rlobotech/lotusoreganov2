@@ -17,12 +17,28 @@ export const ATTR_LABELS: Record<AttrName, string> = {
   energy: 'Energy',
 };
 export const ATTR_HINTS: Record<AttrName, string> = {
-  str: 'Physical attack and defense',
-  dex: 'Speed, crit and dodge',
-  int: 'Magic power and mana',
-  vit: 'Health and defense',
-  energy: 'Mana, regeneration and magic defense',
+  str: 'Damage with sword, axe, mace and hammer',
+  dex: 'Damage with bow and dagger',
+  int: 'Damage of spells, staffs and healing',
+  vit: 'Health',
+  energy: 'Mana regenerated every round',
 };
+
+/** What an attribute total is worth right now, in words ("+23% damage with sword, axe, mace and hammer"). */
+export function attrEffect(k: AttrName, total: number): string {
+  switch (k) {
+    case 'str':
+      return `+${total}% damage: sword, axe, mace, hammer`;
+    case 'dex':
+      return `+${total}% damage: bow, dagger`;
+    case 'int':
+      return `+${total}% damage: spells, staff, healing`;
+    case 'vit':
+      return `+${total}% health`;
+    case 'energy':
+      return `${total / 2}% of max mana back each round`;
+  }
+}
 
 export const SLOTS: SlotName[] = ['weapon', 'offhand', 'head', 'body', 'feet', 'ring', 'charm'];
 export const SLOT_LABELS: Record<SlotName, string> = {

@@ -108,7 +108,19 @@ Combat AI works like Final Fantasy XII: the player chooses which skill has prior
 
 ### Attributes and equipment
 
-A character has attributes, equipment, skills and a combat AI. Attributes are modified by equipment and by levelling up.
+A character has attributes, equipment, skills and a combat AI. Every hero of every class and race follows the same rules (classes differ only by their skills; race passives come later):
+
+- **Attributes** start at **10** for everyone, and the whole value counts. Each level gives **1 point** to place (up to **100** in one attribute, not counting gear; auto-spend follows the class's usual pattern). Gear adds to the totals.
+  - **Strength:** +1% damage per point with sword, axe, mace and hammer.
+  - **Dexterity:** +1% damage per point with bow and dagger.
+  - **Intelligence:** +1% damage per point for spells, a staff's attack and healing.
+  - **Vitality:** +1% health per point.
+  - **Energy:** each point regenerates 0.5% of max mana at the end of every round.
+- **Health:** 100 at level 1 plus **20 per level**, times the Vitality bonus (a new hero has 110).
+- **Damage by level:** every level above 1 adds **+1 physical** damage to each weapon hit and **+1 magical** damage to a spell's base (and to healing), before the percent bonuses and the skill's power. A weapon of 10 to 15 hits for 11 to 16 at level 2.
+- **Mana:** 100 for everyone (gear can add more); it does not grow with level. Skills cost their listed mana.
+- **Fixed for every hero:** evasion 5%, critical chance 5%, move 3, initiative 10, no resistances (gear and statuses change them). A hit lands with 100% minus the target's evasion (between 5% and 95%).
+- Monsters keep their own older stat tables.
 
 ### Bags
 
@@ -119,7 +131,7 @@ A character has attributes, equipment, skills and a combat AI. Attributes are mo
 
 ### Choosing a hero in the management screens
 
-- Nobody is selected when a screen opens. Click a hero's portrait (or, in the Inventory, the picture in the middle of its gear) to select it; click the selected hero again to unselect. Attributes, Spellbook and AI ask you to pick a hero until one is selected, and the selection carries over between those tabs.
+- Nobody is selected when a screen opens. Click a hero's portrait (or, in the Inventory, the picture in the middle of its gear) to select it; click the selected hero again to unselect. Spellbook and AI ask you to pick a hero until one is selected (the Attributes tab shows everybody), and the selection carries over between those tabs.
 - With nobody selected, double or right click on a bag item does nothing and the item card has no "Equip" button; drag the item onto a slot instead.
 - A hero that dual wields (two one-handed weapons) can swap them by dragging one onto the other hand's slot. Only two one-handed weapons swap; a two-handed weapon or a shield does not.
 - Each character panel shows the party level next to its race and class.
@@ -268,7 +280,7 @@ What you get:
 - **Return slideshow:** whenever you come back, the fights and events since your last visit play one at a time (skip this / skip all). Long absences roll routine victories into summaries and keep the notable fights (bosses, defeats, rare loot, anyone falling). What you watched or skipped is remembered on the server, so it works across devices.
 - **Party screen:** the hex world map (pan and zoom, tap a place to send the party there, tap touching hexes to pick a hunting area), what the party is doing and when it finishes, members' health, the bag, the destination and hunting area, and a list of stored replays to rewatch.
 - **Manage party menu** (button on the party screen):
-  - **Character:** attributes with where each point comes from (class, race, level, points you spent, gear), spend unspent points or let them auto-spend, equip and remove gear, see the member's skills.
+  - **Attributes:** every hero side by side, one column each (portraits on top select and scroll to a hero), with squares that line up across the party: the worn gear and level, main info (health, mana, weapon damage with the level gain), the five attributes with what they give (and + buttons to place points, auto-spend, reset), combat info (evasion, critical chance, initiative, move, accuracy bonus, mana per round, level gains), class skill levels ordered by name, and resistances.
   - **AI:** edit each member's combat rules (skill, target order, target and self conditions), reorder them, save, or reset to the class default. Rules are checked on the server.
   - **Party:** every member's stats and gear side by side.
   - **Bag:** the shared 40-slot bag, favorite stars, equip for any member, discard.

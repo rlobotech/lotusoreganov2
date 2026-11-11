@@ -13,6 +13,7 @@
     onsendgold,
     onpick,
     level,
+    compact = false,
   }: {
     member: MemberInfo;
     personalSize: number;
@@ -23,6 +24,8 @@
     onpick?: (member: MemberInfo) => void;
     /** The party's level, shown beside the race and class (the same for everyone in the party). */
     level?: number;
+    /** No gold button and no personal bag: just the name, the worn gear and the figure. */
+    compact?: boolean;
   } = $props();
 
   const SLOT = 40;
@@ -32,17 +35,19 @@
   <header>
     <div class="top">
       <h3>{member.name}</h3>
-      <button
-        class="gold"
-        title={member.mine ? 'Send gold to another character' : `Send gold to ${member.name}`}
-        onclick={() => onsendgold?.(member)}
-      >
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <circle cx="8" cy="8" r="6.5" />
-          <path d="M8 4.5v7M6 6.5c0-1.4 4-1.4 4 0s-4 1.2-4 2.8 4 1.4 4 0" />
-        </svg>
-        {member.gold}
-      </button>
+      {#if !compact}
+        <button
+          class="gold"
+          title={member.mine ? 'Send gold to another character' : `Send gold to ${member.name}`}
+          onclick={() => onsendgold?.(member)}
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.5" />
+            <path d="M8 4.5v7M6 6.5c0-1.4 4-1.4 4 0s-4 1.2-4 2.8 4 1.4 4 0" />
+          </svg>
+          {member.gold}
+        </button>
+      {/if}
     </div>
     <div class="classline muted small">
       <span>
@@ -92,14 +97,16 @@
     </div>
   </div>
 
-  <BagGrid
-    title="Personal bag"
-    items={member.bag}
-    capacity={personalSize}
-    place={{ kind: 'personal', memberId: member.id }}
-    columns={5}
-    size={SLOT}
-  />
+  {#if !compact}
+    <BagGrid
+      title="Personal bag"
+      items={member.bag}
+      capacity={personalSize}
+      place={{ kind: 'personal', memberId: member.id }}
+      columns={5}
+      size={SLOT}
+    />
+  {/if}
 </section>
 
 <style>

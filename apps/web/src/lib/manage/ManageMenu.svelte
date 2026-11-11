@@ -76,11 +76,7 @@
     {#if tab === 'inventory'}
       <InventoryTab bind:memberId />
     {:else if tab === 'attributes'}
-      {#if memberId}
-        <AttributesTab bind:memberId={() => memberId!, (id) => (memberId = toggled(id))} />
-      {:else}
-        <PickHero what="attributes and spend points" onpick={(id) => (memberId = id)} />
-      {/if}
+      <AttributesTab bind:memberId />
     {:else if tab === 'spellbook'}
       {#if memberId}
         <SpellbookTab bind:memberId={() => memberId!, (id) => (memberId = toggled(id))} />

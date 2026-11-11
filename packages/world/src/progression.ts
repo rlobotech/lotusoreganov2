@@ -1,6 +1,7 @@
 import {
   armorPoints,
   deriveHero,
+  HERO,
   type AIRule,
   type Attributes,
   type DamageType,
@@ -38,6 +39,15 @@ export function monsterXp(level: number): number {
 
 export function monsterGold(level: number): number {
   return 3 + level;
+}
+
+/** What a hero's level has given so far: health, and flat physical and magical damage. */
+export function levelGains(level: number): { health: number; physical: number; magical: number } {
+  return {
+    health: (level - 1) * HERO.hpPerLevel,
+    physical: (level - 1) * HERO.physicalPerLevel,
+    magical: (level - 1) * HERO.magicalPerLevel,
+  };
 }
 
 /** Every attribute of every hero starts here, and a hero can place points up to MAX_ATTRIBUTE. */

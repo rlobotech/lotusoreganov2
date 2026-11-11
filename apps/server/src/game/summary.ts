@@ -5,6 +5,7 @@ import {
   type SiteDef,
   canControl,
   DEFAULT_BAG_SIZE,
+  levelGains,
   memberBreakdown,
   memberDerived,
   MAX_CLASS_SKILL_LEVEL,
@@ -173,9 +174,12 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
           accuracy: Math.round(d.accuracy),
           evasion: Math.round(d.evasion),
           crit: Math.round(d.crit * 10) / 10,
+          manaRegen: d.manaRegen,
         },
         combat: {
+          gains: levelGains(state.level),
           weapon: gear.weapon ?? null,
+          offWeapon: gear.offWeapon ?? null,
           extra: gear.extra,
           resist: Object.fromEntries(
             Object.entries(gear.resist).map(([type, points]) => [
