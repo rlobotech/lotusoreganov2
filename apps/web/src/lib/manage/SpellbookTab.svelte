@@ -160,7 +160,7 @@ Class level {g.level}. What this hero has learned of this class."
               {#each g.skills as s (s.id)}
                 {@const carried = m.equipped.includes(s.id)}
                 <div
-                  class="item"
+                  class="slot full"
                   class:carried
                   style:--c={color(s) || 'var(--gold)'}
                   data-tip={skillTip(
@@ -177,7 +177,6 @@ Class level {g.level}. What this hero has learned of this class."
                   }}
                 >
                   <span class="name">{s.name}</span>
-                  {#if carried}<span class="tag">active</span>{/if}
                   <span class="lv">{levelOf(m, s.id)}</span>
                 </div>
               {/each}
@@ -329,11 +328,16 @@ Class level {g.level}. What this hero has learned of this class."
     font-size: 9px;
     color: var(--gold);
   }
+  /* The available skills are icons like the active ones: four to a row, a class heading between. */
   .available {
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: thin;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: min-content;
+    gap: 5px;
     padding: 2px 4px 2px 2px;
     border: 1px dashed transparent;
     border-radius: 6px;
@@ -345,6 +349,7 @@ Class level {g.level}. What this hero has learned of this class."
     background: #1c2a1c;
   }
   .cls {
+    grid-column: 1 / -1;
     position: sticky;
     top: 0;
     z-index: 1;
@@ -356,42 +361,11 @@ Class level {g.level}. What this hero has learned of this class."
     color: var(--gold);
     border-bottom: 1px solid var(--line);
   }
-  .item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 28px;
-    padding: 2px 6px;
-    margin-top: 3px;
-    background: #0d0b10;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--c);
-    border-radius: 4px;
-    touch-action: pan-y;
-    user-select: none;
-  }
-  .item.carried {
-    opacity: 0.5;
-  }
-  .item .name {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 13px;
-  }
-  .tag {
-    font-size: 9px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #8affb0;
-  }
-  .item .lv {
-    font-size: 12px;
-    color: var(--gold);
+  .slot.carried {
+    opacity: 0.4;
   }
   .empty {
+    grid-column: 1 / -1;
     margin: 6px 2px;
   }
   .row {
@@ -407,9 +381,11 @@ Class level {g.level}. What this hero has learned of this class."
   [data-tip] {
     cursor: help;
   }
-  .slot.full,
-  .item {
+  .slot.full {
     cursor: grab;
+  }
+  .slot.carried {
+    cursor: pointer;
   }
   p {
     margin: 0;
