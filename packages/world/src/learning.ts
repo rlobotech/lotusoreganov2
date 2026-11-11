@@ -10,7 +10,14 @@ import {
   unmetSkillRequirements,
   type SkillUse,
 } from './skill-levels.ts';
-import { CLASS_IDS, CLASS_NAMES, isStarter, SKILL_TREE, type TreeNode } from './skill-tree.ts';
+import {
+  CLASS_IDS,
+  CLASS_NAMES,
+  isStarter,
+  SKILL_TREE,
+  startersOf,
+  type TreeNode,
+} from './skill-tree.ts';
 import { SKILLS } from './skills.ts';
 import type { ClassId, Item, Member } from './types.ts';
 
@@ -60,16 +67,17 @@ export function startSkills(m: Member, level: number): void {
 }
 
 /**
- * What stops `m` from learning `node` by training, or null when it can be learned now. Only the
- * skills of the member's own class tree are learned this way (when their requirements, which may
- * name other classes, are met); a skill of another class comes from a book. Starters come with a
- * class or from a book.
+ * What stops `m` from learning `node` by training, or null when it can be learned now. A skill of a
+ * tree the hero has opened (it knows a skill of that class, from the class or from its book) is learned
+ * on its own once its requirements are met, whatever the hero's own class. Row 1 comes with the class
+ * book.
  */
 export function unlockProblem(m: Member, level: number, node: TreeNode): string | null {
   if (m.skills.includes(node.id)) return 'already known';
-  if (node.bookOnly) return 'only a book teaches it';
-  if (node.home !== m.cls) return `only a book teaches a skill of the ${CLASS_NAMES[node.home]}`;
-  if (isStarter(node)) return 'a starting skill: learned from a class or a book';
+  if (isStarter(node)) return 'a starting skill: it comes with the class book';
+  if (memberClassLevel(m, node.home) < 1) {
+    return `the ${CLASS_NAMES[node.home]} tree is closed: read its class book first`;
+  }
   const unmet = unmetSkillRequirements(m, level, node);
   return unmet.length ? unmet.join(', ') : null;
 }
@@ -164,31 +172,28 @@ export function trainFromFight(
   return { learned, levelled };
 }
 
-/**
- * The class skill level a book asks for before it teaches a skill, for each class the skill's own
- * requirements name: those levels a little relaxed (a book is a shortcut, but not past a skill's
- * level in the tree).
- */
-export function bookRequirement(node: TreeNode): Array<[ClassId, number]> {
-  return (Object.entries(node.requires.classes ?? {}) as Array<[ClassId, number]>)
-    .map(([cls, level]): [ClassId, number] => [cls, level > 10 ? level - 5 : 0])
-    .filter(([, need]) => need > 0);
-}
+/** Row 1 of a class tree: the skills its book teaches. */
+const bookSkills = (cls: ClassId): TreeNode[] => startersOf(cls);
 
-/** Why `m` cannot learn the book's skill right now, or null. */
-export function bookProblem(m: Member, level: number, book: Pick<Item, 'teaches'>): string | null {
-  const node = book.teaches ? SKILL_TREE[book.teaches] : undefined;
-  if (!node) return 'That book is blank';
-  if (m.skills.includes(node.id)) return `${m.name} already knows ${node.name}`;
-  if (node.requires.charLevel && level < node.requires.charLevel) {
-    return `${m.name} needs character level ${node.requires.charLevel} to learn ${node.name}`;
-  }
-  for (const [cls, need] of bookRequirement(node)) {
-    if (memberClassLevel(m, cls) < need) {
-      return `${m.name} needs ${CLASS_NAMES[cls]} level ${need} to learn ${node.name}`;
-    }
+/** Why `m` cannot read a class book right now, or null. */
+export function bookProblem(
+  m: Member,
+  _level: number,
+  book: Pick<Item, 'teachesClass'>,
+): string | null {
+  const cls = book.teachesClass;
+  if (!cls || !CLASS_NAMES[cls]) return 'That book is blank';
+  if (bookSkills(cls).every((n) => m.skills.includes(n.id))) {
+    return `${m.name} already knows the ${CLASS_NAMES[cls]} skills`;
   }
   return null;
+}
+
+/** Reads a class book: the hero learns the first row of that tree. Returns the skills learned. */
+export function learnClassBook(m: Member, level: number, cls: ClassId): string[] {
+  const learned: string[] = [];
+  for (const n of bookSkills(cls)) if (learnSkill(m, level, n.id)) learned.push(n.id);
+  return learned;
 }
 
 export { equippedLimit };

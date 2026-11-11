@@ -63,7 +63,7 @@
   /** Skill books in the shared bag and in the personal bags of characters you control. */
   const books = $derived<ItemInfo[]>(
     [...party.bag, ...party.members.filter((x) => x.mine).flatMap((x) => x.bag)].filter(
-      (i) => i.teaches,
+      (i) => i.teachesClass,
     ),
   );
 
@@ -203,12 +203,10 @@
         <div>
           <div class={b.rarity}>{b.name}</div>
           <div class="muted small">
-            Teaches {skillInfo(b.teaches!)?.name ?? b.teaches}
-            {#if m.skills.includes(b.teaches!)}
-              · {m.name} already knows it{/if}
+            Opens the {cap(b.teachesClass!)} skill tree
           </div>
         </div>
-        <button disabled={!m.mine || m.skills.includes(b.teaches!)} onclick={() => learn(b)}>
+        <button disabled={!m.mine} onclick={() => learn(b)}>
           {m.name} reads it
         </button>
       </div>

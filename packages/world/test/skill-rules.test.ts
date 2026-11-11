@@ -46,6 +46,8 @@ const n = (id: string, home: ClassId, over: Partial<TreeNode> = {}): TreeNode =>
   id,
   name: id,
   home,
+  row: 1,
+  col: 0,
   requires: {},
   measure: 'uses',
   ...over,
@@ -75,14 +77,8 @@ describe('the class starts', () => {
       'Holy Mace Mastery',
       'Mace Two Handed Mastery',
       'Righteous Strike',
-      'Lay on Hands',
     ]);
-    expect(names(CLASS_START_SKILLS.shaman!)).toEqual([
-      'Spirit Focus',
-      'Spirit Flame',
-      'Gust',
-      'Storm Bolt',
-    ]);
+    expect(names(CLASS_START_SKILLS.shaman!)).toEqual(['Spirit Focus', 'Spirit Flame', 'Gust']);
     const foci = ['staff_mastery', 'dark_focus', 'death_focus', 'spirit_focus', 'nature_focus'];
     expect(foci.map((id) => SKILL_TREE[id]!.home).sort()).toEqual(
       ['druid', 'mage', 'necromancer', 'shaman', 'warlock'].sort(),
@@ -109,8 +105,8 @@ describe('the class starts', () => {
 });
 
 describe('the starting skills of the sheet', () => {
-  it('are forty-one (the thirty-two of the sheet and the nine themed copies), and every tree has a start', () => {
-    expect(STARTER_IDS).toHaveLength(41);
+  it('are thirty-two (row 1 of every tree), and every tree has a start', () => {
+    expect(STARTER_IDS).toHaveLength(32);
     for (const c of CLASS_IDS) expect(startersOf(c).length, c).toBeGreaterThan(0);
   });
 
@@ -134,12 +130,7 @@ describe('the starting skills of the sheet', () => {
         'warrior',
       ].sort(),
     );
-    expect(CLASS_START_SKILLS.mage).toEqual([
-      'staff_mastery',
-      'ember',
-      'frost_shard',
-      'staff_bolt',
-    ]);
+    expect(CLASS_START_SKILLS.mage).toEqual(['ember', 'frost_shard', 'staff_mastery']);
     expect(CLASS_START_SKILLS.rogue).toEqual(['dagger_mastery', 'dagger_slash', 'dash']);
     for (const ids of Object.values(CLASS_START_SKILLS)) {
       for (const id of ids) expect(SKILL_TREE[id], id).toBeDefined();
@@ -157,13 +148,13 @@ describe('the starting skills of the sheet', () => {
     expect(classLevelOf(s, 'warrior')).toBe(1);
   });
 
-  it('put Summon Imp in the Warlock tree, behind Demonology Mastery', () => {
+  it('put Summon Imp in row 1 of the Warlock tree, next to Demonology Mastery', () => {
     const imp = SKILL_TREE.summon_imp!;
     expect(imp.home).toBe('warlock');
     expect(skillsOfClass('warlock').map((k) => k.id)).toContain('summon_imp');
     expect(skillsOfClass('mage').map((k) => k.id)).not.toContain('summon_imp');
-    expect(imp.requires.skills).toEqual({ demonology_mastery: 1 });
-    expect(isStarter(imp)).toBe(false);
+    expect(imp.requires).toEqual({});
+    expect(isStarter(imp)).toBe(true);
     expect(isStarter(SKILL_TREE.ember!)).toBe(true);
   });
 
@@ -441,12 +432,13 @@ describe('requirements', () => {
     expect(unmetSkillRequirements(s, 1, fsw, x)).toEqual([]);
   });
 
-  it('need Demonology Mastery for Summon Imp', () => {
-    const s = newSkillState(['ember']);
-    const imp = SKILL_TREE.summon_imp!;
-    expect(unmetSkillRequirements(s, 1, imp).join()).toMatch(/Demonology Mastery level 1/);
-    s.skillLevels.demonology_mastery = 1;
-    expect(unmetSkillRequirements(s, 1, imp)).toEqual([]);
+  it('ask for the class level of the row, on top of the skills a node needs', () => {
+    const s = newSkillState(['sword_slash']);
+    const ps = SKILL_TREE.power_strike!;
+    expect(ps.requires).toEqual({ classes: { warrior: 10 }, skills: { sword_slash: 2 } });
+    expect(unmetSkillRequirements(s, 1, ps).join()).toMatch(/Warrior level 10/);
+    s.skillLevels.sword_slash = 10;
+    expect(unmetSkillRequirements(s, 1, ps)).toEqual([]);
   });
 });
 
@@ -521,5 +513,74 @@ describe('describing requirements', () => {
       'fire_aura (Mage) level 3',
     ]);
     expect(describeRequirements(x.fire_aura!, x)).toEqual([]);
+  });
+});
+
+describe('the rows of a class tree', () => {
+  const at = (id: string, row: number, col: number, over: Partial<TreeNode> = {}): TreeNode => {
+    const requires = { ...over.requires };
+    if (row > 1) requires.classes = { ...requires.classes, warrior: (row - 1) * 5 };
+    return n(id, 'warrior', { ...over, row, col, requires });
+  };
+  /** The other ten classes get a valid single skill so only the warrior tree is under test. */
+  const full = (warrior: TreeNode[]): Record<string, TreeNode> =>
+    tree([...warrior, ...CLASS_IDS.filter((c) => c !== 'warrior').map((c) => n(`s_${c}`, c))]);
+
+  it('put every skill in a place: 1 to 3 per row, rows from 1 and none empty, class level 5 per row', () => {
+    for (const cls of CLASS_IDS) {
+      const nodes = skillsOfClass(cls);
+      const rows = Math.max(...nodes.map((k) => k.row));
+      for (let r = 1; r <= rows; r++) {
+        const here = nodes.filter((k) => k.row === r);
+        expect(here.length, `${cls} row ${r}`).toBeGreaterThanOrEqual(1);
+        expect(here.length, `${cls} row ${r}`).toBeLessThanOrEqual(3);
+        for (const k of here) {
+          expect(k.requires.classes?.[cls] ?? 0, k.id).toBe(r === 1 ? 0 : (r - 1) * 5);
+        }
+      }
+    }
+  });
+
+  it('accept a clean tree and refuse a fourth skill in a row, an empty row and a shared place', () => {
+    const ok = [at('a', 1, 0), at('b', 1, 1), at('c', 1, 2), at('d', 2, 0)];
+    expect(treeProblems(full(ok))).toEqual([]);
+    expect(treeProblems(full([...ok, at('e', 1, 3)])).join()).toMatch(/column 3/);
+    expect(treeProblems(full([at('a', 1, 0), at('d', 3, 0)])).join()).toMatch(/row 2 has 0/);
+    expect(treeProblems(full([at('a', 1, 0), at('b', 1, 0)])).join()).toMatch(/share a place/);
+  });
+
+  it('refuse arrows that cross or run through another skill', () => {
+    const crossing = [
+      at('a', 1, 0),
+      at('b', 1, 2),
+      at('c', 2, 0, { requires: { skills: { b: 1 } } }),
+      at('d', 2, 2, { requires: { skills: { a: 1 } } }),
+    ];
+    expect(treeProblems(full(crossing)).join()).toMatch(/cross/);
+    const through = [
+      at('a', 1, 0),
+      at('m', 2, 0),
+      at('x', 3, 0, { requires: { skills: { a: 1 } } }),
+    ];
+    expect(treeProblems(full(through)).join()).toMatch(/runs through m/);
+    const parallel = [
+      at('a', 1, 0),
+      at('b', 1, 1),
+      at('c', 2, 0, { requires: { skills: { a: 1 } } }),
+      at('d', 2, 1, { requires: { skills: { b: 1 } } }),
+    ];
+    expect(treeProblems(full(parallel))).toEqual([]);
+  });
+
+  it('keep row 1 free of requirements and an arrow always coming from a row above', () => {
+    expect(treeProblems(full([at('a', 1, 0, { requires: { skills: { a: 1 } } })])).join()).toMatch(
+      /row 1 needs nothing/,
+    );
+    const sideways = [
+      at('a', 1, 0),
+      at('b', 2, 0),
+      at('c', 2, 1, { requires: { skills: { b: 1 } } }),
+    ];
+    expect(treeProblems(full(sideways)).join()).toMatch(/must come from a row above/);
   });
 });

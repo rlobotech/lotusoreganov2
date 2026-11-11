@@ -12,7 +12,7 @@ describe('item effects in loot', () => {
     const seen = { rare: 0, epic: 0 };
     for (let i = 0; i < 1500; i++) {
       const it = rollDrop(rng, 15, `d${i}`);
-      if (!it || it.teaches || it.caravan) continue;
+      if (!it || it.caravan) continue;
       if (it.rarity === 'rare' || it.rarity === 'epic') {
         if (it.effect) seen[it.rarity]++;
       } else {

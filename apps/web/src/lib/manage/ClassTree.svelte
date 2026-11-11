@@ -74,8 +74,8 @@
       !!s.requires.charLevel ||
       Object.keys(s.requires.classes ?? {}).length > 0 ||
       Object.keys(s.requires.skills ?? {}).length > 0;
-    // A skill of another class, a starting skill and a book-only skill all come from a book.
-    if (!hasReq || s.bookOnly || s.home !== member.cls) return 'book';
+    // A starting skill (row 1) comes with the class book; the rest unlock once the tree is open.
+    if (!hasReq || (s.row ?? 1) === 1) return 'book';
     return missing(s).length === 0 ? 'ready' : 'locked';
   }
 
@@ -244,9 +244,7 @@
     {#if st !== 'known'}
       {#if st === 'book'}
         <div class="small">
-          {info.home !== member.cls
-            ? `A skill of the ${classLabel(info.home)}: only a skill book teaches it.`
-            : 'A starting skill: it comes with a class or from a skill book.'}
+          A starting skill: it comes with the class book.
         </div>
       {/if}
       {#each missing(info) as need (need)}

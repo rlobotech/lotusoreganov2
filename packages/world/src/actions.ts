@@ -10,7 +10,7 @@ import { doneQuests, handInQuests } from './delivery.ts';
 import { hexDistance, siteAt } from './hex.ts';
 import { huntAreaProblem, loopIndexOf, nearestAreaHex, patrolLoop } from './hunting.ts';
 import { canControl, payWithShares, spendableGold, spendGold, splitGold } from './gold.ts';
-import { bookProblem, carryProblem, learnSkill, putDownProblem } from './learning.ts';
+import { bookProblem, carryProblem, learnClassBook, putDownProblem } from './learning.ts';
 import { evenShares } from './caravan-data.ts';
 import { petIsOut } from './caravan.ts';
 import { cityStock } from './stock.ts';
@@ -261,7 +261,7 @@ export function unequipItem(
   return moveItem(p, item.id, { kind: 'bag' }, cfg, viewer);
 }
 
-/** Reads a skill book: the character learns the skill and the book is used up. */
+/** Reads a class book: the character learns the first row of that class tree and the book is used up. */
 export function learnFromBook(
   p: PartyState,
   memberId: string,
@@ -273,10 +273,10 @@ export function learnFromBook(
   const found = locate(p, itemId);
   if (!found || found.place.kind === 'equip') return fail('no_item', 'That item is not in a bag');
   if (!placeIsYours(p, found.place, viewer)) return fail('not_yours', NOT_YOURS);
-  if (!found.item.teaches) return fail('not_a_book', 'That is not a skill book');
+  if (!found.item.teachesClass) return fail('not_a_book', 'That is not a skill book');
   const problem = bookProblem(m, p.level, found.item);
   if (problem) return fail('cannot_learn', problem);
-  learnSkill(m, p.level, found.item.teaches);
+  learnClassBook(m, p.level, found.item.teachesClass);
   removeFrom(p, found.place, found.item);
   return OK;
 }

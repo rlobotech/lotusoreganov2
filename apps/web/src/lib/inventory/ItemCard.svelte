@@ -41,7 +41,7 @@
     ATTRS.filter((a) => item.requires?.[a]).map((a) => `${item.requires![a]} ${ATTR_LABELS[a]}`),
   );
   const skill = $derived(
-    item.teaches ? (session.skills.find((s) => s.id === item.teaches)?.name ?? item.teaches) : '',
+    item.teachesClass ? `the ${cap(item.teachesClass)} skills (row 1 of their tree)` : '',
   );
   const properties = $derived([
     ...(item.hands ? [item.hands === 2 ? 'Two-handed' : 'One-handed'] : []),

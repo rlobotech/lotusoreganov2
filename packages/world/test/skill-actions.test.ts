@@ -38,7 +38,7 @@ describe('carrying skills', () => {
     const mage = p.members[0]!;
     // The AI of a mage uses its three bolts, so put the others down through a new AI first.
     expect(unequipMemberSkill(p, mage.id, 'ember')).toMatchObject({ code: 'cannot_put_down' });
-    expect(setMemberAi(p, mage.id, [{ skill: 'frost_shard' }, { skill: 'staff_bolt' }])).toEqual({
+    expect(setMemberAi(p, mage.id, [{ skill: 'frost_shard' }, { skill: 'attack' }])).toEqual({
       ok: true,
     });
     expect(unequipMemberSkill(p, mage.id, 'ember')).toEqual({ ok: true });
@@ -90,10 +90,10 @@ describe('carrying skills', () => {
 });
 
 describe('books and nothing locked to a class', () => {
-  it('a warrior learns Demonology Mastery from a book and it adds to the Warlock tree', () => {
+  it('a warrior learns Demonology Mastery from the Warlock book and it adds to the Warlock tree', () => {
     const p = party();
     const warrior = p.members[1]!;
-    p.bag.push(bookItem('demonology_mastery', 5, 'b1'));
+    p.bag.push(bookItem('warlock', 5, 'b1'));
     expect(learnFromBook(p, warrior.id, 'b1')).toEqual({ ok: true });
     expect(warrior.skills).toContain('demonology_mastery');
     expect(warrior.skillLevels.demonology_mastery).toBe(1);
@@ -101,10 +101,10 @@ describe('books and nothing locked to a class', () => {
     expect(warrior.equipped).not.toContain('demonology_mastery');
   });
 
-  it('a warrior who learned Summon Imp from a book can carry it and call an imp', () => {
+  it('a warrior who read the Warlock book can carry Summon Imp and call an imp', () => {
     const p = party();
     const warrior = p.members[1]!;
-    p.bag.push(bookItem('summon_imp', 5, 'b2'));
+    p.bag.push(bookItem('warlock', 5, 'b2'));
     expect(learnFromBook(p, warrior.id, 'b2')).toEqual({ ok: true });
     expect(warrior.skills).toContain('summon_imp');
     // Nothing is locked to a class: it is carried like any other skill.

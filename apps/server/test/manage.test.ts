@@ -244,9 +244,8 @@ describe('class skills and skill books', () => {
     const id = await newParty(cookie);
     const { party } = (await getMe(cookie)).json();
     const warrior = party.members[0];
-    // Three sword skills at level 1 (two masteries and Slash).
-    // The Warrior starts with five skills of its own tree at level 1.
-    expect(warrior.classSkills.find((x: { id: string }) => x.id === 'warrior').level).toBe(5);
+    // The Warrior starts with row 1 of its own tree at level 1: two sword masteries and Slash.
+    expect(warrior.classSkills.find((x: { id: string }) => x.id === 'warrior').level).toBe(3);
     // Every class tree is listed, the ones without skills at level 0.
     expect(warrior.classSkills).toHaveLength(11);
     expect(warrior.classSkills.find((x: { id: string }) => x.id === 'mage').level).toBe(0);
@@ -259,12 +258,12 @@ describe('class skills and skill books', () => {
     await patch(id, (s) => {
       s.bag.push({
         id: 'book1',
-        name: 'Book of Stab',
+        name: 'Book of the Rogue',
         rarity: 'common',
         itemLevel: 3,
         value: 6,
         favorite: false,
-        teaches: 'stab',
+        teachesClass: 'rogue',
       } as never);
     });
     const read = await call(cookie, 'POST', `/parties/${id}/learn`, {
@@ -272,7 +271,7 @@ describe('class skills and skill books', () => {
       itemId: 'book1',
     });
     expect(read.statusCode).toBe(200);
-    expect(read.json().party.members[0].skills).toContain('stab');
+    expect(read.json().party.members[0].skills).toContain('dash');
     expect(read.json().party.bag.find((i: { id: string }) => i.id === 'book1')).toBeUndefined();
 
     const again = await call(cookie, 'POST', `/parties/${id}/learn`, {
@@ -288,20 +287,20 @@ describe('carrying skills', () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     const base = `/parties/${id}/skills`;
-    const body = { memberId: 'm1', skillId: 'defensive_stance' };
-    // The warrior's AI uses Defensive Stance, so it cannot be put down yet.
+    const body = { memberId: 'm1', skillId: 'sword_slash' };
+    // The warrior's AI uses Slash, so it cannot be put down yet.
     const blocked = await call(cookie, 'POST', `${base}/put-down`, body);
     expect(blocked.statusCode).toBe(409);
     expect(blocked.json().error).toBe('cannot_put_down');
     await call(cookie, 'PUT', `/parties/${id}/members/m1/ai`, {
-      rules: [{ skill: 'sword_slash' }, { skill: 'attack' }],
+      rules: [{ skill: 'attack' }],
     });
     const down = await call(cookie, 'POST', `${base}/put-down`, body);
     expect(down.statusCode).toBe(200);
-    expect(down.json().party.members[0].equipped).not.toContain('defensive_stance');
+    expect(down.json().party.members[0].equipped).not.toContain('sword_slash');
     const up = await call(cookie, 'POST', `${base}/carry`, body);
     expect(up.statusCode).toBe(200);
-    expect(up.json().party.members[0].equipped).toContain('defensive_stance');
+    expect(up.json().party.members[0].equipped).toContain('sword_slash');
     const again = await call(cookie, 'POST', `${base}/carry`, body);
     expect(again.statusCode).toBe(409);
     expect(up.json().party.members[0].skillIssues).toEqual({});
@@ -314,8 +313,8 @@ describe('carrying skills', () => {
       needs: string[];
     }>;
     const whirl = catalog.find((s) => s.id === 'whirlwind')!;
-    expect(whirl.requires.classes).toEqual({ warrior: 30 });
-    expect(whirl.needs).toEqual(['Warrior level 30', 'Lunge level 3']);
+    expect(whirl.requires.classes).toEqual({ warrior: 20 });
+    expect(whirl.needs).toEqual(['Warrior level 20', 'Lunge level 3']);
     // A skill that needs another tree's skill names the class (Chain Lightning needs Storm Bolt, both Shaman: none here).
     expect(catalog.find((s) => s.id === 'shadow_step')!.needs).toEqual([
       'Rogue level 10',
@@ -435,7 +434,7 @@ describe('points and combat AI', () => {
     expect((await stateOf(id)).members[0]!.ai).toHaveLength(2);
 
     const reset = await call(cookie, 'POST', `${url}/reset`);
-    expect(reset.json().party.members[0].ai[0].skill).toBe('defensive_stance');
+    expect(reset.json().party.members[0].ai[0].skill).toBe('sword_slash');
   });
 });
 

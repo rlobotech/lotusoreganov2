@@ -82,7 +82,7 @@ const SLOT_PIECES: Record<SlotName, string> = {
 
 /** "Two Handed Axe", "Body Armor", "Skill Book"... */
 export function pieceType(item: ItemInfo): string {
-  if (item.teaches) return 'Skill Book';
+  if (item.teachesClass) return 'Skill Book';
   if (item.caravan) return `Caravan ${item.caravan.kind}`.replace(/^./, (c) => c.toUpperCase());
   if (item.kind) {
     return `${item.hands === 2 ? 'Two Handed ' : item.hands === 1 ? 'One Handed ' : ''}${KIND_LABELS[item.kind]}`;

@@ -69,8 +69,8 @@ export interface ItemInfo extends GearInfo {
   id: string;
   /** A caravan accessory: it is equipped in the Caravan tab, not worn by a character. */
   caravan?: CaravanItemInfo;
-  /** A skill book: the id of the skill it teaches. */
-  teaches?: string;
+  /** A class book: the class whose tree it opens (row 1 is learned on reading). */
+  teachesClass?: string;
   name: string;
   rarity: 'common' | 'uncommon' | 'rare' | 'epic';
   itemLevel: number;
@@ -209,7 +209,9 @@ export interface SkillInfo {
   status?: { id: string; kind: string; duration: number };
   /** The class whose tree it is in. */
   home: string;
-  bookOnly?: boolean;
+  /** Where it sits in its class tree: row 1 is class level 0, each row asks 5 more; the column is 0 to 2. */
+  row: number;
+  col: number;
   /** A passive mastery: always on, takes no slot. */
   passive?: boolean;
   /** What raises its level: damage, healing or uses. */
@@ -238,8 +240,8 @@ export interface ShopEntry extends GearInfo {
   /** Missing for caravan accessories, which are not worn. */
   slot?: SlotName;
   caravan?: CaravanItemInfo;
-  /** A skill book: the skill it teaches. */
-  teaches?: string;
+  /** A class book: the class whose tree it opens. */
+  teachesClass?: string;
   rarity: ItemInfo['rarity'];
   itemLevel: number;
   bonuses: Partial<AttrMap>;

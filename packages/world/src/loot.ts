@@ -8,10 +8,8 @@ import {
   type WeaponKind,
 } from '@game/engine';
 import { caravanBagSlots, makeCaravanItem } from './caravan-data.ts';
-import { unlockLevel } from './skill-levels.ts';
-import { SKILL_TREE } from './skill-tree.ts';
-import { SKILLS } from './skills.ts';
-import type { GearStats, Item, Rarity, ShopItem, Slot } from './types.ts';
+import { CLASS_NAMES } from './skill-tree.ts';
+import type { ClassId, GearStats, Item, Rarity, ShopItem, Slot } from './types.ts';
 
 export const RARITY_RANK: Record<Rarity, number> = { common: 0, uncommon: 1, rare: 2, epic: 3 };
 const RARITY_VALUE: Record<Rarity, number> = { common: 1, uncommon: 2.5, rare: 6, epic: 15 };
@@ -296,34 +294,17 @@ function rollRarity(rng: Rng): Rarity {
 const itemName = (base: ItemBase, rarity: Rarity, gear: GearStats): string =>
   `${RARITY_PREFIX[rarity]}${gear.extra ? (ELEMENT_PREFIX[gear.extra[0]!.type] ?? '') : ''}${base.name}`;
 
-/** Share (percent) of drops that are skill books. */
-export const BOOK_CHANCE = 10;
-
-/** A skill book: basic skills are common, advanced ones rare, and book-only ones at least rare. */
-export function bookItem(skillId: string, itemLevel: number, id: string): Item {
-  const skill = SKILL_TREE[skillId];
-  if (!skill) throw new Error(`Unknown skill ${skillId}`);
-  const node = SKILL_TREE[skillId];
-  const level = node ? unlockLevel(node) : 0;
-  const rarity: Rarity =
-    node?.bookOnly || level >= 30 ? 'rare' : level >= 10 ? 'uncommon' : 'common';
+/** A class book: it opens a class tree for whoever reads it. Books are bought, never dropped. */
+export function bookItem(cls: ClassId, itemLevel: number, id: string): Item {
   return {
     id,
-    name: `Book of ${skill.name}`,
-    rarity,
+    name: `Book of the ${CLASS_NAMES[cls]}`,
+    rarity: 'uncommon',
     itemLevel,
-    value: itemValue(itemLevel, rarity),
+    value: itemValue(itemLevel, 'uncommon'),
     favorite: false,
-    teaches: skillId,
+    teachesClass: cls,
   };
-}
-
-/** Skills a book dropped at `itemLevel` may teach: higher levels bring more advanced ones. */
-export function bookPool(itemLevel: number): string[] {
-  const reach = 10 + itemLevel;
-  return Object.values(SKILL_TREE)
-    .filter((n) => (SKILLS[n.id] || n.passive) && unlockLevel(n) <= reach)
-    .map((n) => n.id);
 }
 
 /** Share (percent) of drops that are caravan accessories. Rare: they are mostly quest rewards. */
@@ -337,10 +318,6 @@ export function rollDrop(rng: Rng, monsterLevel: number, id: string): Item | nul
     // The tier follows the monster level (one per 25 levels), and is sometimes a step lower.
     const tier = Math.max(1, 1 + Math.floor(monsterLevel / 25) - (rng.chance(40) ? 1 : 0));
     return makeCaravanItem(kinds[rng.int(0, kinds.length - 1)]!, tier, id);
-  }
-  if (rng.chance(BOOK_CHANCE)) {
-    const pool = bookPool(monsterLevel);
-    return bookItem(pool[rng.int(0, pool.length - 1)]!, Math.max(1, monsterLevel), id);
   }
   const rarity = rollRarity(rng);
   const base = BASES[rng.int(0, BASES.length - 1)]!;
@@ -426,7 +403,7 @@ export function itemFromStock(stock: ShopItem, id: string): Item {
     bonuses: { ...stock.bonuses },
     ...gearOf(stock),
     ...(stock.caravan ? { caravan: structuredClone(stock.caravan) } : {}),
-    ...(stock.teaches ? { teaches: stock.teaches } : {}),
+    ...(stock.teachesClass ? { teachesClass: stock.teachesClass } : {}),
   };
 }
 

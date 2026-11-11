@@ -225,8 +225,8 @@ export interface Item extends GearStats {
   bonuses?: Partial<Attributes>;
   /** Flat bonuses for a hero from this item: extra mana, evasion %, critical %, initiative, accuracy % and move. */
   stats?: HeroBonus;
-  /** A book: using it teaches this skill and uses the book up. */
-  teaches?: string;
+  /** A class book: reading it teaches the first row of this class tree and uses the book up. */
+  teachesClass?: ClassId;
   /** A caravan accessory. It lives in a shared bag slot until equipped in the Caravan tab. */
   caravan?: CaravanInfo;
 }
@@ -280,8 +280,8 @@ export interface ShopItem extends GearStats {
   slot?: Slot;
   /** A caravan accessory sold in the shop. */
   caravan?: CaravanInfo;
-  /** A skill book sold in the shop: the skill it teaches. */
-  teaches?: string;
+  /** A class book sold in the shop: the class whose tree it opens. */
+  teachesClass?: ClassId;
   rarity: Rarity;
   itemLevel: number;
   bonuses: Partial<Attributes>;

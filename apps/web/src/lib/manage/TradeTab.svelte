@@ -4,7 +4,7 @@
   import { caravanEffect } from '../caravanText.ts';
   import ItemIcon from '../inventory/ItemIcon.svelte';
   import { gearLines } from '../inventory/itemUi.ts';
-  import { fmtBonuses, SLOT_LABELS } from '../labels.ts';
+  import { cap, fmtBonuses, SLOT_LABELS } from '../labels.ts';
   import { manage, session } from '../session.svelte.ts';
 
   const party = $derived(session.party!);
@@ -120,8 +120,8 @@
     lines.push(...gearLines(i));
     const b = fmtBonuses(i.bonuses);
     if (b) lines.push(b);
-    if ('teaches' in i && i.teaches) {
-      lines.push(`Teaches ${session.skills.find((s) => s.id === i.teaches)?.name ?? i.teaches}`);
+    if ('teachesClass' in i && i.teachesClass) {
+      lines.push(`Opens the ${cap(i.teachesClass)} skill tree (row 1)`);
     }
     lines.push(price !== undefined ? `${price} gold` : `worth ${i.value} gold`);
     return lines.join('\n');

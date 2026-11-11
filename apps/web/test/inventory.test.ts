@@ -66,7 +66,7 @@ describe('item card helpers', () => {
     expect(pieceType(item({ kind: 'axe', hands: 2 }))).toBe('Two Handed Axe');
     expect(pieceType(item({ kind: 'sword', hands: 1 }))).toBe('One Handed Sword');
     expect(pieceType(item({ slot: 'body', kind: undefined }))).toBe('Body Armor');
-    expect(pieceType(item({ teaches: 'fireball' }))).toBe('Skill Book');
+    expect(pieceType(item({ teachesClass: 'mage' }))).toBe('Skill Book');
   });
 
   it('groups damage types into physical and magical', () => {

@@ -7,7 +7,7 @@ import {
   statusBonusRounds,
   summonLimitsOf,
 } from './skill-levels.ts';
-import { SKILL_TREE } from './skill-tree.ts';
+import { CLASS_NAMES, SKILL_TREE } from './skill-tree.ts';
 import { trainFromFight, learnUnlocked } from './learning.ts';
 import { mountSpeed, tentHealing } from './caravan-data.ts';
 import { deliverPetGoods, recallPet, settlePet, type PetEmit } from './caravan.ts';
@@ -58,6 +58,7 @@ import { splitGold } from './gold.ts';
 import { loopIndexOf, nearestAreaHex } from './hunting.ts';
 import { DEFAULT_BAG_SIZE } from './types.ts';
 import type {
+  ClassId,
   Activity,
   AdvanceResult,
   EncounterDef,
@@ -101,6 +102,21 @@ export function defaultConfig(tickMs = 60_000): SimConfig {
 }
 
 /** Fills in fields older saved parties do not have. Idempotent. */
+/**
+ * Books used to teach one skill (`teaches`); they now open a class tree. An old book becomes the book of
+ * the class its skill belongs to (it keeps its rarity and value; the name follows the class).
+ */
+export function migrateBook(it: { name: string; teachesClass?: ClassId; teaches?: string }): void {
+  const old = (it as { teaches?: string }).teaches;
+  if (old === undefined) return;
+  delete (it as { teaches?: string }).teaches;
+  const home = SKILL_TREE[old]?.home;
+  if (home && !it.teachesClass) {
+    it.teachesClass = home;
+    it.name = `Book of the ${CLASS_NAMES[home]}`;
+  }
+}
+
 export function normalizeParty(p: PartyState, world: WorldDef): PartyState {
   p.visited ??= [world.startCity];
   if (!p.visited.includes(p.lastCity)) p.visited.push(p.lastCity);
@@ -108,6 +124,16 @@ export function normalizeParty(p: PartyState, world: WorldDef): PartyState {
   // The order queue is gone: parties saved with one lose it (they are reset anyway).
   delete (p as { orders?: unknown }).orders;
   for (const m of p.members) normalizeMember(m, p.level);
+  for (const it of [
+    ...p.bag,
+    ...p.members.flatMap((m) => m.bag),
+    ...(p.pendingItems ?? []),
+    ...(p.pet?.waiting ?? []),
+    ...(p.pet?.trip?.items ?? []),
+    ...(p.pet?.trip?.shopping ?? []),
+  ]) {
+    migrateBook(it);
+  }
   // Gold used to be one pool for the party: share it evenly among the characters.
   const legacy = (p as { gold?: number }).gold;
   if (legacy !== undefined) {

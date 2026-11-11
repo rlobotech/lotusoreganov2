@@ -54,11 +54,7 @@ export function levelGains(level: number): { health: number; physical: number; m
 export const BASE_ATTRIBUTE = 10;
 export const MAX_ATTRIBUTE = 100;
 
-const warriorAi: AIRule[] = [
-  { skill: 'defensive_stance', when: { selfManaAbovePct: 20 } },
-  { skill: 'sword_slash' },
-  { skill: 'attack' },
-];
+const warriorAi: AIRule[] = [{ skill: 'sword_slash' }, { skill: 'attack' }];
 
 /**
  * Turns armor shares (1 = a full set at that level, negative = a weakness) into resistance points.
@@ -86,7 +82,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'mage',
     name: 'Mage',
     skills: ['attack', ...CLASS_START_SKILLS.mage!],
-    ai: [{ skill: 'frost_shard', order: 'lowest_hp' }, { skill: 'ember' }, { skill: 'staff_bolt' }],
+    ai: [{ skill: 'frost_shard', order: 'lowest_hp' }, { skill: 'ember' }, { skill: 'attack' }],
     pointOrder: ['int', 'int', 'energy', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Cloth Robe'],
   },
@@ -96,8 +92,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     skills: ['attack', ...CLASS_START_SKILLS.priest!],
     ai: [
       { skill: 'heal', order: 'lowest_hp_pct', filter: { hpBelowPct: 60 } },
-      { skill: 'smite' },
       { skill: 'blunt_strike' },
+      { skill: 'attack' },
     ],
     pointOrder: ['energy', 'energy', 'int', 'vit'],
     kit: ['Oak Mace', 'Spell Tome', 'Cloth Hood', 'Cloth Robe'],
@@ -114,11 +110,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'paladin',
     name: 'Paladin',
     skills: ['attack', ...CLASS_START_SKILLS.paladin!],
-    ai: [
-      { skill: 'lay_on_hands', order: 'lowest_hp_pct', filter: { hpBelowPct: 50 } },
-      { skill: 'righteous_strike' },
-      { skill: 'attack' },
-    ],
+    ai: [{ skill: 'righteous_strike' }, { skill: 'attack' }],
     pointOrder: ['str', 'vit', 'energy', 'vit'],
     kit: ['War Hammer', 'Leather Cap', 'Iron Mail', 'Worn Boots'],
   },
@@ -142,7 +134,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
     id: 'shaman',
     name: 'Shaman',
     skills: ['attack', ...CLASS_START_SKILLS.shaman!],
-    ai: [{ skill: 'spirit_flame', order: 'lowest_hp' }, { skill: 'storm_bolt' }, { skill: 'gust' }],
+    ai: [{ skill: 'spirit_flame', order: 'lowest_hp' }, { skill: 'gust' }, { skill: 'attack' }],
     pointOrder: ['int', 'energy', 'int', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Padded Vest'],
   },

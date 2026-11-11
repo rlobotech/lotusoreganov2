@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buyItem, learnFromBook, sellItems, tradeCity, tradeItems } from '../src/actions.ts';
-import { SKILL_TREE } from '../src/skill-tree.ts';
+import { CLASS_IDS, CLASS_NAMES } from '../src/skill-tree.ts';
 import { equipCaravan, petQuote, sendPet } from '../src/caravan.ts';
 import { makeCaravanItem } from '../src/caravan-data.ts';
 import { bagCapacity } from '../src/loot.ts';
@@ -240,31 +240,28 @@ describe('rotation by party level', () => {
   });
 });
 
-describe('skill books in the shop', () => {
-  it('rotate in every day: two books that teach real skills, the same for the same day and level', () => {
-    const a = rotatingStock(oakhaven, dayOf(NOW), 5).filter((s) => s.teaches);
-    const b = rotatingStock(oakhaven, dayOf(NOW), 5).filter((s) => s.teaches);
-    expect(a.length).toBeGreaterThan(0);
+describe('class books in the shop', () => {
+  it('are always on sale, one for every class, the same for the same day and level', () => {
+    const a = rotatingStock(oakhaven, dayOf(NOW), 5).filter((s) => s.teachesClass);
+    const b = rotatingStock(oakhaven, dayOf(NOW), 5).filter((s) => s.teachesClass);
+    expect(a.map((s) => s.teachesClass).sort()).toEqual([...CLASS_IDS].sort());
     expect(a).toEqual(b);
     for (const s of a) {
-      expect(SKILL_TREE[s.teaches!], s.name).toBeDefined();
-      expect(s.name).toBe(`Book of ${SKILL_TREE[s.teaches!]!.name}`);
+      expect(s.name).toBe(`Book of the ${CLASS_NAMES[s.teachesClass!]}`);
       expect(s.price).toBeGreaterThan(s.value);
     }
   });
 
-  it('are bought like anything else and teach a skill of another class', () => {
+  it('are bought like anything else and open a class tree', () => {
     const p = party();
-    const book = cityStock(oakhaven, NOW, 1).find((s) => s.teaches);
+    const book = cityStock(oakhaven, NOW, 1).find((s) => s.teachesClass === 'rogue');
     expect(book).toBeDefined();
     p.members[0]!.gold = book!.price;
     expect(tradeItems(p, W, [], [book!.id], cfg, undefined, NOW)).toEqual({ ok: true });
-    const bought = p.bag.find((i) => i.teaches === book!.teaches)!;
+    const bought = p.bag.find((i) => i.teachesClass === 'rogue')!;
     expect(bought).toBeDefined();
-    // Either of the two characters may read it (the class does not matter), unless it is known already.
-    const reader = p.members.find((m) => !m.skills.includes(book!.teaches!))!;
-    const r = learnFromBook(p, reader.id, bought.id);
-    if (r.ok) expect(reader.skills).toContain(book!.teaches);
-    else expect(r.code).toBe('cannot_learn');
+    const reader = p.members.find((m) => m.cls !== 'rogue')!;
+    expect(learnFromBook(p, reader.id, bought.id)).toEqual({ ok: true });
+    expect(reader.skills).toContain('dash');
   });
 });

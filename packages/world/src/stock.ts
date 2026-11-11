@@ -1,7 +1,8 @@
 import { createRng } from '@game/engine';
 import { makeCaravanItem } from './caravan-data.ts';
-import { BASES, bookItem, bookPool, shopItem } from './loot.ts';
-import type { CaravanKind, ShopItem, SiteDef } from './types.ts';
+import { BASES, bookItem, shopItem } from './loot.ts';
+import { CLASS_IDS } from './skill-tree.ts';
+import type { CaravanKind, ClassId, ShopItem, SiteDef } from './types.ts';
 
 /**
  * What a city sells: its fixed shop plus a rotating selection that changes every day (UTC) and
@@ -19,8 +20,6 @@ export const dayOf = (now: number): number => Math.floor(now / DAY_MS);
 export const ACCESSORY_PRICE_FACTOR = 8;
 const GEAR_PIECES = 4;
 const ACCESSORIES = 3;
-/** Skill books on sale each day (any class's skills: this is how a character learns another class's). */
-const BOOKS = 2;
 /** Books cost this many times their value. */
 export const BOOK_PRICE_FACTOR = 6;
 const KINDS: readonly CaravanKind[] = ['mount', 'pet', 'bag', 'tent'];
@@ -46,9 +45,9 @@ export function accessoryEntry(kind: CaravanKind, tier: number, day: number, lev
   };
 }
 
-/** A skill book as a shop entry (its id says the skill and the day). */
-export function bookEntry(skillId: string, level: number, day: number, tag = ''): ShopItem {
-  const it = bookItem(skillId, level, `book_${skillId}_d${day}${tag}`);
+/** A class book as a shop entry (its id says the class and the day). */
+export function bookEntry(cls: ClassId, level: number, day: number, tag = ''): ShopItem {
+  const it = bookItem(cls, level, `book_${cls}_d${day}${tag}`);
   return {
     id: it.id,
     name: it.name,
@@ -57,7 +56,7 @@ export function bookEntry(skillId: string, level: number, day: number, tag = '')
     bonuses: {},
     value: it.value,
     price: it.value * BOOK_PRICE_FACTOR,
-    teaches: skillId,
+    teachesClass: cls,
   };
 }
 
@@ -104,15 +103,8 @@ export function rotatingStock(city: SiteDef, day: number, partyLevel?: number): 
       out.push(entry);
     }
   }
-  // Books: the skills of every class, so a character can learn what its own class does not teach.
-  const pool = bookPool(around);
-  for (let i = 0; i < BOOKS; i++) {
-    const entry = bookEntry(pool[rng.int(0, pool.length - 1)]!, around, day, tag);
-    if (!seen.has(entry.id)) {
-      seen.add(entry.id);
-      out.push(entry);
-    }
-  }
+  // Books: every class book is always on sale (books are only bought, never dropped).
+  for (const cls of CLASS_IDS) out.push(bookEntry(cls, around, day, tag));
   return out;
 }
 

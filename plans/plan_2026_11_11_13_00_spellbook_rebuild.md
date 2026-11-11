@@ -1,6 +1,6 @@
 # Spellbook rebuild: skill rows, class books, all heroes at once
 
-Status: planned, waiting for the go-ahead (phase 1 not started).
+Status: phase 1 done (tree data, class books, shop, migration); phases 2 to 6 not started.
 
 ## Goal
 
@@ -87,6 +87,15 @@ a test checks this for every tree. Trees are small today and grow row by row as 
    locked, passive shape), hover card with next level gain, class arrows and header, scrolling inside the
    fixed box. Remove the old tree and list views.
 6. **Docs and deploy.** README, plan notes, full checks, commit and deploy.
+
+## Phase 1 notes (done)
+
+- Nodes carry `row` and `col`; the class level of a row is derived from the row (`rowLevel`), and `treeProblems` checks 1 to 3 per row, no empty rows, row 1 free of requirements, arrows from a row above, no crossing arrows and none through another skill.
+- The layout differs from the table above because rows cannot be empty: Whirlwind is row 5 (class level 20), Throat Cut row 4, Volley row 3, Chain Lightning row 3, Greater Heal row 2, Stunning Bash row 3. Mage: Fire Bolt, Ice Bolt, Arcane Focus in row 1; Lightning Bolt and Staff Strike in row 2; Fireball and Rain in row 3. Warlock: Demonology Mastery, Summon Imp (no longer needs the mastery) and Void Bolt in row 1, Dark Focus in row 2, so a warlock can summon from day one. Shaman: Storm Bolt is row 2.
+- New heroes start with row 1 only, so the default AI rules of Warrior, Mage, Priest, Paladin and Shaman no longer name row 2 skills (Defensive Stance, Lightning Bolt, Holy Bolt, Lay on Hands, Storm Bolt); they come back to the AI through the AI tab once learned.
+- `bookOnly` is gone. Learning by training works for any hero in an open tree (it knows a skill of that class).
+- Books: `teachesClass` replaces `teaches`; the shop always sells all 11 class books (price follows the city level); `rollDrop` no longer drops books. Saves are migrated in `normalizeParty` (`migrateBook`).
+- The old Spellbook tab and tree view still work with the new data until phases 4 and 5 replace them; golden fight hashes were retaken; balance:levels stays at 92 to 100% wins.
 
 ## Open points to settle later (not blocking)
 
