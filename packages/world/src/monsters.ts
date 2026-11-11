@@ -663,9 +663,9 @@ for (const [id, h] of Object.entries(HUGE)) {
  * rises a little with level because characters gain more from gear, class skills and skills than the
  * plain attribute growth of monsters does; the curve flattens near level 100.
  */
-export const MONSTER_POWER = 1.7;
+export const MONSTER_POWER = 1.5;
 export const monsterPower = (level: number): number =>
-  MONSTER_POWER + 0.9 * (1 - Math.exp(-level / 25));
+  MONSTER_POWER + -0.35 * (1 - Math.exp(-level / 25));
 
 export function monsterAttributes(t: MonsterTemplate, level: number): Attributes {
   const at = (k: keyof Attributes) =>

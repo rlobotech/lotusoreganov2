@@ -1,6 +1,6 @@
 # Attribute system rebuild and the new Attributes tab
 
-Status: in progress (phases 1-2 done)
+Status: in progress (phases 1-2 done, flat level gains added)
 
 ## Goal
 
@@ -22,6 +22,7 @@ Replace the class-based attribute system with one set of rules for every hero (a
 - **Races:** no attribute modifiers for now; the user will define race passives later.
 - **Hit chance:** hit = 100% minus the target's evasion %, kept between 5% and 95%; accuracy becomes an optional bonus from gear and skills (0 by default); initiative is a flat 10 changed only by gear and statuses.
 - **Saves:** keep levels, gear, skills, gold and progress; reset every hero's attributes to 10 and give the points their level earns (level minus 1) to place again in the new tab.
+- **Gains every level above 1 (added later, replacing the two tuning curves of phase 2):** **+20 health**, **+1 flat physical damage** (added to every weapon hit, before the percent bonuses and the skill power) and **+1 flat magical damage** (added to a spell's base value, damage over time and healing, replacing the older level multiplier of spells for heroes; monsters keep theirs). Order: flat first, then the attribute percents. Hero health = (100 + 20 per level above 1) x (1 + 1% per Vitality point): 110 at level 1, 330 at level 11, about 2,100 to 2,800 at level 100.
 - **Tab:** all five heroes side by side; selecting a portrait highlights that hero's column (and scrolls it into view on small screens; click again to unselect); worn gear is view-only with the usual item card; points are placed with + buttons.
 
 ## What the tab looks like
@@ -84,3 +85,10 @@ Same shape as the Inventory screen: portrait strip on top, then one column per h
 - Tuning (balance tool `balance:levels`, 60 fights per level, same-level monsters, common gear). Old rules: wins 88 to 100% at every level, about 25% health lost per win. New hero model with only the 110-health start and 1%-per-point attributes: 100% wins up to level 10, falling to 10% at level 100. After adding two hero curves in the engine, `HERO.hpPerLevel = 0.3` (health per level, so 100 base health grows about 31x by level 100) and `HERO.damagePerLevel = 0.008` (attack grows 0.8% per level on top of the attribute bonus), the result is 100% wins up to level 15 (about 17% health lost: easier than before because a hero now starts with 110 health), then 88 to 98% at levels 40 to 90 and 90% at level 100.
 - Open for phase 4: early levels are easier than before (the 110 starting health), so monster power (`MONSTER_POWER`) can rise a little; the other balance tools (`balance:encounters`, `balance:rates`) were not rerun yet; summons were not checked.
 - A 6-hour run with a warlock, a warrior and a priest at level 1 now plays fewer fights in the summons test (it loses its first fights more easily because monsters hit a hero 95% of the time against 5% evasion, not about 85%); the test now expects more than one fight.
+
+## Flat level gains (done after phase 2)
+
+- Engine: `HERO.hpPerLevel = 20`, `physicalPerLevel = 1`, `magicalPerLevel = 1`; `physicalFlat` and `unitSpellBase` in `scaling.ts`; the two tuning curves (health 0.3 of base per level, attack 0.8% per level) were removed. Tests in `hero-model.test.ts`.
+- Retuned monster power instead (`MONSTER_POWER = 1.5`, growth `-0.35`, so monsters get a little weaker relative to heroes as levels rise): `balance:levels` now gives 100% wins to level 5, then 92 to 98% at every level up to 100, with about 16 to 31% health lost per won fight (old rules: 88 to 100%, about 25%). Before the retune the flat gains alone gave 23% wins at level 100.
+- `balance:encounters` was run and looks sane (most encounters 0 to 10% defeats, a few western highlands and fen encounters harder); `balance:rates` and the summons were not rechecked.
+- The new hero health at level 100 (about 2,100 to 2,800) is below the old target of 5,000 to 10,000, which is why monsters were weakened rather than heroes strengthened; zone and boss tuning will need a pass later (the user said boss stats come later).

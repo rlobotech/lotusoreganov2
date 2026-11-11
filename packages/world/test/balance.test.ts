@@ -14,7 +14,7 @@ describe('level 1 to 100 curves', () => {
       const p = partyAtLevel(100, { classes: [cls, 'warrior'] });
       const m = p.members[0]!;
       const d = memberDerived(m, 100);
-      expect(d.maxHp).toBeGreaterThan(3000);
+      expect(d.maxHp).toBeGreaterThan(2000);
       expect(d.maxHp).toBeLessThan(12000);
       const g = memberGear(m);
       expect(g.weapon!.max).toBeGreaterThan(200);

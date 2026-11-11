@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { skillCost } from '../src/ai.ts';
+import { runCombat } from '../src/combat.ts';
 import {
   deriveHero,
   deriveUnit,
-  HERO,
   hpMult,
+  physicalFlat,
+  unitSpellBase,
   scalingAttr,
   skillAttrMult,
   weaponAttr,
@@ -37,9 +39,11 @@ describe('the hero stat model', () => {
     });
   });
 
-  it('adds 1% health per point of Vitality and scales with level', () => {
+  it('adds 1% health per point of Vitality and 20 health per level above 1', () => {
     expect(deriveHero({ ...ten, vit: 40 }, 1).maxHp).toBe(140);
-    expect(deriveHero(ten, 11).maxHp).toBe(Math.round(100 * (1 + 10 * HERO.hpPerLevel) * 1.1));
+    expect(deriveHero(ten, 2).maxHp).toBe(132);
+    expect(deriveHero(ten, 11).maxHp).toBe(330);
+    expect(deriveHero({ ...ten, vit: 100 }, 100).maxHp).toBe(Math.round((100 + 99 * 20) * 2));
   });
 
   it('regenerates 0.5% of max mana per Energy point, and gear adds flat mana and other bonuses', () => {
@@ -143,5 +147,66 @@ describe('mana costs', () => {
     expect(skillCost(stateOf(hero({ level: 50 }), 0, 0), skill)).toBe(10);
     const m = stateOf(unitDef('m', 'enemy', [], [], { level: 11 }), 0, 0);
     expect(skillCost(m, skill)).toBe(20);
+  });
+});
+
+describe('flat gains per level', () => {
+  const none = { str: 0, dex: 0, int: 0, vit: 10, energy: 0 };
+  const duelAt = (
+    level: number,
+    skill: SkillDef,
+    weapon = { type: 'cut' as const, min: 20, max: 20 },
+  ) => {
+    const events = runCombat({
+      seed: 3,
+      arena: {
+        id: 'a',
+        width: 6,
+        height: 1,
+        blocked: [],
+        spawns: { party: [{ x: 0, y: 0 }], enemy: [{ x: 1, y: 0 }] },
+      },
+      skills: { x: { ...skill, id: 'x' } },
+      units: [
+        unitDef('h', 'party', ['x'], [{ skill: 'x' }], {
+          model: 'hero',
+          level,
+          attributes: none,
+          weapon,
+          weaponKind: 'sword',
+        }),
+        unitDef('t', 'enemy', ['x'], [], {
+          attributes: { str: 1, dex: 1, int: 1, vit: 90, energy: 1 },
+        }),
+      ],
+    }).events;
+    const hit = events.find(
+      (e): e is Extract<(typeof events)[number], { t: 'damage' }> =>
+        e.t === 'damage' && !e.crit && e.source === 'h',
+    )!;
+    return hit.amount;
+  };
+
+  it('adds 1 physical damage per level to a weapon hit', () => {
+    expect(physicalFlat({ model: 'hero', level: 1 })).toBe(0);
+    expect(physicalFlat({ model: 'hero', level: 11 })).toBe(10);
+    expect(physicalFlat({ level: 11 })).toBe(0);
+    const level1 = duelAt(1, { ...melee, power: 10 });
+    const level2 = duelAt(2, { ...melee, power: 10 });
+    const level11 = duelAt(11, { ...melee, power: 10 });
+    expect(level2 - level1).toBe(1);
+    expect(level11 - level1).toBe(10);
+  });
+
+  it('adds 1 magical damage per level to a spell, and not the older level multiplier', () => {
+    expect(unitSpellBase({ model: 'hero', level: 1 })).toBe(6);
+    expect(unitSpellBase({ model: 'hero', level: 11 })).toBe(16);
+    expect(unitSpellBase({ level: 11 })).toBeCloseTo(6 * (1 + 10 * 0.5));
+    const spell: SkillDef = { ...bolt, power: 10, source: 'spell' };
+    const a = duelAt(1, spell);
+    const b = duelAt(11, spell);
+    // the spread of the roll makes it approximate: 10 more on a base of 6
+    expect(b - a).toBeGreaterThanOrEqual(8);
+    expect(b - a).toBeLessThanOrEqual(12);
   });
 });

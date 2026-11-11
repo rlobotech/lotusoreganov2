@@ -27,7 +27,8 @@ import {
   resistPct,
   SCALING,
   skillAttrMult,
-  spellBase,
+  physicalFlat,
+  unitSpellBase,
   weaponRange,
 } from './scaling.ts';
 import {
@@ -257,7 +258,7 @@ export function runCombat(input: CombatInput): CombatResult {
         ? Math.max(
             1,
             Math.round(
-              (def.power / 10) * spellBase(caster.def.level) * skillAttrMult(caster.def, skill),
+              (def.power / 10) * unitSpellBase(caster.def) * skillAttrMult(caster.def, skill),
             ),
           )
         : 0;
@@ -493,7 +494,7 @@ export function runCombat(input: CombatInput): CombatResult {
         const wanted = Math.max(
           1,
           Math.round(
-            spellBase(caster.def.level) *
+            unitSpellBase(caster.def) *
               roll(1 - s, 1 + s) *
               (skill.power / 10) *
               strength *
@@ -716,11 +717,11 @@ export function runCombat(input: CombatInput): CombatResult {
     let base: number;
     let type: DamageType;
     if (skill.source === 'weapon') {
-      base = roll(caster.weapon.min, caster.weapon.max);
+      base = roll(caster.weapon.min, caster.weapon.max) + physicalFlat(caster.def);
       type = skill.damageType ?? caster.weapon.type;
     } else {
       const s = SCALING.rollSpread;
-      base = spellBase(caster.def.level) * roll(1 - s, 1 + s);
+      base = unitSpellBase(caster.def) * roll(1 - s, 1 + s);
       type = skill.damageType ?? 'smash';
     }
     const flags = {
@@ -769,7 +770,7 @@ export function runCombat(input: CombatInput): CombatResult {
         }
         const offCrit = rng.chance(caster.base.crit);
         const raw =
-          roll(off.min, off.max) *
+          (roll(off.min, off.max) + physicalFlat(caster.def)) *
           (skill.power / 10) *
           strength *
           attrBonus *

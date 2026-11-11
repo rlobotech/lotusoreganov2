@@ -12,11 +12,13 @@ export {
   HERO,
   hpMult,
   manaCostMult,
+  physicalFlat,
   resistPct,
   scalingAttr,
   SCALING,
   skillAttrMult,
   spellBase,
+  unitSpellBase,
   weaponAttr,
   weaponRange,
 } from './scaling.ts';
