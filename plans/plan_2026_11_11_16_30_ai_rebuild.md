@@ -1,6 +1,6 @@
 # AI rebuild: gambit lists for every hero
 
-Status: **phases 1 to 4 done** (engine, world/server, overview tab, editor); phase 5 (polish, README, deploy) waiting for the go-ahead.
+Status: **phases 1 to 5 done** (engine, world/server, overview tab, editor, README); not deployed, waiting for the go-ahead to deploy.
 
 ## Goal
 
@@ -137,4 +137,4 @@ Movement { mode, value?, provoke: boolean }
 
 ## Open questions
 
-None left. Phase 5 (polish, README, deploy) waits for the go-ahead.
+None left. Deploy waits for the go-ahead.
