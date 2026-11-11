@@ -101,23 +101,6 @@
       {/if}
     </div>
 
-    {#if tabs.length > 1}
-      <div class="tabs">
-        {#each tabs as t (t.id)}
-          <button
-            class="chip"
-            class:on={t.id === current.id}
-            style:--tc={CLASS_COLORS[t.id] ?? 'var(--gold)'}
-            data-tip="{classLabel(t.id)} tree
-Class skill level {t.level} of {t.max}. Click to show it."
-            onclick={() => onselect(t.id)}
-          >
-            {classLabel(t.id)} <span class="muted">{t.level}</span>
-          </button>
-        {/each}
-      </div>
-    {/if}
-
     <div class="scroll">
       <div class="canvas" style:height="{layout.rows * CELL_H}px">
         {#each rowLevels(layout.rows) as lv, i (i)}
@@ -222,22 +205,6 @@ Opens at {classLabel(current.id)} class skill level {lv}."
   }
   .title .muted {
     font-size: 10px;
-  }
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .chip {
-    min-height: 22px;
-    padding: 1px 7px;
-    font-size: 10px;
-    border-color: var(--tc);
-    border-radius: 11px;
-  }
-  .chip.on {
-    background: #2a2330;
-    box-shadow: inset 0 0 0 1px var(--tc);
   }
   .scroll {
     flex: 1 1 0;
