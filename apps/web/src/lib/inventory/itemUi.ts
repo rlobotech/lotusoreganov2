@@ -122,6 +122,14 @@ export function canDrop(
   return target.slot === undefined || target.slot === item.slot;
 }
 
+/** Can two worn weapons trade hands? Both must be one-handed weapons (a shield or a two-hander cannot). */
+export function canSwapHands(
+  a: (Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands'>>) | undefined,
+  b: (Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands'>>) | undefined,
+): boolean {
+  return !!a && !!b && a.slot === 'weapon' && b.slot === 'weapon' && a.hands === 1 && b.hands === 1;
+}
+
 /** Is dropping the item where it already is? Such drops do nothing. */
 export function samePlace(from: ItemPlace, to: DropTarget): boolean {
   if (from.kind === 'bag') return to.kind === 'bag';
@@ -200,7 +208,10 @@ const ON_HIT: Record<Extract<ItemEffectInfo, { kind: 'on_hit' }>['status'], stri
   stun: 'stun the target for a turn',
 };
 
-const OPENING: Record<Extract<ItemEffectInfo, { kind: 'opening' }>['status'], (n: number) => string> = {
+const OPENING: Record<
+  Extract<ItemEffectInfo, { kind: 'opening' }>['status'],
+  (n: number) => string
+> = {
   might: (n) => `+${n}% damage`,
   haste: (n) => `+${n} speed`,
   evasive: (n) => `+${n}% evasion`,

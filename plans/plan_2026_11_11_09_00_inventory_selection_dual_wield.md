@@ -1,6 +1,6 @@
 # Inventory: optional hero selection, swap dual-wield knives, level next to class
 
-Status: planned (decisions made, waiting for the go-ahead)
+Status: in progress (phase 1 done)
 
 ## Goal
 
@@ -37,7 +37,7 @@ Files: `apps/web/src/lib/manage/ManageMenu.svelte` (the shared selection), `Inve
 
 ## Phases
 
-1. **Swap hands:** world `moveItem` + tests; web `canDrop`, drop hint, test; check with a rogue with two knives.
+1. **Swap hands (done):** world `moveItem` + tests; web `canDrop`, drop hint, test; check with a rogue with two knives.
 2. **Optional selection:** `ManageMenu` and the four tabs, strip/chips toggle, figure click, no auto-select, no quick-equip without a hero, "Pick a hero" messages; tests where there is logic (a small selection helper).
 3. **Level and docs:** level on the panels, README note (inventory screen), plan done, deploy with `scripts/deploy.sh`.
 

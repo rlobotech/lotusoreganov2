@@ -1,7 +1,14 @@
 import type { ItemInfo } from '@game/shared';
 import { getContext, setContext } from 'svelte';
 import { dragDecision, LONG_PRESS_MS, pointerKind, type PointerKind } from './gesture.ts';
-import { canDrop, decodeTarget, samePlace, type DropTarget, type ItemPlace } from './itemUi.ts';
+import {
+  canDrop,
+  canSwapHands,
+  decodeTarget,
+  samePlace,
+  type DropTarget,
+  type ItemPlace,
+} from './itemUi.ts';
 
 export interface Held {
   item: ItemInfo;
@@ -19,6 +26,8 @@ interface Handlers {
   quick: (item: ItemInfo, from: ItemPlace) => void;
   /** Does the viewer control this character? Others' gear and bags can be looked at, not moved. */
   owns?: (memberId: string) => boolean;
+  /** What a character wears in a slot (so two one-handed weapons can be told apart from a weapon and a shield). */
+  worn?: (memberId: string, slot: string) => ItemInfo | undefined;
 }
 
 /**
@@ -53,12 +62,40 @@ export class InventoryDnd {
     return place.kind === 'bag' || (this.#handlers.owns?.(place.memberId) ?? true);
   }
 
+  /** Is this a worn item being dropped on another slot of the same character? */
+  #betweenSlots(held: Held, to: DropTarget): to is Extract<DropTarget, { kind: 'equip' }> {
+    return (
+      held.from.kind === 'equip' &&
+      to.kind === 'equip' &&
+      to.memberId === held.from.memberId &&
+      !!to.slot &&
+      to.slot !== held.from.slot
+    );
+  }
+
+  /** Two one-handed weapons dropped on each other's hand swap places. */
+  #canSwap(held: Held, to: Extract<DropTarget, { kind: 'equip' }>): boolean {
+    return canSwapHands(held.item, this.#handlers.worn?.(to.memberId, to.slot!));
+  }
+
   /** A valid place to drop the item being dragged: right slot, and the viewer's own. */
   canDropOn(
     item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands'>>,
     target: DropTarget,
+    from?: ItemPlace,
   ): boolean {
-    return canDrop(item, target) && this.owns(target);
+    if (!canDrop(item, target) || !this.owns(target)) return false;
+    if (from) {
+      const held = { item, from } as Held;
+      if (this.#betweenSlots(held, target)) return this.#canSwap(held, target);
+    }
+    return true;
+  }
+
+  /** Would dropping here change nothing (the same place, or a hand swap that is not possible)? */
+  noop(held: Held, to: DropTarget): boolean {
+    if (this.#betweenSlots(held, to)) return !this.#canSwap(held, to);
+    return samePlace(held.from, to);
   }
 
   /** Svelte action for a cell that holds an item. */
@@ -109,7 +146,7 @@ export class InventoryDnd {
       }
       const el = document.elementFromPoint(x, y)?.closest('[data-drop]');
       const target = decodeTarget(el?.getAttribute('data-drop'));
-      this.over = target && this.canDropOn(held.item, target) ? target : null;
+      this.over = target && this.canDropOn(held.item, target, held.from) ? target : null;
     };
 
     const finish = (drop: boolean) => {
@@ -124,7 +161,7 @@ export class InventoryDnd {
         this.dragging = null;
         this.over = null;
         blockClick = true;
-        if (drop && to && !samePlace(held.from, to)) this.#handlers.move(held.item, held.from, to);
+        if (drop && to && !this.noop(held, to)) this.#handlers.move(held.item, held.from, to);
       }
       if (start && node.hasPointerCapture?.(start.id)) node.releasePointerCapture(start.id);
       active = false;

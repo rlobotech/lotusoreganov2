@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ItemInfo, MemberInfo } from '@game/shared';
+  import type { ItemInfo, MemberInfo, SlotName } from '@game/shared';
   import { onMount } from 'svelte';
   import { api } from '../api.ts';
   import BagGrid from '../inventory/BagGrid.svelte';
@@ -31,6 +31,8 @@
   const dnd = new InventoryDnd({
     move: (item, _from, to) => void move(item, to),
     owns,
+    worn: (memberId, slot) =>
+      party.members.find((m) => m.id === memberId)?.equipment[slot as SlotName],
     // Double or right click: wear it, or send a worn item back to the bags.
     quick: (item, from) => {
       if (from.kind === 'equip') {

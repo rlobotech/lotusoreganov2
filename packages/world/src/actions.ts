@@ -178,7 +178,20 @@ export function moveItem(
     const dual = slot === 'offhand' && item.slot === 'weapon' && !!item.weapon && item.hands === 1;
     if (slot !== item.slot && !dual)
       return fail('wrong_slot', 'That item does not go in that slot');
-    if (from.kind === 'equip' && from.memberId === to.memberId) return OK;
+    if (from.kind === 'equip' && from.memberId === to.memberId) {
+      // Two one-handed weapons (dual wielding) can trade hands; any other move inside the gear does nothing.
+      const mine = owner!.equipment;
+      const other = from.slot === 'weapon' ? 'offhand' : from.slot === 'offhand' ? 'weapon' : null;
+      if (slot === other) {
+        const a = mine[from.slot];
+        const b = mine[slot];
+        if (a && b && a.weapon && b.weapon && a.hands === 1 && b.hands === 1) {
+          mine[from.slot] = b;
+          mine[slot] = a;
+        }
+      }
+      return OK;
+    }
     const old = owner!.equipment[slot];
     const blocked = cannotWear(p, owner!, item, slot);
     if (blocked) return blocked;

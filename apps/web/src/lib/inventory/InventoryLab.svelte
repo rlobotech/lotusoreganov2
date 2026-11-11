@@ -72,6 +72,9 @@
   const toTarget = (to: DropTarget) => to;
   const dnd = new InventoryDnd({
     move: (item, _from, to) => run(moveItem(party, item.id, toTarget(to), cfg)),
+    worn: (memberId, slot) =>
+      party.members.find((m) => m.id === memberId)?.equipment[slot as SlotName] as
+        ItemInfo | undefined,
     quick: (item, from) => {
       if (from.kind === 'equip') run(moveItem(party, item.id, { kind: 'bag' }, cfg));
       else if (item.slot)

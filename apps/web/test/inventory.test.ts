@@ -9,6 +9,7 @@ import {
 } from '../src/lib/inventory/gesture.ts';
 import {
   canDrop,
+  canSwapHands,
   damageGroup,
   effectText,
   pieceType,
@@ -168,5 +169,18 @@ describe('pointer gestures', () => {
     expect(flipped.x).toBe(92);
     // Never below the bottom edge.
     expect(placeTooltip({ left: 10, top: 290, right: 50, bottom: 330 }, size, view).y).toBe(176);
+  });
+});
+
+describe('canSwapHands', () => {
+  const w = (hands: 1 | 2, slot: ItemInfo['slot'] = 'weapon') => ({ slot, hands });
+  it('needs a one-handed weapon in each hand', () => {
+    expect(canSwapHands(w(1), w(1))).toBe(true);
+  });
+  it('refuses two-handers, shields and empty hands', () => {
+    expect(canSwapHands(w(2), w(1))).toBe(false);
+    expect(canSwapHands(w(1), w(1, 'offhand'))).toBe(false);
+    expect(canSwapHands(w(1), undefined)).toBe(false);
+    expect(canSwapHands(undefined, undefined)).toBe(false);
   });
 });

@@ -209,3 +209,68 @@ describe('the skills of this phase', () => {
     expect(gear.hands).toBe(1);
   });
 });
+
+describe('swapping hands', () => {
+  function rogueWithTwo() {
+    const p = party();
+    const rogue = p.members[1]!;
+    p.bag.push(weapon('d2', 'Iron Dagger'));
+    moveItem(p, 'd2', { kind: 'equip', memberId: rogue.id, slot: 'offhand' }, cfg);
+    return { p, rogue };
+  }
+
+  it('trades the two one-handed weapons between the hands', () => {
+    const { p, rogue } = rogueWithTwo();
+    const main = rogue.equipment.weapon!;
+    const off = rogue.equipment.offhand!;
+    expect(
+      moveItem(p, main.id, { kind: 'equip', memberId: rogue.id, slot: 'offhand' }, cfg),
+    ).toEqual({ ok: true });
+    expect(rogue.equipment.weapon?.id).toBe(off.id);
+    expect(rogue.equipment.offhand?.id).toBe(main.id);
+    // and back again, dragging the other way
+    moveItem(p, main.id, { kind: 'equip', memberId: rogue.id, slot: 'weapon' }, cfg);
+    expect(rogue.equipment.weapon?.id).toBe(main.id);
+    expect(rogue.equipment.offhand?.id).toBe(off.id);
+    // nothing was lost or copied
+    expect(p.bag.some((i) => i.id === main.id || i.id === off.id)).toBe(false);
+  });
+
+  it('does nothing when the off hand is empty', () => {
+    const p = party();
+    const rogue = p.members[1]!;
+    const main = rogue.equipment.weapon!;
+    expect(
+      moveItem(p, main.id, { kind: 'equip', memberId: rogue.id, slot: 'offhand' }, cfg),
+    ).toEqual({ ok: true });
+    expect(rogue.equipment.weapon?.id).toBe(main.id);
+    expect(rogue.equipment.offhand).toBeUndefined();
+  });
+
+  it('does nothing with a two-handed weapon or a shield in play', () => {
+    const p = party();
+    const barb = p.members[0]!;
+    const two = barb.equipment.weapon!;
+    expect(two.hands).toBe(2);
+    moveItem(p, two.id, { kind: 'equip', memberId: barb.id, slot: 'offhand' }, cfg);
+    expect(barb.equipment.weapon?.id).toBe(two.id);
+    expect(barb.equipment.offhand).toBeUndefined();
+  });
+
+  it('does not let a player swap another player’s weapons', () => {
+    const { p, rogue } = rogueWithTwo();
+    rogue.ownerId = 'someone';
+    const main = rogue.equipment.weapon!;
+    const off = rogue.equipment.offhand!;
+    const r = moveItem(
+      p,
+      main.id,
+      { kind: 'equip', memberId: rogue.id, slot: 'offhand' },
+      cfg,
+      'else',
+    );
+    expect(r.ok).toBe(false);
+    expect(rogue.equipment.weapon?.id).toBe(main.id);
+    expect(rogue.equipment.offhand?.id).toBe(off.id);
+  });
+});
