@@ -1,6 +1,6 @@
 # Battle unit cards: percent bars, click a hero, skills with cooldowns
 
-Status: in progress (phases 1-4 done)
+Status: done (deployed to lotusoregano.duckdns.org)
 
 ## Goal
 
@@ -43,7 +43,7 @@ Files: `apps/web/src/lib/ReplayView.svelte`, `apps/web/src/viewer/state.ts`, `pa
 2. **Bars (done; the uneven sizes came from a stray `.hp` rule that also matched the bars):** percent, equal sizes, taller enemy health, tests where logic exists, check in the browser.
 3. **Selection and cards (done; a click on empty map clears both cards):** two selections, `UnitCard`, bottom left / right, statuses, numbers; check clicks from lists and map.
 4. **Skill row and tooltip (done):** icons, cooldown overlay, hover and tap tooltip; check with a replay that uses cooldown skills.
-5. **Docs and deploy:** README viewer note, plan done, deploy to Lightsail (`scripts/deploy.sh`); new fights record skills from then on.
+5. **Docs and deploy (done):** README viewer note, plan done, deploy to Lightsail (`scripts/deploy.sh`); new fights record skills from then on.
 
 ## Open points
 

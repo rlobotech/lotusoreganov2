@@ -273,6 +273,8 @@ Replay controls: play/pause, 1x/2x/4x, previous/next turn, scrub bar, End. Camer
 
 Battle window extras: the **Full screen** button (top right) fills the screen with the battle and the controls (on browsers without full screen, such as iPhone Safari, it fills the window instead); Esc or the same button exits. The **enemy list** on the right shows the strongest enemies first (level, then max HP) and as many as fit the height; "+N more" adds columns until everyone shows, "Less" folds it back. Defeated enemies go to the bottom, greyed. Summoned units (skeletons and so on) disappear from the lists and the battle when they die.
 
+**Unit cards:** the bars in both side lists show health and mana as percents. Click a hero (left list) or an enemy (right list, or the unit on the map) to open its card: a hero card bottom left, an enemy card bottom right (one of each can be open; clicking empty map closes both). A card shows name, level, health and mana numbers and, above it, small icons for active statuses (hover or tap one for its name and effect). A hero card also shows the hero's carried skills as icons to its right: a skill on cooldown is darkened with the rounds left over it, and hovering or tapping a skill shows its details. The skill list and cooldowns come from the fight log (an optional `skills` list on each unit in the `start` event), so fights recorded before this change show no skill row.
+
 Sprites: units are drawn as placeholders until a PNG with the sprite's name exists in `apps/web/public/sprites/` (for example `human_warrior.png`, `goblin.png`; the names come from each unit's `sprite` field). A 32x32 image facing south-east is expected, the west-facing version is the same image flipped.
 
 Build for production:
