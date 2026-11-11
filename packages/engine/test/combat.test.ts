@@ -210,10 +210,10 @@ describe('edge cases', () => {
     };
     // Fast attacker stuns a slower target adjacent to it; the target must skip a turn.
     const fast = unitDef('fast', 'party', ['bash'], [{ skill: 'bash' }], {
-      attributes: { str: 10, dex: 30, int: 5, vit: 30, wis: 5 },
+      attributes: { str: 10, dex: 30, int: 5, vit: 30, energy: 5 },
     });
     const slow = unitDef('slow', 'enemy', ['attack'], [{ skill: 'attack' }], {
-      attributes: { str: 5, dex: 1, int: 5, vit: 30, wis: 5 },
+      attributes: { str: 5, dex: 1, int: 5, vit: 30, energy: 5 },
     });
     const r = runCombat({
       seed: 4,

@@ -1,7 +1,7 @@
 /** Response shapes of the game API, shared so the server and the web app cannot drift apart. */
 
 export type SlotName = 'weapon' | 'offhand' | 'head' | 'body' | 'feet' | 'ring' | 'charm';
-export type AttrName = 'str' | 'dex' | 'int' | 'vit' | 'wis';
+export type AttrName = 'str' | 'dex' | 'int' | 'vit' | 'energy';
 export type AttrMap = Record<AttrName, number>;
 
 export type DamageTypeName =

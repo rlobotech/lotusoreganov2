@@ -126,7 +126,7 @@ const ATTR_NAMES = {
   dex: 'Dexterity',
   int: 'Intelligence',
   vit: 'Vitality',
-  wis: 'Wisdom',
+  energy: 'Energy',
 };
 
 /** Why `m` cannot wear `item` in `slot` right now (requirements, hands), or null if it can. */

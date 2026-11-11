@@ -85,7 +85,7 @@ export const allocSchema = z.object({
     dex: z.number().int().min(0).max(100).optional(),
     int: z.number().int().min(0).max(100).optional(),
     vit: z.number().int().min(0).max(100).optional(),
-    wis: z.number().int().min(0).max(100).optional(),
+    energy: z.number().int().min(0).max(100).optional(),
   }),
 });
 export const autoAllocSchema = z.object({ auto: z.boolean() });

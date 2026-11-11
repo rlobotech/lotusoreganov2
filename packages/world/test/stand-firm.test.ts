@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../src/skills.ts';
 import { SKILL_TREE } from '../src/skill-tree.ts';
 
-const attrs = { str: 10, dex: 5, int: 10, vit: 10, wis: 10 };
+const attrs = { str: 10, dex: 5, int: 10, vit: 10, energy: 10 };
 const trample: StatusDef = { id: 'trample', kind: 'trample', duration: 1 };
 
 /** A corridor one tile wide in the middle: pillars above and below the gap at (5,1). */

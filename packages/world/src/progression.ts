@@ -43,7 +43,7 @@ export const RACE_MODS: Record<Race, Partial<Attributes>> = {
   human: {},
   elf: { dex: 1, int: 1, vit: -1 },
   dwarf: { vit: 2, str: 1, dex: -1 },
-  orc: { str: 2, vit: 1, int: -1, wis: -1 },
+  orc: { str: 2, vit: 1, int: -1, energy: -1 },
 };
 
 const warriorAi: AIRule[] = [
@@ -69,8 +69,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   warrior: {
     id: 'warrior',
     name: 'Warrior',
-    base: { str: 9, dex: 5, int: 2, vit: 9, wis: 3 },
-    growth: { str: 0.8, dex: 0.2, int: 0, vit: 0.8, wis: 0.2 },
+    base: { str: 9, dex: 5, int: 2, vit: 9, energy: 3 },
+    growth: { str: 0.8, dex: 0.2, int: 0, vit: 0.8, energy: 0.2 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.warrior!],
     ai: warriorAi,
@@ -80,19 +80,19 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   mage: {
     id: 'mage',
     name: 'Mage',
-    base: { str: 2, dex: 5, int: 10, vit: 5, wis: 6 },
-    growth: { str: 0.1, dex: 0.2, int: 0.9, vit: 0.3, wis: 0.4 },
+    base: { str: 2, dex: 5, int: 10, vit: 5, energy: 6 },
+    growth: { str: 0.1, dex: 0.2, int: 0.9, vit: 0.3, energy: 0.4 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.mage!],
     ai: [{ skill: 'frost_shard', order: 'lowest_hp' }, { skill: 'ember' }, { skill: 'staff_bolt' }],
-    pointOrder: ['int', 'int', 'wis', 'vit'],
+    pointOrder: ['int', 'int', 'energy', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Cloth Robe'],
   },
   priest: {
     id: 'priest',
     name: 'Priest',
-    base: { str: 3, dex: 4, int: 6, vit: 6, wis: 9 },
-    growth: { str: 0.1, dex: 0.2, int: 0.4, vit: 0.4, wis: 0.8 },
+    base: { str: 3, dex: 4, int: 6, vit: 6, energy: 9 },
+    growth: { str: 0.1, dex: 0.2, int: 0.4, vit: 0.4, energy: 0.8 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.priest!],
     ai: [
@@ -100,14 +100,14 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       { skill: 'smite' },
       { skill: 'blunt_strike' },
     ],
-    pointOrder: ['wis', 'wis', 'int', 'vit'],
+    pointOrder: ['energy', 'energy', 'int', 'vit'],
     kit: ['Oak Mace', 'Spell Tome', 'Cloth Hood', 'Cloth Robe'],
   },
   barbarian: {
     id: 'barbarian',
     name: 'Barbarian',
-    base: { str: 11, dex: 6, int: 1, vit: 8, wis: 2 },
-    growth: { str: 1.0, dex: 0.3, int: 0, vit: 0.7, wis: 0.1 },
+    base: { str: 11, dex: 6, int: 1, vit: 8, energy: 2 },
+    growth: { str: 1.0, dex: 0.3, int: 0, vit: 0.7, energy: 0.1 },
     move: 4,
     skills: ['attack', ...CLASS_START_SKILLS.barbarian!],
     ai: [{ skill: 'axe_slash' }, { skill: 'attack' }],
@@ -117,8 +117,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   paladin: {
     id: 'paladin',
     name: 'Paladin',
-    base: { str: 8, dex: 4, int: 3, vit: 9, wis: 6 },
-    growth: { str: 0.7, dex: 0.15, int: 0.1, vit: 0.7, wis: 0.5 },
+    base: { str: 8, dex: 4, int: 3, vit: 9, energy: 6 },
+    growth: { str: 0.7, dex: 0.15, int: 0.1, vit: 0.7, energy: 0.5 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.paladin!],
     ai: [
@@ -126,61 +126,61 @@ export const CLASSES: Record<ClassId, ClassDef> = {
       { skill: 'righteous_strike' },
       { skill: 'attack' },
     ],
-    pointOrder: ['str', 'vit', 'wis', 'vit'],
+    pointOrder: ['str', 'vit', 'energy', 'vit'],
     kit: ['War Hammer', 'Leather Cap', 'Iron Mail', 'Worn Boots'],
   },
   warlock: {
     id: 'warlock',
     name: 'Warlock',
-    base: { str: 3, dex: 5, int: 10, vit: 6, wis: 5 },
-    growth: { str: 0.1, dex: 0.2, int: 0.95, vit: 0.4, wis: 0.35 },
+    base: { str: 3, dex: 5, int: 10, vit: 6, energy: 5 },
+    growth: { str: 0.1, dex: 0.2, int: 0.95, vit: 0.4, energy: 0.35 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.warlock!],
     ai: [{ skill: 'summon_imp' }, { skill: 'shadow_bolt' }, { skill: 'attack' }],
-    pointOrder: ['int', 'int', 'vit', 'wis'],
+    pointOrder: ['int', 'int', 'vit', 'energy'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Cloth Robe'],
   },
   necromancer: {
     id: 'necromancer',
     name: 'Necromancer',
-    base: { str: 2, dex: 4, int: 10, vit: 5, wis: 7 },
-    growth: { str: 0.1, dex: 0.15, int: 0.9, vit: 0.35, wis: 0.5 },
+    base: { str: 2, dex: 4, int: 10, vit: 5, energy: 7 },
+    growth: { str: 0.1, dex: 0.15, int: 0.9, vit: 0.35, energy: 0.5 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.necromancer!],
     ai: [{ skill: 'summon_skeleton' }, { skill: 'attack' }],
-    pointOrder: ['int', 'wis', 'int', 'vit'],
+    pointOrder: ['int', 'energy', 'int', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Cloth Robe'],
   },
   shaman: {
     id: 'shaman',
     name: 'Shaman',
-    base: { str: 4, dex: 5, int: 9, vit: 6, wis: 7 },
-    growth: { str: 0.2, dex: 0.2, int: 0.8, vit: 0.4, wis: 0.5 },
+    base: { str: 4, dex: 5, int: 9, vit: 6, energy: 7 },
+    growth: { str: 0.2, dex: 0.2, int: 0.8, vit: 0.4, energy: 0.5 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.shaman!],
     ai: [{ skill: 'spirit_flame', order: 'lowest_hp' }, { skill: 'storm_bolt' }, { skill: 'gust' }],
-    pointOrder: ['int', 'wis', 'int', 'vit'],
+    pointOrder: ['int', 'energy', 'int', 'vit'],
     kit: ['Gnarled Staff', 'Cloth Hood', 'Padded Vest'],
   },
   druid: {
     id: 'druid',
     name: 'Druid',
-    base: { str: 4, dex: 6, int: 8, vit: 7, wis: 7 },
-    growth: { str: 0.2, dex: 0.3, int: 0.8, vit: 0.5, wis: 0.5 },
+    base: { str: 4, dex: 6, int: 8, vit: 7, energy: 7 },
+    growth: { str: 0.2, dex: 0.3, int: 0.8, vit: 0.5, energy: 0.5 },
     move: 3,
     skills: ['attack', ...CLASS_START_SKILLS.druid!],
     ai: [
       { skill: 'poison_dart', order: 'highest_hp', filter: { lacksStatus: 'poison' } },
       { skill: 'attack' },
     ],
-    pointOrder: ['int', 'vit', 'wis', 'int'],
+    pointOrder: ['int', 'vit', 'energy', 'int'],
     kit: ['Gnarled Staff', 'Leather Cap', 'Padded Vest'],
   },
   ranger: {
     id: 'ranger',
     name: 'Ranger',
-    base: { str: 6, dex: 10, int: 3, vit: 6, wis: 4 },
-    growth: { str: 0.4, dex: 0.8, int: 0.1, vit: 0.4, wis: 0.2 },
+    base: { str: 6, dex: 10, int: 3, vit: 6, energy: 4 },
+    growth: { str: 0.4, dex: 0.8, int: 0.1, vit: 0.4, energy: 0.2 },
     move: 4,
     skills: ['attack', ...CLASS_START_SKILLS.ranger!],
     ai: [{ skill: 'ricochet_arrow' }, { skill: 'attack' }],
@@ -190,8 +190,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   rogue: {
     id: 'rogue',
     name: 'Rogue',
-    base: { str: 5, dex: 10, int: 3, vit: 6, wis: 3 },
-    growth: { str: 0.3, dex: 0.9, int: 0.1, vit: 0.5, wis: 0.1 },
+    base: { str: 5, dex: 10, int: 3, vit: 6, energy: 3 },
+    growth: { str: 0.3, dex: 0.9, int: 0.1, vit: 0.5, energy: 0.1 },
     move: 5,
     skills: ['attack', ...CLASS_START_SKILLS.rogue!],
     ai: [
@@ -204,8 +204,8 @@ export const CLASSES: Record<ClassId, ClassDef> = {
   },
 };
 
-export const ATTRS: ReadonlyArray<keyof Attributes> = ['str', 'dex', 'int', 'vit', 'wis'];
-export const zeroAttrs = (): Attributes => ({ str: 0, dex: 0, int: 0, vit: 0, wis: 0 });
+export const ATTRS: ReadonlyArray<keyof Attributes> = ['str', 'dex', 'int', 'vit', 'energy'];
+export const zeroAttrs = (): Attributes => ({ str: 0, dex: 0, int: 0, vit: 0, energy: 0 });
 
 /** What a member's attributes are made of, for display and for the totals the engine uses. */
 export type MemberLike = Pick<Member, 'race' | 'cls'> &

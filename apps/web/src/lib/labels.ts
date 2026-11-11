@@ -8,20 +8,20 @@ import {
   type SlotName,
 } from '@game/shared';
 
-export const ATTRS: AttrName[] = ['str', 'dex', 'int', 'vit', 'wis'];
+export const ATTRS: AttrName[] = ['str', 'dex', 'int', 'vit', 'energy'];
 export const ATTR_LABELS: Record<AttrName, string> = {
   str: 'Strength',
   dex: 'Dexterity',
   int: 'Intelligence',
   vit: 'Vitality',
-  wis: 'Wisdom',
+  energy: 'Energy',
 };
 export const ATTR_HINTS: Record<AttrName, string> = {
   str: 'Physical attack and defense',
   dex: 'Speed, crit and dodge',
   int: 'Magic power and mana',
   vit: 'Health and defense',
-  wis: 'Mana, regeneration and magic defense',
+  energy: 'Mana, regeneration and magic defense',
 };
 
 export const SLOTS: SlotName[] = ['weapon', 'offhand', 'head', 'body', 'feet', 'ring', 'charm'];

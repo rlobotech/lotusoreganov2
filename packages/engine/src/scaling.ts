@@ -76,12 +76,12 @@ export function hitChance(accuracy: number, evasion: number): number {
 export function derive(a: Attributes, level: number, move: number): Derived {
   return {
     maxHp: Math.round((SCALING.hpBase + SCALING.hpPerVit * a.vit) * hpMult(level)),
-    maxMana: Math.round(10 + a.wis * 5 + a.int * 2),
+    maxMana: Math.round(10 + a.energy * 5 + a.int * 2),
     move,
     speed: 10 + a.dex,
     accuracy: 10 + a.dex * 2 + level * 3,
     evasion: 10 + a.dex * 1.5 + level * 3,
     crit: Math.min(50, 5 + a.dex * 0.1),
-    manaRegen: 1 + Math.round(a.wis * 0.3),
+    manaRegen: 1 + Math.round(a.energy * 0.3),
   };
 }

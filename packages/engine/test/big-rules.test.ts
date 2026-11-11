@@ -181,7 +181,7 @@ describe('area skills and huge units', () => {
       arena,
       units: [
         unitDef('mage', 'party', ['blast'], [{ skill: 'blast', order: 'nearest' }], {
-          attributes: { str: 5, dex: 50, int: 30, vit: 10, wis: 10 },
+          attributes: { str: 5, dex: 50, int: 30, vit: 10, energy: 10 },
         }),
         unitDef('small', 'enemy', ['attack'], [{ skill: 'attack' }]),
         unitDef('boss', 'enemy', ['attack'], [{ skill: 'attack' }], { size: 2 }),
@@ -204,7 +204,7 @@ describe('area skills and huge units', () => {
       arena: wide,
       units: [
         unitDef('mage', 'party', ['blast'], [{ skill: 'blast', order: 'nearest' }], {
-          attributes: { str: 5, dex: 50, int: 30, vit: 10, wis: 10 },
+          attributes: { str: 5, dex: 50, int: 30, vit: 10, energy: 10 },
         }),
         unitDef('small', 'enemy', ['attack'], [{ skill: 'attack' }]),
         unitDef('boss', 'enemy', ['attack'], [{ skill: 'attack' }], { size: 2 }),
@@ -232,7 +232,7 @@ describe('summons of any size', () => {
     summon: {
       group: 'giant',
       name: 'Giant',
-      shares: { str: 0.5, dex: 0.5, int: 0.5, vit: 0.5, wis: 0.5 },
+      shares: { str: 0.5, dex: 0.5, int: 0.5, vit: 0.5, energy: 0.5 },
       move: 2,
       skills: ['attack'],
       ai: [{ skill: 'attack' }],
@@ -264,7 +264,7 @@ describe('summons of any size', () => {
       arena: openArena(10, 7),
       units: [
         unitDef('c', 'party', ['call_big'], [{ skill: 'call_big' }]),
-        unitDef('d', 'enemy', [], [], { attributes: { str: 1, dex: 1, int: 1, vit: 900, wis: 1 } }),
+        unitDef('d', 'enemy', [], [], { attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 } }),
       ],
       skills: { call_big: callBig, attack: melee },
     });

@@ -57,7 +57,7 @@ const skills = { attack: melee, stab, chop, arrow, dash, shadow_step: shadowStep
 /** A target that soaks damage and never hits back. */
 const sack = (id: string, over: Parameters<typeof unitDef>[4] = {}) =>
   unitDef(id, 'enemy', [], [], {
-    attributes: { str: 1, dex: 1, int: 1, vit: 900, wis: 1 },
+    attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 },
     ...over,
   });
 
@@ -76,7 +76,7 @@ describe('dual wielding', () => {
       arena: openArena(2, 1),
       units: [
         unitDef('r', 'party', [skill], [{ skill }], {
-          attributes: { str: 10, dex: 30, int: 5, vit: 30, wis: 5 },
+          attributes: { str: 10, dex: 30, int: 5, vit: 30, energy: 5 },
           weapon: dagger,
           weaponKind: 'dagger',
           ...over,
@@ -137,7 +137,7 @@ describe('dual wielding', () => {
       const e = fight(seed, {
         offWeapon: dagger,
         offWeaponKind: 'dagger',
-        attributes: { str: 10, dex: 2, int: 5, vit: 30, wis: 5 },
+        attributes: { str: 10, dex: 2, int: 5, vit: 30, energy: 5 },
       }).events;
       for (let i = 1; i < e.length; i++) {
         if (
@@ -239,11 +239,11 @@ describe('a ricochet arrow', () => {
 describe('stealth', () => {
   const lurker = (over: Parameters<typeof unitDef>[4] = {}) =>
     unitDef('s', 'party', ['dash', 'attack'], [{ skill: 'dash' }, { skill: 'attack' }], {
-      attributes: { str: 20, dex: 30, int: 5, vit: 40, wis: 5 },
+      attributes: { str: 20, dex: 30, int: 5, vit: 40, energy: 5 },
       ...over,
     });
   const hunter = unitDef('h', 'enemy', ['attack'], [{ skill: 'attack' }], {
-    attributes: { str: 20, dex: 20, int: 5, vit: 60, wis: 5 },
+    attributes: { str: 20, dex: 20, int: 5, vit: 60, energy: 5 },
   });
 
   it('hides the unit from enemies: they cannot pick it, and it is not attacked while hidden', () => {

@@ -18,7 +18,7 @@ const imp: SkillDef = {
   summon: {
     group: 'demon',
     name: 'Imp',
-    shares: { str: 0.3, dex: 0.7, int: 0.8, vit: 0.5, wis: 0.3 },
+    shares: { str: 0.3, dex: 0.7, int: 0.8, vit: 0.5, energy: 0.3 },
     move: 3,
     skills: ['imp_bolt'],
     ai: [{ skill: 'imp_bolt' }],
@@ -32,7 +32,7 @@ const skeleton: SkillDef = {
   summon: {
     group: 'skeleton',
     name: 'Skeleton',
-    shares: { str: 0.6, dex: 0.5, int: 0.1, vit: 0.8, wis: 0.1 },
+    shares: { str: 0.6, dex: 0.5, int: 0.1, vit: 0.8, energy: 0.1 },
     move: 3,
     skills: ['attack'],
     ai: [{ skill: 'attack' }],
@@ -43,7 +43,7 @@ const skills = { call_imp: imp, imp_bolt: impBolt, call_skeleton: skeleton, atta
 
 /** An enemy that cannot hurt anyone, so a fight runs long and nothing dies. */
 const dummy = () =>
-  unitDef('dummy', 'enemy', [], [], { attributes: { str: 1, dex: 1, int: 1, vit: 900, wis: 1 } });
+  unitDef('dummy', 'enemy', [], [], { attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 } });
 
 const summons = (events: CombatEvent[]) =>
   events.filter((e): e is Extract<CombatEvent, { t: 'summon' }> => e.t === 'summon');
@@ -150,11 +150,11 @@ describe('summons', () => {
     const glass: SkillDef = {
       ...imp,
       id: 'call_glass',
-      summon: { ...imp.summon!, shares: { str: 0.3, dex: 0.7, int: 0.8, vit: 0.01, wis: 0.3 } },
+      summon: { ...imp.summon!, shares: { str: 0.3, dex: 0.7, int: 0.8, vit: 0.01, energy: 0.3 } },
     };
     // The enemy goes for whoever has the least health: the imp.
     const killer = unitDef('k', 'enemy', ['attack'], [{ skill: 'attack', order: 'lowest_hp' }], {
-      attributes: { str: 120, dex: 5, int: 1, vit: 400, wis: 1 },
+      attributes: { str: 120, dex: 5, int: 1, vit: 400, energy: 1 },
     });
     const r = runCombat({
       seed: 5,
@@ -166,7 +166,7 @@ describe('summons', () => {
           ['call_glass', 'bolt'],
           [{ skill: 'call_glass' }, { skill: 'bolt' }],
           {
-            attributes: { str: 5, dex: 5, int: 12, vit: 900, wis: 5 },
+            attributes: { str: 5, dex: 5, int: 12, vit: 900, energy: 5 },
           },
         ),
         killer,
@@ -186,14 +186,14 @@ describe('summons', () => {
 
   it('do not keep a team in the fight: when the caster falls the fight is lost', () => {
     const killer = unitDef('k', 'enemy', ['attack'], [{ skill: 'attack' }], {
-      attributes: { str: 200, dex: 5, int: 1, vit: 400, wis: 1 },
+      attributes: { str: 200, dex: 5, int: 1, vit: 400, energy: 1 },
     });
     const r = runCombat({
       seed: 2,
       arena: openArena(3, 3),
       units: [
         unitDef('c', 'party', ['call_imp'], [{ skill: 'call_imp' }], {
-          attributes: { str: 1, dex: 1, int: 5, vit: 1, wis: 1 },
+          attributes: { str: 1, dex: 1, int: 5, vit: 1, energy: 1 },
         }),
         killer,
       ],
@@ -214,8 +214,8 @@ describe('summons', () => {
     const plain = firstHit({});
     expect(plain).toBeGreaterThan(0);
     expect(firstHit({ skillMods: { call_imp: { power: 2 } } })).toBeGreaterThan(plain * 1.1);
-    const weak = firstHit({ attributes: { str: 2, dex: 2, int: 3, vit: 3, wis: 2 } });
-    const strong = firstHit({ attributes: { str: 20, dex: 20, int: 60, vit: 30, wis: 20 } });
+    const weak = firstHit({ attributes: { str: 2, dex: 2, int: 3, vit: 3, energy: 2 } });
+    const strong = firstHit({ attributes: { str: 20, dex: 20, int: 60, vit: 30, energy: 20 } });
     expect(strong).toBeGreaterThan(weak);
   });
 

@@ -10,7 +10,7 @@ import type {
   UnitState,
 } from '../src/types.ts';
 
-export const attrs = { str: 10, dex: 5, int: 10, vit: 10, wis: 10 };
+export const attrs = { str: 10, dex: 5, int: 10, vit: 10, energy: 10 };
 
 export function unitDef(
   id: string,
@@ -104,7 +104,7 @@ export const heal: SkillDef = {
   name: 'Heal',
   kind: 'heal',
   source: 'spell',
-  attr: 'wis',
+  attr: 'energy',
   power: 10,
   range: 4,
   manaCost: 5,
@@ -116,7 +116,7 @@ export const bigHeal: SkillDef = {
   name: 'Big Heal',
   kind: 'heal',
   source: 'spell',
-  attr: 'wis',
+  attr: 'energy',
   power: 20,
   range: 4,
   manaCost: 10,

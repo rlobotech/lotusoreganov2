@@ -390,7 +390,7 @@ export function runCombat(input: CombatInput): CombatResult {
     const n = (called.get(`${caster.id}~${def.group}`) ?? 0) + 1;
     called.set(`${caster.id}~${def.group}`, n);
     const power = caster.def.skillMods?.[skill.id]?.power ?? 1;
-    const attr = (k: 'str' | 'dex' | 'int' | 'vit' | 'wis') =>
+    const attr = (k: 'str' | 'dex' | 'int' | 'vit' | 'energy') =>
       Math.max(1, Math.round(caster.def.attributes[k] * (def.shares[k] ?? 0.5) * power));
     const unitDef: UnitDef = {
       id: `${caster.id}~${def.group}${n}`,
@@ -402,7 +402,7 @@ export function runCombat(input: CombatInput): CombatResult {
         dex: attr('dex'),
         int: attr('int'),
         vit: attr('vit'),
-        wis: attr('wis'),
+        energy: attr('energy'),
       },
       move: def.move,
       skills: def.skills,

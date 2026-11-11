@@ -26,7 +26,7 @@ const encounters: Array<{ where: string; enc: EncounterDef }> = [
   ),
 ];
 
-const attrs = { str: 10, dex: 10, int: 10, vit: 10, wis: 10 };
+const attrs = { str: 10, dex: 10, int: 10, vit: 10, energy: 10 };
 
 /** The largest group the encounter can field (six heroes add one to every group, up to six). */
 function enemiesOf(enc: EncounterDef, level: number): UnitDef[] {

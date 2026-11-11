@@ -324,7 +324,7 @@ describe('summons in a replay', () => {
       summon: {
         group: 'demon',
         name: 'Imp',
-        shares: { str: 0.3, dex: 0.5, int: 0.5, vit: 0.5, wis: 0.3 },
+        shares: { str: 0.3, dex: 0.5, int: 0.5, vit: 0.5, energy: 0.3 },
         move: 3,
         skills: ['attack'],
         ai: [{ skill: 'attack' }],

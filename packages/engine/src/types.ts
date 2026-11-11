@@ -16,7 +16,7 @@ export interface Attributes {
   dex: number;
   int: number;
   vit: number;
-  wis: number;
+  energy: number;
 }
 
 export type AttrName = keyof Attributes;

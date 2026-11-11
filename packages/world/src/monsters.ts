@@ -39,12 +39,12 @@ export const TRAMPLE: StatusDef = { id: 'trample', kind: 'trample', duration: 1 
 /** It cannot be moved by anyone else. */
 export const IMMOBILE: StatusDef = { id: 'immobile', kind: 'immobile', duration: 1 };
 
-const a = (str: number, dex: number, int: number, vit: number, wis: number): Attributes => ({
+const a = (str: number, dex: number, int: number, vit: number, energy: number): Attributes => ({
   str,
   dex,
   int,
   vit,
-  wis,
+  energy,
 });
 
 export const MONSTERS: Record<string, MonsterTemplate> = {
@@ -670,7 +670,7 @@ export const monsterPower = (level: number): number =>
 export function monsterAttributes(t: MonsterTemplate, level: number): Attributes {
   const at = (k: keyof Attributes) =>
     Math.max(1, Math.round((t.base[k] + t.growth[k] * level) * monsterPower(level)));
-  return { str: at('str'), dex: at('dex'), int: at('int'), vit: at('vit'), wis: at('wis') };
+  return { str: at('str'), dex: at('dex'), int: at('int'), vit: at('vit'), energy: at('energy') };
 }
 
 export function monsterUnit(t: MonsterTemplate, id: string, level: number): UnitDef {

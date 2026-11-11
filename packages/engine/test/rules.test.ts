@@ -49,10 +49,10 @@ describe('scaling', () => {
   });
 
   it('level 1 has about 50 health and level 100 thousands', () => {
-    const l1 = derive({ str: 9, dex: 5, int: 2, vit: 9, wis: 3 }, 1, 3).maxHp;
+    const l1 = derive({ str: 9, dex: 5, int: 2, vit: 9, energy: 3 }, 1, 3).maxHp;
     expect(l1).toBeGreaterThanOrEqual(40);
     expect(l1).toBeLessThanOrEqual(60);
-    const l100 = derive({ str: 100, dex: 40, int: 10, vit: 130, wis: 20 }, 100, 3).maxHp;
+    const l100 = derive({ str: 100, dex: 40, int: 10, vit: 130, energy: 20 }, 100, 3).maxHp;
     expect(l100).toBeGreaterThan(5000);
     expect(l100).toBeLessThan(11000);
   });
@@ -78,7 +78,7 @@ describe('damage types, resistance and extra damage', () => {
       units: [
         unitDef('a', 'party', ['bolt'], [{ skill: 'bolt' }], attacker),
         unitDef('b', 'enemy', ['attack'], [], {
-          attributes: { str: 1, dex: 1, int: 1, vit: 60, wis: 1 },
+          attributes: { str: 1, dex: 1, int: 1, vit: 60, energy: 1 },
           ...target,
         }),
       ],
@@ -138,7 +138,7 @@ describe('damage types, resistance and extra damage', () => {
           extraDamage: [{ type: 'fire', min: 10, max: 10 }],
         }),
         unitDef('b', 'enemy', ['attack'], [], {
-          attributes: { str: 1, dex: 1, int: 1, vit: 60, wis: 1 },
+          attributes: { str: 1, dex: 1, int: 1, vit: 60, energy: 1 },
           resist: { fire: 300 },
         }),
       ],
@@ -176,10 +176,10 @@ describe('damage types, resistance and extra damage', () => {
             'party',
             ['attack', 'buff'],
             rules.map((skill) => ({ skill })),
-            { attributes: { str: 10, dex: 50, int: 5, vit: 30, wis: 5 } },
+            { attributes: { str: 10, dex: 50, int: 5, vit: 30, energy: 5 } },
           ),
           unitDef('b', 'enemy', ['attack'], [], {
-            attributes: { str: 1, dex: 1, int: 1, vit: 60, wis: 1 },
+            attributes: { str: 1, dex: 1, int: 1, vit: 60, energy: 1 },
           }),
         ],
       }).events;
@@ -197,11 +197,11 @@ describe('damage types, resistance and extra damage', () => {
 
 describe('movement, opportunity attacks and retreating', () => {
   const brute = unitDef('brute', 'enemy', ['attack'], [{ skill: 'attack' }], {
-    attributes: { str: 12, dex: 3, int: 1, vit: 40, wis: 1 },
+    attributes: { str: 12, dex: 3, int: 1, vit: 40, energy: 1 },
   });
   const archerWith = (skillIds: string[], rules: Array<{ skill: string; when?: object }>) =>
     unitDef('archer', 'party', skillIds, rules as UnitDef['ai'], {
-      attributes: { str: 5, dex: 30, int: 1, vit: 40, wis: 1 },
+      attributes: { str: 5, dex: 30, int: 1, vit: 40, energy: 1 },
       move: 3,
     });
 
@@ -302,10 +302,10 @@ describe('movement, opportunity attacks and retreating', () => {
       skills: { attack: melee, shout },
       units: [
         unitDef('a', 'party', ['attack', 'shout'], [{ skill: 'shout' }, { skill: 'attack' }], {
-          attributes: { str: 10, dex: 40, int: 1, vit: 40, wis: 1 },
+          attributes: { str: 10, dex: 40, int: 1, vit: 40, energy: 1 },
         }),
         unitDef('b', 'enemy', ['attack'], [], {
-          attributes: { str: 1, dex: 1, int: 1, vit: 40, wis: 1 },
+          attributes: { str: 1, dex: 1, int: 1, vit: 40, energy: 1 },
         }),
       ],
     });
@@ -326,7 +326,7 @@ describe('movement, opportunity attacks and retreating', () => {
       skills: { shoot: bow, attack: melee },
       units: [
         { ...archerWith(['shoot'], [{ skill: 'shoot' }]), hp: 1 },
-        { ...brute, attributes: { str: 40, dex: 40, int: 1, vit: 40, wis: 1 } },
+        { ...brute, attributes: { str: 40, dex: 40, int: 1, vit: 40, energy: 1 } },
       ],
     });
     const death = r.events.findIndex((e) => e.t === 'death' && e.unit === 'archer');
@@ -362,7 +362,7 @@ describe('movement, opportunity attacks and retreating', () => {
       units: [
         archerWith(['shoot'], [{ skill: 'shoot' }]),
         unitDef('caster', 'party', ['stun'], [{ skill: 'stun' }], {
-          attributes: { str: 1, dex: 60, int: 5, vit: 40, wis: 1 },
+          attributes: { str: 1, dex: 60, int: 5, vit: 40, energy: 1 },
         }),
         stunned,
       ],

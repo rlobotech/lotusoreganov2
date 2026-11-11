@@ -13,7 +13,7 @@ function setup(ai: AIRule[], enemies: Array<[number, number, number?]>, own = ['
   const foes = enemies.map(([x, y, str], i) =>
     stateOf(
       unitDef(`e${i}`, 'enemy', ['attack'], [], {
-        attributes: { str: str ?? 10, dex: 5, int: 5, vit: 10, wis: 5 },
+        attributes: { str: str ?? 10, dex: 5, int: 5, vit: 10, energy: 5 },
       }),
       x,
       y,

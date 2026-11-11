@@ -53,7 +53,7 @@ function sampleWith(seed: number, enemy: Partial<UnitDef>, party?: Partial<UnitD
 describe('statuses that last the whole fight', () => {
   const dummy = (statuses?: StatusDef[]) =>
     unitDef('d', 'enemy', [], [], {
-      attributes: { str: 1, dex: 1, int: 1, vit: 900, wis: 1 },
+      attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 },
       ...(statuses ? { statuses } : {}),
     });
 
@@ -231,11 +231,11 @@ describe('pushing skills', () => {
   });
   const caster = (skill: SkillDef) =>
     unitDef('caster', 'enemy', [skill.id], [{ skill: skill.id }], {
-      attributes: { str: 5, dex: 5, int: 40, vit: 40, wis: 10 },
+      attributes: { str: 5, dex: 5, int: 40, vit: 40, energy: 10 },
     });
   const target = (id: string, extra: Partial<UnitDef> = {}) =>
     unitDef(id, 'party', [], [], {
-      attributes: { str: 1, dex: 1, int: 1, vit: 900, wis: 1 },
+      attributes: { str: 1, dex: 1, int: 1, vit: 900, energy: 1 },
       ...extra,
     });
   const play = (skill: SkillDef, units: UnitDef[], a = arena()) =>

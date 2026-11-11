@@ -24,7 +24,7 @@ const mend: SkillDef = {
   name: 'Mend',
   kind: 'heal',
   source: 'spell',
-  attr: 'wis',
+  attr: 'energy',
   power: 10,
   range: 4,
   manaCost: 0,
@@ -37,7 +37,7 @@ function fight(mods?: { power?: number; rounds?: number }) {
     ...(mods ? { skillMods: { bolt: mods } } : {}),
   });
   const target = unitDef('t', 'enemy', [], [], {
-    attributes: { str: 1, dex: 1, int: 1, vit: 400, wis: 1 },
+    attributes: { str: 1, dex: 1, int: 1, vit: 400, energy: 1 },
   });
   return runCombat({
     seed: 4,

@@ -94,16 +94,16 @@ export const BASES: readonly ItemBase[] = [
   {
     name: 'Oak Mace',
     slot: 'weapon',
-    main: 'wis',
+    main: 'energy',
     second: 'str',
     weapon: { kind: 'mace', hands: 1, type: 'smash', quality: 0.95 },
-    requires: 'wis',
+    requires: 'energy',
   },
   {
     name: 'Gnarled Staff',
     slot: 'weapon',
     main: 'int',
-    second: 'wis',
+    second: 'energy',
     weapon: { kind: 'staff', hands: 2, type: 'smash', quality: 0.9 },
     requires: 'int',
   },
@@ -143,7 +143,7 @@ export const BASES: readonly ItemBase[] = [
     name: 'Spell Tome',
     slot: 'offhand',
     main: 'int',
-    second: 'wis',
+    second: 'energy',
     armor: { types: MAGIC7, share: 0.25 },
   },
   {
@@ -156,7 +156,7 @@ export const BASES: readonly ItemBase[] = [
   {
     name: 'Cloth Hood',
     slot: 'head',
-    main: 'wis',
+    main: 'energy',
     second: 'int',
     armor: { types: MAGIC7, share: 0.2 },
   },
@@ -178,7 +178,7 @@ export const BASES: readonly ItemBase[] = [
   {
     name: 'Cloth Robe',
     slot: 'body',
-    main: 'wis',
+    main: 'energy',
     second: 'int',
     armor: { types: MAGIC7, share: 0.4 },
   },
@@ -190,7 +190,7 @@ export const BASES: readonly ItemBase[] = [
     armor: { types: ['cut', 'piercing', 'earth', 'water'], share: 0.15 },
   },
   { name: 'Copper Ring', slot: 'ring', main: 'str', second: 'dex' },
-  { name: 'Bone Charm', slot: 'charm', main: 'int', second: 'wis' },
+  { name: 'Bone Charm', slot: 'charm', main: 'int', second: 'energy' },
 ];
 
 export const baseByName = (name: string): ItemBase => {
