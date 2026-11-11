@@ -1,0 +1,91 @@
+# Spellbook rebuild: skill rows, class books, all heroes at once
+
+Status: planned, waiting for the go-ahead (phase 1 not started).
+
+## Goal
+
+Rebuild the Spellbook tab the way the Attributes tab was built: portraits on top, every hero in a column
+at the same time, and inside each column the equipped items, a skill box (active slots and available
+skills) and a Diablo 2 style skill tree. Skills are laid out in rows of up to 3, one row per 5 class
+skill levels, and a skill book now opens a whole class tree instead of one skill.
+
+## Decisions so far (from the request and the answers)
+
+- Layout like the Attributes tab: portrait list, then one column per hero with its equipment, the skill
+  box and the tree. The list view goes away.
+- Skill box has a fixed height. Active skills on top never move; below them the available skills scroll.
+  - Active: 6 boxes, plus locked boxes for the 7th (character level 30) and 8th (level 60), as today.
+  - Available: grouped by class, a class heading only when the hero has a skill of that class. Passive
+    skills are not listed here.
+  - Click an available skill: it goes into the first empty active box (full: nothing happens). Click an
+    active skill: it is removed. Drag works both ways. A skill an AI rule uses cannot be removed (the
+    message says which rule).
+- Skill tree: rows of 1 to 3 skills (never 0, never 4). Row 1 is class level 0, row 2 is 5, row 3 is 10
+  and so on for every tree. Arrows show "needs the previous skill at level N"; skills that only need the
+  class level have no arrow. Requirements on other classes stay possible.
+- No text in the tree: hover an icon for name, level, requirements, what it does and what the next level
+  adds (not shown at max level).
+- Top of the tree: arrows left and right when the hero has more than one class; the class name in the
+  middle with its class level and the maximum (100). Tabs/order stay as today (by class level).
+- Passive masteries are normal tree nodes (different icon shape), leveled by use as today, but never in
+  the active slots or the available list.
+- Starters: a row holds at most 3, so classes with 4 or 5 starters spill into row 2. A class book teaches
+  row 1 only.
+- Every existing skill is re-placed into a row (layout below, for review).
+- Skill books that teach a single middle skill are removed. A class book is read in the Inventory tab, not
+  in the Spellbook.
+
+## Assumptions I will build on unless told otherwise
+
+- A hero knows row 1 of its own class from the start (today's starters). Other classes open only by
+  reading a class book.
+- Once a class tree is open, its later skills are learned on their own when the requirements are met, for
+  any hero (no more "only your own class", no more `bookOnly`). Chain Lightning loses its book-only flag.
+- A row's class level requirement is exactly (row - 1) x 5, so it is stored by the row, not typed twice.
+- Reading a book in the Inventory: a "Read" button in the item popover plus dropping the book on a hero
+  portrait or figure. Reading a book of a class the hero already opened is refused.
+- Saved games: single-skill books in bags, shops and caravans become the class book of that skill's
+  class; skills already learned stay learned.
+
+## Proposed layout of the 11 trees (row = class level 0, 5, 10, 15, 20, 25...)
+
+| Class | Row 1 (book) | Row 2 (5) | Row 3 (10) | Later |
+|---|---|---|---|---|
+| Warrior | Sword 1H Mastery, Sword 2H Mastery, Slash | Shield Mastery, Defensive Stance | Power Strike (Slash 2), Stand Firm (Stance 2), War Cry | Lunge (Power Strike 2) row 4, Whirlwind (Lunge 3) row 7 |
+| Barbarian | Axe Dual Mastery, Axe 2H Mastery, Savage Chop | Chop (Savage Chop 2) | Rend (Chop 2) | |
+| Paladin | Holy Mace Mastery, Mace 2H Mastery, Righteous Strike | Lay on Hands | Crushing Blow (Righteous Strike 2) | Stunning Bash (Crushing Blow 2) row 4 |
+| Priest | Mace 1H Mastery, Blunt Strike, Less Heal | Holy Bolt | | Greater Heal (Less Heal 2) row 4 |
+| Mage | Arcane Focus, Fire Bolt, Ice Bolt | Lightning Bolt, Staff Strike, Rain | Fireball (Fire Bolt 2) | |
+| Warlock | Dark Focus, Demonology Mastery, Void Bolt | Summon Imp (Demonology 1) | | |
+| Necromancer | Death Focus, Necromancy Mastery, Summon Skeleton | | | |
+| Shaman | Spirit Focus, Spirit Flame, Gust | Storm Bolt | | Chain Lightning (Storm Bolt 2) row 5 |
+| Druid | Nature Focus, Poison Dart, Fortify | Stone Spike | | |
+| Rogue | Dagger Mastery, Nick, Dash | Stab (Nick 2), Quick Cut | Vanish Strike (Stab 2), Shadow Step (Dash 2) | Throat Cut (Vanish Strike 2) row 6 |
+| Ranger | Bow Mastery, Ricochet Arrow | Shoot (Ricochet 2), Poison Arrow | Backstep Shot (Shoot 2) | Volley (Poison Arrow 2) row 6 |
+
+Columns are chosen so that a parent sits straight above its child where possible and no two arrows cross;
+a test checks this for every tree. Trees are small today and grow row by row as you send new skills.
+
+## Phases
+
+1. **Tree data and rules (world).** Add `row` and `col` to every tree node, derive the class level
+   requirement from the row, add the validator (1 to 3 per row, no empty row between, row 1 has only
+   starters, no crossing arrows, parent in an earlier row). Class books (`teachesClass`) replace skill
+   books; the bag, shop, loot and caravan data are migrated. Own-tree-only learning and `bookOnly` go.
+   Tests for the layout, books and unlocking.
+2. **API and server.** Skill info carries row, col and requirements as data; member info carries what the
+   tab needs (open classes, class levels, carried order). Learn endpoint reads a class book. Migration for
+   saved books. Server and shared tests.
+3. **Reading books in the Inventory.** Read button, drop on a hero, messages; the class book hover card.
+4. **Spellbook tab, skill box.** Column per hero (portrait list, equipment header like the Attributes
+   tab), active and available lists, click and drag, scrolling, locked slots, hover texts for every part.
+5. **Spellbook tab, skill tree.** Rows and arrows (SVG), icon states (learned with level, carried, ready,
+   locked, passive shape), hover card with next level gain, class arrows and header, scrolling inside the
+   fixed box. Remove the old tree and list views.
+6. **Docs and deploy.** README, plan notes, full checks, commit and deploy.
+
+## Open points to settle later (not blocking)
+
+- Columns inside a tree when a parent has two children.
+- Exact text for "what the next level gives" per skill: starts as +5% skill power and a line per skill
+  that has something special (status rounds, summon limits, cooldown).
