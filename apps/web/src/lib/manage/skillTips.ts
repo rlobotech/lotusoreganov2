@@ -298,3 +298,47 @@ export const cardAttr = (
   m: MemberInfo,
   opts: { note?: string; warn?: string } = {},
 ): string => JSON.stringify(skillCard(s, m, opts));
+
+/** The card of the weapon attack for one hero: the weapon in hand, its damage, range and hands. */
+export function weaponAttackCard(m: MemberInfo): SkillCardData {
+  const item = m.equipment.weapon;
+  const w = m.combat.weapon;
+  const type = w?.type.toLowerCase() as keyof typeof DAMAGE_COLORS | undefined;
+  const flat = m.combat.gains.physical;
+  const stats: Array<{ label: string; value: string }> = [
+    { label: 'Type', value: w ? `Attack · ${cap(w.type.toLowerCase())}` : 'Attack · Physical' },
+    { label: 'Range', value: item?.kind === 'bow' ? 'Ranged' : 'Melee' },
+    { label: 'Mana', value: 'None' },
+  ];
+  if (item?.kind) stats.push({ label: 'Weapon', value: cap(item.kind) });
+  if (item?.hands)
+    stats.push({ label: 'Hands', value: item.hands === 2 ? 'Two-handed' : 'One-handed' });
+  return {
+    name: 'Weapon attack',
+    initials: '⚔',
+    color: (type && DAMAGE_COLORS[type]) || '#c9a84a',
+    passive: false,
+    sub: item ? item.name : 'Bare hands',
+    levelText: 'Always available',
+    progress: null,
+    progressText: '',
+    output: w
+      ? {
+          min: w.min + flat,
+          max: w.max + flat,
+          label: `${cap(w.type.toLowerCase())} damage`,
+          color: (type && DAMAGE_COLORS[type]) || '#c9a84a',
+          heal: false,
+        }
+      : null,
+    description: [
+      item
+        ? `Hits one enemy with your ${item.name}.`
+        : 'No weapon in hand: hits one enemy with bare hands.',
+    ],
+    stats,
+    power: null,
+    next: null,
+    needs: [],
+  };
+}

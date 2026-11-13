@@ -2,7 +2,7 @@
   import { WAIT_ID, WEAPON_ATTACK_ID, type MemberInfo, type SkillInfo } from '@game/shared';
   import { DAMAGE_COLORS } from '../inventory/itemUi.ts';
   import { actionName, specialTip } from './aiView.ts';
-  import { cardAttr } from './skillTips.ts';
+  import { cardAttr, weaponAttackCard } from './skillTips.ts';
   import { initials } from './skillTree.ts';
 
   /** The round icon of a row's action: a skill (hover: its Spellbook card), the weapon attack or wait. */
@@ -27,8 +27,14 @@
   class:special={!s}
   style:--c={color || 'var(--gold)'}
   style:--size="{size}px"
-  data-tip={s ? undefined : specialTip(id, member) || actionName(id, catalog)}
-  data-card={s ? cardAttr(s, member) : undefined}
+  data-tip={s || id === WEAPON_ATTACK_ID
+    ? undefined
+    : specialTip(id, member) || actionName(id, catalog)}
+  data-card={s
+    ? cardAttr(s, member)
+    : id === WEAPON_ATTACK_ID
+      ? JSON.stringify(weaponAttackCard(member))
+      : undefined}
 >
   {glyph}
 </span>
