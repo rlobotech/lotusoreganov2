@@ -45,6 +45,7 @@
   let error = $state('');
   let sure = $state(false);
   let discard = $state(false);
+  let askDelete = $state(-1);
   let busy = $state(false);
   // The list as it was when Edit was pressed, for Cancel.
   let snapshot: { rows: AiRuleInfo[]; autoAdd: boolean } | null = null;
@@ -134,15 +135,15 @@
         {#if editing}
           <button
             type="button"
-            class="small"
-            class:warn={!m.aiAutoAdd}
+            class="small auto"
+            class:on={m.aiAutoAdd}
             disabled={busy}
             data-tip={m.aiAutoAdd
-              ? 'Auto-add rows: On\nCarrying a skill adds a row for it. Click to turn off.'
-              : 'Auto-add rows: Off\nCarrying a skill adds nothing. Click to turn on.'}
+              ? 'Auto Add: On\nNew active skills are automatically added to the AI. Click to turn off.'
+              : 'Auto Add: Off\nNew active skills are not added to the AI. Click to turn on.'}
             onclick={() => void run(m.ai.map(copyRow), !m.aiAutoAdd)}
           >
-            Auto-add: {m.aiAutoAdd ? 'On' : 'Off'}
+            Auto Add
           </button>
           <button
             type="button"
@@ -234,9 +235,17 @@
                 >
                 <button
                   type="button"
+                  class:warn={askDelete === i}
                   title="Delete row"
                   disabled={busy}
-                  onclick={() => void remove(i)}>×</button
+                  onblur={() => (askDelete = -1)}
+                  onclick={() => {
+                    if (askDelete !== i) askDelete = i;
+                    else {
+                      askDelete = -1;
+                      void remove(i);
+                    }
+                  }}>{askDelete === i ? 'Delete?' : '×'}</button
                 >
               {/if}
             </span>
@@ -306,6 +315,15 @@
   .small {
     padding: 1px 8px;
     font-size: 11px;
+  }
+  .auto {
+    background: #2a2630;
+    color: var(--muted);
+  }
+  .auto.on {
+    background: #1d3a1d;
+    border-color: #3f8a3f;
+    color: #9fe39f;
   }
   .edit.on,
   .warn {

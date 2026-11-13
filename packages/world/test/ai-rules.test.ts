@@ -60,7 +60,7 @@ describe('AI row validation', () => {
     expect(ok({ skill: 'ember', before: { mode: 'fly' } })).toMatch(/unknown move/);
     expect(ok({ skill: 'ember', before: { mode: 'keep_range' } })).toMatch(/1 to 12/);
     expect(ok({ skill: 'wait', before: { mode: 'toward' } })).toMatch(/does not move/);
-    expect(ok({ skill: 'heal' })).toMatch(/unknown skill|not carried/);
+    expect(ok({ skill: 'heal' })).toMatch(/unknown skill|not active/);
   });
 
   it('saving keeps the known fields and drops anything unknown', () => {
@@ -192,7 +192,7 @@ describe('the AI follows the carried skills', () => {
 
   it('the AI cannot use a skill that is not carried, nor the basic attack skill', () => {
     expect(validateAiRules([{ skill: 'ember' }], ['ember'])).toBeNull();
-    expect(validateAiRules([{ skill: 'ember' }], [])).toMatch(/not carried/);
+    expect(validateAiRules([{ skill: 'ember' }], [])).toMatch(/not active/);
     expect(validateAiRules([{ skill: 'attack' }], ['attack'])).toMatch(/weapon attack/);
   });
 

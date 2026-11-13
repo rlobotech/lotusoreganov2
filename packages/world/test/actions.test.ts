@@ -227,7 +227,7 @@ describe('combat AI', () => {
     ).toBeNull();
     expect(validateAiRules([], known)).toBeNull();
     expect(validateAiRules('nope', known)).not.toBeNull();
-    expect(validateAiRules([{ skill: 'fireball' }], known)).toMatch(/not carried/);
+    expect(validateAiRules([{ skill: 'fireball' }], known)).toMatch(/not active/);
     expect(validateAiRules([{ skill: 'made_up' }], known)).toMatch(/unknown skill/);
     expect(
       validateAiRules(

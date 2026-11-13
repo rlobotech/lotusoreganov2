@@ -465,7 +465,7 @@ export function validateAiRules(rules: unknown, carried: readonly string[]): str
     if (!special) {
       if (typeof row.skill !== 'string' || !SKILLS[row.skill]) return `${at}: unknown skill`;
       if (row.skill === 'attack') return `${at}: use the weapon attack`;
-      if (!carried.includes(row.skill)) return `${at}: that skill is not carried`;
+      if (!carried.includes(row.skill)) return `${at}: that skill is not active`;
     }
     if (row.on !== undefined && typeof row.on !== 'boolean') return `${at}: bad switch`;
     const allowed = rowTargets(row.skill);

@@ -18,7 +18,7 @@
     s?.damageType ? (DAMAGE_COLORS[s.damageType as keyof typeof DAMAGE_COLORS] ?? '') : '',
   );
   const glyph = $derived(
-    id === WEAPON_ATTACK_ID ? '⚔' : id === WAIT_ID ? '…' : initials(actionName(id, catalog)),
+    id === WEAPON_ATTACK_ID ? '⚔' : id === WAIT_ID ? 'W' : initials(actionName(id, catalog)),
   );
 </script>
 
@@ -50,7 +50,11 @@
     cursor: help;
     user-select: none;
   }
+  /* Weapon attack and wait: round like a skill, in gold. */
   .icon.special {
-    border-radius: 7px;
+    font-size: calc(var(--size) * 0.5);
+    border-width: 2px;
+    background: radial-gradient(circle at 35% 30%, #5a4a22, #1c1710 80%);
+    box-shadow: inset 0 0 0 1px #00000066;
   }
 </style>

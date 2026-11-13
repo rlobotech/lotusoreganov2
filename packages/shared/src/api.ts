@@ -136,7 +136,7 @@ export interface MemberInfo {
   /** Skills of the trees the character has opened that it cannot learn yet, with what is missing. */
   locked: Array<{ skill: string; missing: string }>;
   ai: AiRuleInfo[];
-  /** Carrying a skill adds a row for it to the AI. */
+  /** Activating a skill adds a row for it to the AI. */
   aiAutoAdd: boolean;
 }
 

@@ -197,7 +197,7 @@ export interface Member {
   ai: AIRule[];
   /** 2: the rows of the gambit AI. Older saves had the first AI and start over with the default. */
   aiModel?: number;
-  /** Carrying a skill adds a row for it to the AI (default on). */
+  /** Activating a skill adds a row for it to the AI (default on). */
   aiAutoAdd?: boolean;
 }
 

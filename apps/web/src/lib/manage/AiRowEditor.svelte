@@ -117,21 +117,21 @@
 
 <div class="editor">
   <section>
-    <h5>Skill</h5>
     <div class="skillrow">
+      <h5>Skill</h5>
+      <h5>{isWait ? '' : 'Target'}</h5>
       <button
         type="button"
         class="pick"
         title="Change the skill"
         onclick={() => (pickingSkill = !pickingSkill)}
       >
-        <AiIcon id={row.skill} {member} {catalog} size={36} />
+        <AiIcon id={row.skill} {member} {catalog} size={32} />
         <span>{actionName(row.skill, catalog)}</span>
         <span class="muted">▾</span>
       </button>
       {#if !isWait}
         <label class="target">
-          <span class="h">Target</span>
           <select
             value={aim}
             disabled={targets.length < 2}
@@ -304,12 +304,16 @@
     font-size: 11px;
   }
   .skillrow {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 8px;
+  }
+  .pick,
+  .target select {
+    height: 44px;
+    box-sizing: border-box;
   }
   .pick {
-    flex: 1;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -322,15 +326,10 @@
   }
   .target {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 96px;
   }
-  .h {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--gold);
+  .target select {
+    flex: 1;
+    min-width: 0;
   }
   .grid {
     display: flex;
@@ -382,7 +381,7 @@
     font-style: italic;
   }
   .ctext input[type='number'] {
-    width: 48px;
+    width: 68px;
   }
   .tools {
     display: flex;
@@ -442,7 +441,7 @@
     max-width: 190px;
   }
   .move input[type='number'] {
-    width: 44px;
+    width: 56px;
   }
   .free {
     display: flex;
