@@ -57,7 +57,7 @@ All prompts start with "Pixel art fantasy RPG monster of" or "Pixel art fantasy 
 Type: **Humanoid** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a goblin, small and hunched, big pointed ears, long nose, sharp teeth, idle stance. Wears a ragged leather vest and a patched loincloth, holds a rusty short blade in one hand. Color identity: sickly yellow-green skin, brown leather, rusty orange metal.
+Pixel art fantasy RPG monster of a tiny goblin, much shorter than a human, only about 18 pixels tall in the 32x32 canvas with empty space around it, a small compact body with short legs and a big head, hunched, big pointed ears, long nose, sharp teeth, idle stance. Wears a ragged leather vest and a patched loincloth, holds a rusty short blade in one hand. Color identity: sickly yellow-green skin, brown leather, rusty orange metal.
 ```
 
 Palette:
