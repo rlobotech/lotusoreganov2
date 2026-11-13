@@ -40,9 +40,9 @@
   let editing = $state<string | null>(null);
 
   /** Saves the whole list of a hero (each row is confirmed on its own, the list goes together). */
-  async function save(m: MemberInfo, rows: AiRuleInfo[]): Promise<string> {
+  async function save(m: MemberInfo, rows: AiRuleInfo[], autoAdd?: boolean): Promise<string> {
     if (!m.mine) return '';
-    return manage(() => api.setAi(party.id, m.id, rows));
+    return manage(() => api.setAi(party.id, m.id, rows, autoAdd));
   }
 
   async function reset(m: MemberInfo): Promise<string> {
@@ -94,7 +94,7 @@
             {catalog}
             selected={m.id === memberId}
             editing={editing === m.id}
-            save={(rows) => save(m, rows)}
+            save={(rows, autoAdd) => save(m, rows, autoAdd)}
             reset={() => reset(m)}
             onedit={() => edit(m)}
           />

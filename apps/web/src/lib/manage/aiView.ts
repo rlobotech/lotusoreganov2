@@ -2,7 +2,10 @@ import {
   CONDITION_CATALOG,
   WAIT_ID,
   WEAPON_ATTACK_ID,
+  MOVE_CATALOG,
   type AiConditionInfo,
+  type AiMoveInfo,
+  type MemberInfo,
   type AiRuleInfo,
   type AiTargetName,
   type ConditionCatalogEntry,
@@ -197,3 +200,47 @@ export const STATUS_CHOICES = Object.entries(STATUS_INFO).map(([id, s]) => ({ id
 
 /** A copy of a row from reactive state. */
 export const copyRow = (row: AiRuleInfo): AiRuleInfo => JSON.parse(JSON.stringify(row));
+
+// ---- Carried skills, weapon attack, moves in words ----
+
+/** The skills a row can use: the active (carried) ones that can be aimed. */
+export const carriedSkills = (
+  member: Pick<MemberInfo, 'equipped'>,
+  catalog: readonly SkillInfo[],
+): SkillInfo[] =>
+  member.equipped
+    .map((id) => catalog.find((s) => s.id === id))
+    .filter((s): s is SkillInfo => !!s && !s.passive && s.targets.length > 0);
+
+/** The hover text of the weapon attack: what it is and the damage of the weapon in hand. */
+export function weaponAttackTip(m: Pick<MemberInfo, 'combat'>): string {
+  const w = m.combat.weapon;
+  const hit = w
+    ? `Damage ${w.min + m.combat.gains.physical}-${w.max + m.combat.gains.physical} ${w.type.toLowerCase()}`
+    : 'No weapon in hand: bare hands.';
+  return `Weapon attack\nThe basic attack of the weapon in hand.\n${hit}`;
+}
+
+/** The hover text of an action that is not a skill of the catalog. */
+export const specialTip = (id: string, m: Pick<MemberInfo, 'combat'>): string =>
+  id === WEAPON_ATTACK_ID
+    ? weaponAttackTip(m)
+    : id === WAIT_ID
+      ? 'Wait\nDoes nothing this turn. Nothing below it is tried.'
+      : '';
+
+/** A move in words: "Keep a range of 3 from the enemy", with "(ignores free hits)". */
+export function moveText(mv: AiMoveInfo): string {
+  const def = MOVE_CATALOG.find((m) => m.mode === mv.mode);
+  let text = def?.label ?? mv.mode;
+  if (mv.value !== undefined) text = text.replace(/\bX\b/, String(mv.value));
+  return mv.ignoreFreeHits ? `${text} (ignores free hits)` : text;
+}
+
+/** The moves of a row for the edit view: "Before: ...", "After: ...". */
+export function moveChips(row: AiRuleInfo): Array<{ when: 'Before' | 'After'; text: string }> {
+  const out: Array<{ when: 'Before' | 'After'; text: string }> = [];
+  if (row.before) out.push({ when: 'Before', text: moveText(row.before) });
+  if (row.after) out.push({ when: 'After', text: moveText(row.after) });
+  return out;
+}

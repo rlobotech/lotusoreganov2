@@ -159,9 +159,10 @@ export const api = {
       'POST',
       `/parties/${partyId}/members/${memberId}/reset-points`,
     ),
-  setAi: (partyId: string, memberId: string, rules: AiRuleInfo[]) =>
+  setAi: (partyId: string, memberId: string, rules: AiRuleInfo[], autoAdd?: boolean) =>
     request<{ party: PartySummary }>('PUT', `/parties/${partyId}/members/${memberId}/ai`, {
       rules,
+      ...(autoAdd === undefined ? {} : { autoAdd }),
     }),
   resetAi: (partyId: string, memberId: string) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/members/${memberId}/ai/reset`),

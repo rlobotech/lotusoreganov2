@@ -256,7 +256,9 @@ export function planTurn(
     const r = getReach();
     const move = unit.movesLeft;
     const closeIn = rule.before?.mode === 'toward' || rule.before?.mode === 'toward_weakest';
-    const ranged = skill.range > 1 && !closeIn;
+    // A hero walks only as far as the row needs: stepping away is a move the player writes in the row.
+    // Monsters and summons keep looking for the safest tile that reaches.
+    const ranged = skill.range > 1 && !closeIn && unit.def.model !== 'hero';
     let best = -1;
     let bestScore = -Infinity;
     let nearest = -1;

@@ -257,11 +257,11 @@ export function createMember(index: number, t: MemberTemplate, level = 1): Membe
     skillXp: {},
     equipped: [],
     ai: [],
-    aiModel: 2,
+    aiModel: 3,
   };
   startSkills(m, level);
-  m.ai = defaultAi(m);
   autoEquip(m, level);
+  m.ai = defaultAi(m);
   m.equipment = starterGear(cls.kit, m.id, level);
   m.attrModel = 2;
   // One point per level gained so far.
@@ -296,9 +296,10 @@ export function normalizeMember(m: Member, level = 1): Member {
   }
   // A member saved before skill levels: every learned skill of the tree is at level 1.
   if (Object.keys(m.skillLevels).length === 0) startSkills(m, 1);
-  if (m.aiModel !== 2 || !Array.isArray(m.ai)) {
+  // Saved with rows for skills that were not carried (model 2): starts over with the default rows.
+  if (m.aiModel !== 3 || !Array.isArray(m.ai)) {
     m.ai = defaultAi(m);
-    m.aiModel = 2;
+    m.aiModel = 3;
   }
   return m;
 }

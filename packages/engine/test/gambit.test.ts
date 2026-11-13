@@ -378,6 +378,22 @@ describe('moves', () => {
   });
 });
 
+describe('a hero walks only as the rows say', () => {
+  const hero = (rows: AIRule[]) => {
+    const me = stateOf(unitDef('me', 'party', ['bolt'], [], { ai: rows, model: 'hero' }), 5, 3);
+    const foe = stateOf(unitDef('e0', 'enemy', ['attack'], []), 7, 3);
+    return { me, foe, units: [me, foe] };
+  };
+
+  it('a ranged skill is used from where the hero stands, with no step back first', () => {
+    const { me, units } = hero([{ skill: 'bolt', after: { mode: 'kite', ignoreFreeHits: true } }]);
+    const p = planTurn(grid, units, skills, me);
+    expect(p.kind).toBe('act');
+    expect(p.kind === 'act' && p.before).toEqual([]);
+    expect(p.kind === 'act' && p.path).toEqual([]);
+  });
+});
+
 describe('the first AI as rows', () => {
   it('turns filters, conditions and an order into conditions, in the same terms', () => {
     const row = upgradeRule({

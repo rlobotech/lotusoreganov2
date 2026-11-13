@@ -1,28 +1,25 @@
 <script lang="ts">
   import {
     MAX_AI_ROWS,
-    WAIT_ID,
     WEAPON_ATTACK_ID,
     type AiRuleInfo,
     type MemberInfo,
     type SkillInfo,
   } from '@game/shared';
-  import { DAMAGE_COLORS } from '../inventory/itemUi.ts';
+  import AiIcon from './AiIcon.svelte';
   import AiRowEditor from './AiRowEditor.svelte';
   import {
-    actionName,
     conditionsTip,
     copyRow,
     dropDraft,
     effectiveTarget,
+    moveChips,
     shownConditions,
     swapDrafts,
     swapped,
     TARGET_LABELS,
     toggled,
   } from './aiView.ts';
-  import { cardAttr } from './skillTips.ts';
-  import { initials } from './skillTree.ts';
 
   let {
     member: m,
@@ -38,7 +35,7 @@
     selected: boolean;
     editing: boolean;
     /** Saves the whole list; returns an error message or ''. */
-    save: (rows: AiRuleInfo[]) => Promise<string>;
+    save: (rows: AiRuleInfo[], autoAdd?: boolean) => Promise<string>;
     onedit: () => void;
     reset: () => Promise<string>;
   } = $props();
@@ -47,13 +44,20 @@
   let drafts = $state<Record<number, AiRuleInfo>>({});
   let error = $state('');
   let sure = $state(false);
+  let discard = $state(false);
   let busy = $state(false);
+  // The list as it was when Edit was pressed, for Cancel.
+  let snapshot: { rows: AiRuleInfo[]; autoAdd: boolean } | null = null;
 
   $effect(() => {
-    if (!editing) {
+    if (editing) {
+      snapshot ??= { rows: m.ai.map(copyRow), autoAdd: m.aiAutoAdd };
+    } else {
+      snapshot = null;
       drafts = {};
       error = '';
       sure = false;
+      discard = false;
     }
   });
 
@@ -62,23 +66,9 @@
     ...(m.ai.length in drafts ? [drafts[m.ai.length]!] : []),
   ]);
 
-  const skillOf = (id: string) => catalog.find((s) => s.id === id);
-  const color = (id: string) => {
-    const t = skillOf(id)?.damageType;
-    return t ? (DAMAGE_COLORS[t as keyof typeof DAMAGE_COLORS] ?? '') : '';
-  };
-  const glyph = (id: string) =>
-    id === WEAPON_ATTACK_ID ? '⚔' : id === WAIT_ID ? '…' : initials(actionName(id, catalog));
-  const iconTip = (id: string) =>
-    id === WEAPON_ATTACK_ID
-      ? 'Weapon attack\nThe basic attack of the weapon in hand.'
-      : id === WAIT_ID
-        ? 'Wait\nDoes nothing this turn. Nothing below it is tried.'
-        : '';
-
-  async function run(rowsToSave: AiRuleInfo[]): Promise<boolean> {
+  async function run(rowsToSave: AiRuleInfo[], autoAdd?: boolean): Promise<boolean> {
     busy = true;
-    error = await save(rowsToSave);
+    error = await save(rowsToSave, autoAdd);
     busy = false;
     return !error;
   }
@@ -113,6 +103,16 @@
     if (await run(m.ai.filter((_, k) => k !== i).map(copyRow))) drafts = dropDraft(drafts, i);
   }
 
+  /** Cancel: after asking, puts the list back as it was when Edit was pressed. */
+  async function cancelAll() {
+    if (!discard) {
+      discard = true;
+      return;
+    }
+    discard = false;
+    if (snapshot && (await run(snapshot.rows.map(copyRow), snapshot.autoAdd))) onedit();
+  }
+
   async function setDefault() {
     if (!sure) {
       sure = true;
@@ -132,7 +132,18 @@
     {#if m.mine}
       <span class="head">
         {#if editing}
-          <button type="button" class="small" disabled={busy} onclick={add}>+ Row</button>
+          <button
+            type="button"
+            class="small"
+            class:warn={!m.aiAutoAdd}
+            disabled={busy}
+            data-tip={m.aiAutoAdd
+              ? 'Auto-add rows: On\nCarrying a skill adds a row for it. Click to turn off.'
+              : 'Auto-add rows: Off\nCarrying a skill adds nothing. Click to turn on.'}
+            onclick={() => void run(m.ai.map(copyRow), !m.aiAutoAdd)}
+          >
+            Auto-add: {m.aiAutoAdd ? 'On' : 'Off'}
+          </button>
           <button
             type="button"
             class="small"
@@ -142,6 +153,16 @@
             onblur={() => (sure = false)}
           >
             {sure ? 'Replace all rows?' : 'Set default AI'}
+          </button>
+          <button
+            type="button"
+            class="small"
+            class:warn={discard}
+            disabled={busy}
+            onclick={() => void cancelAll()}
+            onblur={() => (discard = false)}
+          >
+            {discard ? 'Discard all changes?' : 'Cancel'}
           </button>
         {/if}
         <button type="button" class="small edit" class:on={editing} onclick={onedit}>
@@ -153,7 +174,6 @@
   {#if error}<p class="bad">{error}</p>{/if}
   <ol class="rows">
     {#each rows as row, i (i)}
-      {@const s = skillOf(row.skill)}
       {@const target = effectiveTarget(row, catalog)}
       {@const { chips, more } = shownConditions(row)}
       {@const isOpen = i in drafts}
@@ -172,15 +192,7 @@
           >
             {row.on === false ? 'Off' : 'On'}
           </button>
-          <span
-            class="icon"
-            class:special={!s}
-            style:--c={color(row.skill) || 'var(--gold)'}
-            data-tip={s ? undefined : iconTip(row.skill) || actionName(row.skill, catalog)}
-            data-card={s ? cardAttr(s, m) : undefined}
-          >
-            {glyph(row.skill)}
-          </span>
+          <AiIcon id={row.skill} member={m} {catalog} />
           <span class="target" class:none={!target}>
             {target ? TARGET_LABELS[target] : '–'}
           </span>
@@ -189,6 +201,11 @@
               <span class="chip" class:optional={c.optional}>{c.text}</span>
             {/each}
             {#if more > 0}<span class="chip more">+{more}</span>{/if}
+            {#if editing}
+              {#each moveChips(row) as mv (mv.when)}
+                <span class="chip move"><b>{mv.when}:</b> {mv.text}</span>
+              {/each}
+            {/if}
           </span>
           {#if editing}
             <span class="end">
@@ -232,6 +249,15 @@
     {:else}
       <li class="muted small empty">No rows: this hero does nothing in a fight.</li>
     {/each}
+    {#if editing}
+      <li class="addrow">
+        <button
+          type="button"
+          disabled={busy || rows.length >= MAX_AI_ROWS || m.ai.length in drafts}
+          onclick={add}>+ Row</button
+        >
+      </li>
+    {/if}
   </ol>
 </section>
 
@@ -348,24 +374,6 @@
     border-color: #3f8a3f;
     color: #9fe39f;
   }
-  .icon {
-    width: 32px;
-    height: 32px;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    color: #fff;
-    border: 2px solid var(--c);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--c) 28%, #14111a);
-    cursor: help;
-    user-select: none;
-  }
-  .icon.special {
-    border-radius: 7px;
-  }
   .target {
     font-size: 11px;
     color: var(--text);
@@ -394,6 +402,16 @@
     font-style: italic;
     border-style: dashed;
     color: var(--muted);
+  }
+  .chip.move {
+    color: #9fc3ff;
+    border-color: #3a4a6a;
+  }
+  .addrow {
+    padding: 2px 0;
+  }
+  .addrow button {
+    padding: 2px 12px;
   }
   .chip.more {
     color: var(--gold);

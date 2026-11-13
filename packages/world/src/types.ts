@@ -197,6 +197,8 @@ export interface Member {
   ai: AIRule[];
   /** 2: the rows of the gambit AI. Older saves had the first AI and start over with the default. */
   aiModel?: number;
+  /** Carrying a skill adds a row for it to the AI (default on). */
+  aiAutoAdd?: boolean;
 }
 
 /** What a worn item does in combat, beyond its attribute bonuses. All optional. */

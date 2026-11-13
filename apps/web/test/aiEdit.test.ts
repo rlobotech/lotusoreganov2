@@ -2,6 +2,10 @@ import type { AiRuleInfo } from '@game/shared';
 import { describe, expect, it } from 'vitest';
 import {
   blankCondition,
+  carriedSkills,
+  moveChips,
+  moveText,
+  weaponAttackTip,
   conditionsFor,
   dropDraft,
   swapDrafts,
@@ -67,5 +71,39 @@ describe('the row editor helpers', () => {
     expect(swapped(['a', 'b'], 1, 2)).toEqual(['a', 'b']);
     expect(swapDrafts({ 0: 'x' }, 0, 1)).toEqual({ 1: 'x' });
     expect(dropDraft({ 0: 'a', 1: 'b', 2: 'c' }, 1)).toEqual({ 0: 'a', 1: 'c' });
+  });
+});
+
+describe('carried skills, weapon tip and moves in words', () => {
+  const catalog = [
+    { id: 'ember', targets: ['enemy' as const], passive: false },
+    { id: 'mastery', targets: [] as never[], passive: true },
+    { id: 'heal', targets: ['ally' as const] },
+  ] as unknown as Parameters<typeof carriedSkills>[1];
+
+  it('lists only carried skills that can be aimed, in the order carried', () => {
+    expect(
+      carriedSkills({ equipped: ['heal', 'mastery', 'ember', 'gone'] }, catalog).map((s) => s.id),
+    ).toEqual(['heal', 'ember']);
+  });
+
+  it('the weapon attack tip shows the weapon damage with the flat gains', () => {
+    const armed = {
+      combat: { weapon: { type: 'Physical', min: 4, max: 8 }, gains: { physical: 2 } },
+    } as unknown as Parameters<typeof weaponAttackTip>[0];
+    expect(weaponAttackTip(armed)).toBe(
+      'Weapon attack\nThe basic attack of the weapon in hand.\nDamage 6-10 physical',
+    );
+    const bare = { combat: { weapon: null, gains: { physical: 0 } } } as unknown as typeof armed;
+    expect(weaponAttackTip(bare)).toMatch(/bare hands/);
+  });
+
+  it('moves read as sentences', () => {
+    expect(moveText({ mode: 'keep_range', value: 4 })).toBe('Keep a range of 4 from the enemy');
+    expect(moveText({ mode: 'kite', ignoreFreeHits: true })).toMatch(/\(ignores free hits\)$/);
+    expect(moveChips({ skill: 'x', after: { mode: 'away' } })).toEqual([
+      { when: 'After', text: 'Get away from enemies' },
+    ]);
+    expect(moveChips({ skill: 'x' })).toEqual([]);
   });
 });

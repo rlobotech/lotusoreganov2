@@ -1,4 +1,5 @@
 import type { CombatEvent, DamageType, WeaponKind } from '@game/engine';
+import { addAiRow, defaultOrder } from './ai-default.ts';
 import {
   addSkillXp,
   equippedLimit,
@@ -55,7 +56,7 @@ export function learnSkill(m: Member, level: number, id: string): boolean {
   if (m.skills.includes(id)) return false;
   m.skills.push(id);
   if (SKILL_TREE[id]) m.skillLevels[id] = 1;
-  if (SKILL_TREE[id] && isUsable(id)) equipSkill(m, level, id);
+  if (SKILL_TREE[id] && isUsable(id) && !equipSkill(m, level, id)) addAiRow(m, id);
   return true;
 }
 
@@ -103,7 +104,7 @@ export function learnUnlocked(m: Member, level: number): string[] {
 /** Fills the free slots with the skills the AI uses first, then the other usable ones. */
 export function autoEquip(m: Member, level: number): void {
   const wanted = [
-    ...m.ai.map((r) => r.skill),
+    ...defaultOrder(m.skills),
     ...m.skills.filter((id) => isUsable(id) && SKILL_TREE[id]),
   ];
   for (const id of wanted) {

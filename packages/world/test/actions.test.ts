@@ -227,7 +227,7 @@ describe('combat AI', () => {
     ).toBeNull();
     expect(validateAiRules([], known)).toBeNull();
     expect(validateAiRules('nope', known)).not.toBeNull();
-    expect(validateAiRules([{ skill: 'fireball' }], known)).toMatch(/not learned/);
+    expect(validateAiRules([{ skill: 'fireball' }], known)).toMatch(/not carried/);
     expect(validateAiRules([{ skill: 'made_up' }], known)).toMatch(/unknown skill/);
     expect(
       validateAiRules(
@@ -268,6 +268,7 @@ describe('combat AI', () => {
 
   it('fights actually use the edited rules', () => {
     const p = party(2);
+    p.members.find((m) => m.id === 'm1')!.aiAutoAdd = false;
     setMemberAi(p, 'm1', [{ skill: 'weapon_attack' }]);
     const r = advance(p, 3 * 3600_000, W, cfg);
     const used = new Set<string>();

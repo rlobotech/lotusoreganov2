@@ -12,10 +12,12 @@
     type MoveModeName,
     type SkillInfo,
   } from '@game/shared';
+  import AiIcon from './AiIcon.svelte';
   import {
     actionName,
     aimOf,
     blankCondition,
+    carriedSkills,
     conditionsFor,
     SCOPE_LABELS,
     STATUS_CHOICES,
@@ -39,13 +41,11 @@
   const aim = $derived(aimOf(row, catalog));
   const conditions = $derived(row.conditions ?? []);
 
-  /** The actions to pick from: wait, the weapon attack, and every learned skill that can be used. */
+  /** The actions to pick from: the weapon attack, wait, and the skills the hero carries. */
   const choices = $derived([
     { id: WEAPON_ATTACK_ID, name: 'Weapon attack' },
     { id: WAIT_ID, name: 'Wait' },
-    ...catalog
-      .filter((s) => member.skills.includes(s.id) && !s.passive && s.targets.length > 0)
-      .map((s) => ({ id: s.id, name: s.name })),
+    ...carriedSkills(member, catalog).map((s) => ({ id: s.id, name: s.name })),
   ]);
 
   let pickingSkill = $state(false);
@@ -118,29 +118,42 @@
 <div class="editor">
   <section>
     <h5>Skill</h5>
-    <button type="button" class="pick" onclick={() => (pickingSkill = !pickingSkill)}>
-      {actionName(row.skill, catalog)} <span class="muted">▾</span>
-    </button>
+    <div class="skillrow">
+      <button
+        type="button"
+        class="pick"
+        title="Change the skill"
+        onclick={() => (pickingSkill = !pickingSkill)}
+      >
+        <AiIcon id={row.skill} {member} {catalog} size={36} />
+        <span>{actionName(row.skill, catalog)}</span>
+        <span class="muted">▾</span>
+      </button>
+      {#if !isWait}
+        <label class="target">
+          <span class="h">Target</span>
+          <select
+            value={aim}
+            disabled={targets.length < 2}
+            onchange={(e) => pickTarget(e.currentTarget.value as AiTargetName)}
+          >
+            {#each targets as t (t)}<option value={t}>{TARGET_LABELS[t]}</option>{/each}
+          </select>
+        </label>
+      {/if}
+    </div>
     {#if pickingSkill}
-      <ul class="list" role="listbox">
+      <div class="grid" role="listbox">
         {#each choices as c (c.id)}
-          <li>
-            <button type="button" class:cur={c.id === row.skill} onclick={() => pickSkill(c.id)}
-              >{c.name}</button
-            >
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    {#if !isWait}
-      <div class="seg" role="group" aria-label="Target">
-        {#each targets as t (t)}
           <button
             type="button"
-            class:cur={t === aim}
-            disabled={targets.length < 2}
-            onclick={() => pickTarget(t)}>{TARGET_LABELS[t]}</button
+            class="cell"
+            class:cur={c.id === row.skill}
+            aria-label={c.name}
+            onclick={() => pickSkill(c.id)}
           >
+            <AiIcon id={c.id} {member} {catalog} size={40} />
+          </button>
         {/each}
       </div>
     {/if}
@@ -221,10 +234,6 @@
         </div>
       </div>
     {/if}
-    <p class="muted small">
-      Required: the skill is used only when it holds. If possible: ranks the targets in this order
-      and is ignored when nothing matches.
-    </p>
   </section>
 
   {#if !isWait}
@@ -294,40 +303,60 @@
   input {
     font-size: 11px;
   }
+  .skillrow {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
   .pick {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 8px;
     text-align: left;
   }
-  .list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    max-height: 180px;
+  .pick .muted {
+    margin-left: auto;
+  }
+  .target {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 96px;
+  }
+  .h {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold);
+  }
+  .grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 220px;
     overflow-y: auto;
+    padding: 6px;
     border: 1px solid var(--line);
     border-radius: 6px;
     scrollbar-width: thin;
   }
-  .list button {
-    width: 100%;
-    text-align: left;
-    border: 0;
-    border-radius: 0;
+  .cell {
+    padding: 2px;
     background: transparent;
+    border: 2px solid transparent;
+    border-radius: 50%;
   }
-  .list button:hover,
-  .found button:hover {
+  .cell:hover {
     background: #2a2630;
+  }
+  .cell.cur {
+    border-color: #6a5a2a;
   }
   .cur {
     color: var(--gold);
-    border-color: #6a5a2a;
-  }
-  .seg {
-    display: flex;
-    gap: 3px;
-  }
-  .seg button {
-    flex: 1;
   }
   .cond {
     display: grid;
@@ -369,6 +398,12 @@
     display: flex;
     flex-direction: column;
     gap: 3px;
+  }
+  .finder input {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 13px;
+    box-sizing: border-box;
   }
   .found {
     display: flex;

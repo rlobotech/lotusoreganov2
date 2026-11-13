@@ -235,6 +235,7 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
             : [];
         }),
         ai: m.ai,
+        aiAutoAdd: m.aiAutoAdd !== false,
       };
     }),
     bag: state.bag,

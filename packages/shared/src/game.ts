@@ -107,7 +107,11 @@ export const allocSchema = z.object({
 });
 export const autoAllocSchema = z.object({ auto: z.boolean() });
 /** The rules themselves are checked by the game rules (world package), which know the skills. */
-export const aiSchema = z.object({ rules: z.array(z.record(z.string(), z.unknown())).max(32) });
+export const aiSchema = z.object({
+  rules: z.array(z.record(z.string(), z.unknown())).max(32),
+  /** Carrying a skill adds a row for it (left out: unchanged). */
+  autoAdd: z.boolean().optional(),
+});
 export const sellSchema = z.object({ itemIds: z.array(idStr).min(1).max(40) });
 export const buySchema = z.object({ stockId: idStr });
 /** Sell some items and buy some stock in one step (stock ids may repeat to buy several). */

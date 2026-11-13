@@ -522,8 +522,8 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
 
   app.put('/parties/:id/members/:memberId/ai', { preHandler: auth }, async (req) => {
     const { memberId } = memberParam.parse(req.params);
-    const { rules } = aiSchema.parse(req.body);
-    return act(req, (s) => setMemberAi(s, memberId, rules, req.user!.id));
+    const { rules, autoAdd } = aiSchema.parse(req.body);
+    return act(req, (s) => setMemberAi(s, memberId, rules, req.user!.id, autoAdd));
   });
 
   app.post('/parties/:id/members/:memberId/ai/reset', { preHandler: auth }, async (req) => {

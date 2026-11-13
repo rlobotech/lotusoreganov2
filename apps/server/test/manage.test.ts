@@ -550,11 +550,15 @@ describe('points and combat AI', () => {
     const good = await call(cookie, 'PUT', url, {
       rules: [
         { skill: 'sword_slash', when: { selfManaAbovePct: 40 } },
-        { skill: 'attack', order: 'lowest_hp' },
+        { skill: 'weapon_attack', order: 'lowest_hp' },
       ],
     });
     expect(good.statusCode).toBe(200);
     expect(good.json().party.members[0].ai).toHaveLength(2);
+    expect(good.json().party.members[0].aiAutoAdd).toBe(true);
+    const off = await call(cookie, 'PUT', url, { rules: [{ skill: 'wait' }], autoAdd: false });
+    expect(off.json().party.members[0].aiAutoAdd).toBe(false);
+    await call(cookie, 'PUT', url, { rules: good.json().party.members[0].ai });
 
     const bad = await call(cookie, 'PUT', url, { rules: [{ skill: 'fireball' }] });
     expect(bad.statusCode).toBe(400);

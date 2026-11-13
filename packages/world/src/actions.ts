@@ -12,7 +12,7 @@ import {
   type Attributes,
   type RuleMove,
 } from '@game/engine';
-import { defaultAi } from './ai-default.ts';
+import { addAiRow, defaultAi, dropAiRows } from './ai-default.ts';
 import { doneQuests, handInQuests } from './delivery.ts';
 import { hexDistance, siteAt } from './hex.ts';
 import { huntAreaProblem, loopIndexOf, nearestAreaHex, patrolLoop } from './hunting.ts';
@@ -299,6 +299,7 @@ export function equipMemberSkill(
   const problem = carryProblem(m, p.level, skillId);
   if (problem) return fail('cannot_carry', problem);
   m.equipped.push(skillId);
+  addAiRow(m, skillId);
   return OK;
 }
 
@@ -314,6 +315,7 @@ export function unequipMemberSkill(
   const problem = putDownProblem(m, skillId);
   if (problem) return fail('cannot_put_down', problem);
   m.equipped = m.equipped.filter((id) => id !== skillId);
+  dropAiRows(m, skillId);
   return OK;
 }
 
@@ -451,8 +453,8 @@ function rowTargets(skill: string): AiTarget[] {
   return def ? allowedTargets(def) : [];
 }
 
-/** Returns a message if the rows are not acceptable, or null. `known` are the skills the hero has learned. */
-export function validateAiRules(rules: unknown, known: readonly string[]): string | null {
+/** Returns a message if the rows are not acceptable, or null. `carried` are the active skills of the hero. */
+export function validateAiRules(rules: unknown, carried: readonly string[]): string | null {
   if (!Array.isArray(rules)) return 'Rules must be a list';
   if (rules.length > MAX_AI_ROWS) return `At most ${MAX_AI_ROWS} rows`;
   for (const [i, r] of rules.entries()) {
@@ -462,7 +464,8 @@ export function validateAiRules(rules: unknown, known: readonly string[]): strin
     const special = row.skill === WEAPON_ATTACK || row.skill === WAIT;
     if (!special) {
       if (typeof row.skill !== 'string' || !SKILLS[row.skill]) return `${at}: unknown skill`;
-      if (!known.includes(row.skill)) return `${at}: this character has not learned that skill`;
+      if (row.skill === 'attack') return `${at}: use the weapon attack`;
+      if (!carried.includes(row.skill)) return `${at}: that skill is not carried`;
     }
     if (row.on !== undefined && typeof row.on !== 'boolean') return `${at}: bad switch`;
     const allowed = rowTargets(row.skill);
@@ -519,16 +522,18 @@ export function setMemberAi(
   memberId: string,
   rules: unknown,
   viewer?: string,
+  autoAdd?: boolean,
 ): ActionResult {
   const m = ownMember(p, memberId, viewer);
   if (isFail(m)) return m;
-  const problem = validateAiRules(rules, m.skills);
+  const problem = validateAiRules(rules, m.equipped);
   if (problem) return fail('bad_rules', problem);
   m.ai = (rules as AIRule[]).map(cleanRule);
+  if (autoAdd !== undefined) m.aiAutoAdd = autoAdd;
   return OK;
 }
 
-/** Sets the AI to the default: a row for every active skill the member knows, then the weapon attack. */
+/** Sets the AI to the default: a row for every active skill the member carries, then the weapon attack. */
 export function resetMemberAi(p: PartyState, memberId: string, viewer?: string): ActionResult {
   const m = ownMember(p, memberId, viewer);
   if (isFail(m)) return m;

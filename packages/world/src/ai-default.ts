@@ -6,50 +6,86 @@ import type { Member } from './types.ts';
 /** The step back after a ranged skill that the AI always had, kept in the default rows. */
 const KITE = { mode: 'kite', ignoreFreeHits: true } as const;
 
+/** Which group of the default list a skill belongs to: 0 buffs and summons, 1 allies, 2 attacks. */
+function groupOf(id: string): 0 | 1 | 2 {
+  const s = SKILLS[id]!;
+  return s.side === 'self' ? 0 : s.side === 'ally' ? 1 : 2;
+}
+
+/** The default row of one skill, or null for a skill the AI cannot use (passive, unknown, the basic attack). */
+export function defaultRow(id: string): AIRule | null {
+  const s = SKILLS[id];
+  if (!s || id === 'attack' || SKILL_TREE[id]?.passive) return null;
+  const ranged = s.range > 1 && s.side !== 'self';
+  const row: AIRule = { skill: id };
+  if (s.side === 'self') {
+    if (s.dash) row.conditions = [{ kind: 'no_enemy_adjacent' }];
+    return row;
+  }
+  if (s.side === 'ally') {
+    row.target = 'ally';
+    if (s.kind === 'heal') row.conditions = [{ kind: 'lowest_hp_pct', required: false }];
+    if (ranged) row.after = { ...KITE };
+    return row;
+  }
+  if (canAimAtGround(s)) {
+    row.target = 'ground';
+    row.conditions = [{ kind: 'most_targets', required: false }];
+  } else {
+    row.target = 'enemy';
+    row.conditions = [{ kind: 'closest', required: false }];
+  }
+  if (ranged) row.after = { ...KITE };
+  return row;
+}
+
+/** The skills in the order of the default list: buffs and summons, heals, then attacks (later tree rows first). */
+export function defaultOrder(ids: readonly string[]): string[] {
+  const power = (id: string) => (SKILL_TREE[id]?.row ?? 0) * 1000 + (SKILLS[id]?.manaCost ?? 0);
+  const groups: string[][] = [[], [], []];
+  const sorted = ids
+    .filter((id) => defaultRow(id))
+    .sort((a, b) => power(b) - power(a) || (a < b ? -1 : 1));
+  for (const id of sorted) groups[groupOf(id)]!.push(id);
+  return groups.flat();
+}
+
+/** The weapon attack row every default list ends with. */
+const weaponRow = (): AIRule => ({
+  skill: WEAPON_ATTACK,
+  target: 'enemy',
+  conditions: [{ kind: 'closest', required: false }],
+  after: { ...KITE },
+});
+
 /**
- * The default AI for a hero that knows these skills: a row for every active skill, then the weapon attack.
+ * The default AI for a hero carrying these skills: a row for every carried active skill, then the weapon attack.
  * Buffs and summons first, then heals, then the attacks (the later rows of the tree first), and last a weapon
  * attack on the closest enemy. Attacks go for the closest enemy; an area skill aims at the spot that hits the most.
  */
-export function defaultAi(m: Pick<Member, 'skills'>): AIRule[] {
-  const groups: AIRule[][] = [[], [], []];
-  const power = (id: string) => (SKILL_TREE[id]?.row ?? 0) * 1000 + (SKILLS[id]?.manaCost ?? 0);
-  const ids = m.skills
-    .filter((id) => id !== 'attack' && SKILLS[id] && !SKILL_TREE[id]?.passive)
-    .sort((a, b) => power(b) - power(a) || (a < b ? -1 : 1));
-  for (const id of ids) {
-    const s = SKILLS[id]!;
-    const ranged = s.range > 1 && s.side !== 'self';
-    const row: AIRule = { skill: id };
-    if (s.side === 'self') {
-      if (s.dash) row.conditions = [{ kind: 'no_enemy_adjacent' }];
-      groups[0]!.push(row);
-      continue;
+export function defaultAi(m: Pick<Member, 'equipped'>): AIRule[] {
+  return [...defaultOrder(m.equipped).map((id) => defaultRow(id)!), weaponRow()];
+}
+
+/**
+ * A skill was just carried: gives it a default row, just above the last weapon attack row (or at the end).
+ * Nothing happens when the hero turned this off, or when a row already uses the skill.
+ */
+export function addAiRow(m: Pick<Member, 'ai' | 'aiAutoAdd'>, id: string): void {
+  if (m.aiAutoAdd === false) return;
+  const row = defaultRow(id);
+  if (!row || m.ai.some((r) => r.skill === id)) return;
+  let at = m.ai.length;
+  for (let i = m.ai.length - 1; i >= 0; i--) {
+    if (m.ai[i]!.skill === WEAPON_ATTACK) {
+      at = i;
+      break;
     }
-    if (s.side === 'ally') {
-      row.target = 'ally';
-      if (s.kind === 'heal') row.conditions = [{ kind: 'lowest_hp_pct', required: false }];
-      if (ranged) row.after = { ...KITE };
-      groups[1]!.push(row);
-      continue;
-    }
-    if (canAimAtGround(s)) {
-      row.target = 'ground';
-      row.conditions = [{ kind: 'most_targets', required: false }];
-    } else {
-      row.target = 'enemy';
-      row.conditions = [{ kind: 'closest', required: false }];
-    }
-    if (ranged) row.after = { ...KITE };
-    groups[2]!.push(row);
   }
-  return [
-    ...groups.flat(),
-    {
-      skill: WEAPON_ATTACK,
-      target: 'enemy',
-      conditions: [{ kind: 'closest', required: false }],
-      after: { ...KITE },
-    },
-  ];
+  m.ai.splice(at, 0, row);
+}
+
+/** A skill was put away: its rows go. */
+export function dropAiRows(m: Pick<Member, 'ai'>, id: string): void {
+  m.ai = m.ai.filter((r) => r.skill !== id);
 }

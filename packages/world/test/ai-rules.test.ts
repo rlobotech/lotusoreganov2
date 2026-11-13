@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { defaultAi } from '../src/ai-default.ts';
-import { setMemberAi, validateAiRules } from '../src/actions.ts';
+import {
+  equipMemberSkill,
+  setMemberAi,
+  unequipMemberSkill,
+  validateAiRules,
+} from '../src/actions.ts';
 import { normalizeMember, CLASSES } from '../src/progression.ts';
 import { createParty } from '../src/sim.ts';
 import { STARTER_WORLD as W } from '../src/starter-world.ts';
@@ -55,7 +60,7 @@ describe('AI row validation', () => {
     expect(ok({ skill: 'ember', before: { mode: 'fly' } })).toMatch(/unknown move/);
     expect(ok({ skill: 'ember', before: { mode: 'keep_range' } })).toMatch(/1 to 12/);
     expect(ok({ skill: 'wait', before: { mode: 'toward' } })).toMatch(/does not move/);
-    expect(ok({ skill: 'heal' })).toMatch(/unknown skill|not learned/);
+    expect(ok({ skill: 'heal' })).toMatch(/unknown skill|not carried/);
   });
 
   it('saving keeps the known fields and drops anything unknown', () => {
@@ -114,7 +119,7 @@ describe('the default AI', () => {
   });
 
   it('has a row for every active skill: buffs first, then heals, then attacks', () => {
-    const rows = defaultAi({ skills: ['attack', 'ember', 'frost_shard', 'heal', 'summon_imp'] });
+    const rows = defaultAi({ equipped: ['attack', 'ember', 'frost_shard', 'heal', 'summon_imp'] });
     expect(rows.map((r) => r.skill)).toEqual([
       'summon_imp',
       'heal',
@@ -126,7 +131,7 @@ describe('the default AI', () => {
   });
 
   it('aims area skills at the ground', () => {
-    const rows = defaultAi({ skills: ['fireball'] });
+    const rows = defaultAi({ equipped: ['fireball'] });
     expect(rows[0]).toMatchObject({
       skill: 'fireball',
       target: 'ground',
@@ -153,11 +158,68 @@ describe('heroes saved with the first AI', () => {
     (m as unknown as { ai: unknown[] }).ai = [{ skill: 'sword_slash', order: 'lowest_hp' }];
     delete m.aiModel;
     normalizeMember(m, p.level);
-    expect(m.aiModel).toBe(2);
+    expect(m.aiModel).toBe(3);
     expect(m.ai).toEqual(defaultAi(m));
     // Saved again with the new rows, they stay.
     m.ai = [{ skill: 'weapon_attack' }];
     normalizeMember(m, p.level);
     expect(m.ai).toEqual([{ skill: 'weapon_attack' }]);
+  });
+});
+
+describe('the AI follows the carried skills', () => {
+  const mk = () =>
+    createParty({
+      id: 'p',
+      name: 'T',
+      seed: 1,
+      now: 0,
+      world: W,
+      members: [
+        { name: 'M', race: 'elf', cls: 'mage' },
+        { name: 'W', race: 'human', cls: 'warrior' },
+      ],
+    });
+  const uses = (m: { ai: Array<{ skill: string }> }, id: string) =>
+    m.ai.some((r) => r.skill === id);
+
+  it('the default AI has a row for each carried skill and the weapon attack last', () => {
+    const m = mk().members[0]!;
+    for (const id of m.equipped) expect(uses(m, id)).toBe(true);
+    expect(m.ai[m.ai.length - 1]!.skill).toBe('weapon_attack');
+    expect(uses(m, 'attack')).toBe(false);
+  });
+
+  it('the AI cannot use a skill that is not carried, nor the basic attack skill', () => {
+    expect(validateAiRules([{ skill: 'ember' }], ['ember'])).toBeNull();
+    expect(validateAiRules([{ skill: 'ember' }], [])).toMatch(/not carried/);
+    expect(validateAiRules([{ skill: 'attack' }], ['attack'])).toMatch(/weapon attack/);
+  });
+
+  it('putting a skill away removes its rows; carrying it adds a row above the last weapon attack', () => {
+    const p = mk();
+    const m = p.members[0]!;
+    expect(uses(m, 'ember')).toBe(true);
+    expect(unequipMemberSkill(p, m.id, 'ember')).toEqual({ ok: true });
+    expect(uses(m, 'ember')).toBe(false);
+    expect(equipMemberSkill(p, m.id, 'ember')).toEqual({ ok: true });
+    expect(uses(m, 'ember')).toBe(true);
+    expect(m.ai[m.ai.length - 1]!.skill).toBe('weapon_attack');
+    expect(m.ai[m.ai.length - 2]!.skill).toBe('ember');
+  });
+
+  it('with auto-add off carrying a skill adds nothing, and the switch is saved with the rows', () => {
+    const p = mk();
+    const m = p.members[0]!;
+    expect(setMemberAi(p, m.id, [{ skill: 'weapon_attack' }], undefined, false)).toEqual({
+      ok: true,
+    });
+    expect(m.aiAutoAdd).toBe(false);
+    unequipMemberSkill(p, m.id, 'ember');
+    equipMemberSkill(p, m.id, 'ember');
+    expect(m.ai).toEqual([{ skill: 'weapon_attack' }]);
+    // Left out, the switch stays as it was.
+    setMemberAi(p, m.id, [{ skill: 'weapon_attack' }]);
+    expect(m.aiAutoAdd).toBe(false);
   });
 });
