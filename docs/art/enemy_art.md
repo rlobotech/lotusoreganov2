@@ -70,7 +70,7 @@ Palette:
 Type: **Humanoid** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a goblin archer, small and lean, big pointed ears, sly grin, idle stance with a crude short bow held ready and a bundle of arrows on the back. Wears a hooded scrap-cloth cape and wrapped feet. Color identity: yellow-green skin, dull olive cloth, pale wood and bone arrows.
+Pixel art fantasy RPG monster of a tiny goblin archer, much shorter than a human, only about 18 pixels tall in the 32x32 canvas with empty space around it, small and lean with short legs and a big head, big pointed ears, sly grin, idle stance with a crude short bow held ready and a bundle of arrows on the back. Wears a hooded scrap-cloth cape and wrapped feet. Color identity: yellow-green skin, dull olive cloth, pale wood and bone arrows.
 ```
 
 Palette:
@@ -96,7 +96,7 @@ Palette:
 Type: **Humanoid** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a goblin shaman, small and thin, oversized pointed ears, bone and feather trinkets, holding a twisted staff topped with a skull that glows faintly. Wears a ragged robe of patched furs. Color identity: yellow-green skin, purple robe, pale teal glow.
+Pixel art fantasy RPG monster of a tiny goblin shaman, much shorter than a human, only about 18 pixels tall in the 32x32 canvas (the staff may rise a little higher) with empty space around it, small and thin with short legs and a big head, oversized pointed ears, bone and feather trinkets, holding a twisted staff topped with a skull that glows faintly. Wears a ragged robe of patched furs. Color identity: yellow-green skin, purple robe, pale teal glow.
 ```
 
 Palette:
@@ -203,7 +203,7 @@ Palette:
 Type: **Quadruped** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a giant rat, hunched, matted brown-grey fur, long bare tail, yellow buck teeth, one torn ear. Color identity: dirty brown-grey fur, pink tail, yellow teeth.
+Pixel art fantasy RPG monster of a giant rat, low to the ground, only about 12 pixels tall and 20 pixels long in the 32x32 canvas with empty space around it, hunched, matted brown-grey fur, long bare tail, yellow buck teeth, one torn ear. Color identity: dirty brown-grey fur, pink tail, yellow teeth.
 ```
 
 Palette:
@@ -270,7 +270,7 @@ A slime is a blob with a simple face. The same shape in a different color is fin
 Type: **Custom** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a slime, a wobbly translucent blob shaped like a rounded drop, two small dark eyes and a tiny mouth, a glossy highlight on top, a puddle at the base. Color identity: bright blue-teal jelly, lighter highlight, darker rim.
+Pixel art fantasy RPG monster of a small slime, only about 14 pixels tall and 18 pixels wide in the 32x32 canvas with empty space around it, a wobbly translucent blob shaped like a rounded drop, two small dark eyes and a tiny mouth, a glossy highlight on top, a puddle at the base. Color identity: bright blue-teal jelly, lighter highlight, darker rim.
 ```
 
 Palette:
@@ -283,7 +283,7 @@ Palette:
 Type: **Custom** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a poison slime, a wobbly translucent blob, two angry eyes, bubbles rising inside it, dripping thick globs, a faint skull-shaped shadow within. Color identity: toxic purple jelly with bright lime bubbles and drips.
+Pixel art fantasy RPG monster of a small poison slime, only about 14 pixels tall and 18 pixels wide in the 32x32 canvas with empty space around it, a wobbly translucent blob, two angry eyes, bubbles rising inside it, dripping thick globs, a faint skull-shaped shadow within. Color identity: toxic purple jelly with bright lime bubbles and drips.
 ```
 
 Palette:
@@ -296,7 +296,7 @@ Palette:
 Type: **Custom** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a fire slime, a blob of glowing molten jelly, two fierce eyes, small flames licking from the top, embers floating off, a scorched puddle at its base. Color identity: orange and red jelly, yellow core, black scorched rim.
+Pixel art fantasy RPG monster of a small fire slime, only about 14 pixels tall and 18 pixels wide in the 32x32 canvas with empty space around it, a blob of glowing molten jelly, two fierce eyes, small flames licking from the top, embers floating off, a scorched puddle at its base. Color identity: orange and red jelly, yellow core, black scorched rim.
 ```
 
 Palette:
@@ -309,7 +309,7 @@ Palette:
 Type: **Custom** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of an ice slime, a stiff blob of frozen jelly with small icicles on the top and sides, two calm eyes, frost on the base. Color identity: pale ice blue jelly, white frost, deep blue shadow.
+Pixel art fantasy RPG monster of a small ice slime, only about 14 pixels tall and 18 pixels wide in the 32x32 canvas with empty space around it, a stiff blob of frozen jelly with small icicles on the top and sides, two calm eyes, frost on the base. Color identity: pale ice blue jelly, white frost, deep blue shadow.
 ```
 
 Palette:
@@ -322,7 +322,7 @@ Palette:
 Type: **Custom** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a cluster of five tiny slimes huddled together on one spot, different small sizes, each with two dot eyes, a few merging at the edges. Color identity: bright blue-teal jelly, lighter highlights.
+Pixel art fantasy RPG monster of a cluster of five tiny slimes huddled together on one spot, the whole cluster only about 22 pixels wide and 14 pixels tall in the 32x32 canvas with empty space around it, different small sizes, each with two dot eyes, a few merging at the edges. Color identity: bright blue-teal jelly, lighter highlights.
 ```
 
 Palette:
@@ -791,7 +791,7 @@ Palette:
 Type: **Custom** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of a fen wisp, a floating ball of cold light with a trailing wispy tail and two tiny dark eyes inside, a thin ring of swamp mist around it. Color identity: pale green-white glow, teal mist, dark eyes.
+Pixel art fantasy RPG monster of a small fen wisp, only about 14 pixels tall in the 32x32 canvas with empty space around it, a floating ball of cold light with a trailing wispy tail and two tiny dark eyes inside, a thin ring of swamp mist around it. Color identity: pale green-white glow, teal mist, dark eyes.
 ```
 
 Palette:
@@ -1088,7 +1088,7 @@ Palette:
 Type: **Humanoid** · Size: **32x32**
 
 ```
-Pixel art fantasy RPG monster of an imp, a small red demon with tiny bat wings, little horns, a pointed tail, a mischievous grin, hovering a little above the ground, a small flame in one hand. Color identity: bright red skin, dark red wings, orange flame, yellow eyes.
+Pixel art fantasy RPG monster of a tiny imp, much smaller than a human, only about 16 pixels tall in the 32x32 canvas with empty space around it, a small red demon with tiny bat wings, little horns, a pointed tail, a mischievous grin, hovering a little above the ground, a small flame in one hand. Color identity: bright red skin, dark red wings, orange flame, yellow eyes.
 ```
 
 Palette:
