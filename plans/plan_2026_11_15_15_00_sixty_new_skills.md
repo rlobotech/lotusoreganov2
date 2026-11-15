@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: phases 1-3 (statuses, movement and shapes, ground and combos) done, not deployed. Phases 4-9 not started. Names are proposals: rename any of them before or after.
+Status: phases 1-4 (statuses, movement and shapes, ground and combos, forms) done, not deployed. Phases 5-9 not started. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.

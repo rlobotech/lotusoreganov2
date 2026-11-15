@@ -121,7 +121,22 @@ type StatusKind =
   /** Heals the unit for `pct` percent of the damage it deals with weapon skills, spells, or both. */
   | { id: string; kind: 'lifesteal'; duration: number; pct: number; by?: 'weapon' | 'spell' }
   /** No effect on its own: a mark that other effects read (wet, chilled; see the combos). */
-  | { id: string; kind: 'mark'; duration: number };
+  | { id: string; kind: 'mark'; duration: number }
+  /**
+   * A shape the unit takes (a druid's bear or wolf). One at a time; given again it ends. The unit's
+   * picture becomes `<its sprite>_<sprite>`, its health grows by `maxHpPct`, `mods` add to its
+   * stats (like `mod` statuses), and its weapon attack becomes the form's: `attack` changes the
+   * damage type and power, `cleave` hits the units beside the target too, `status` goes on who it hits.
+   */
+  | {
+      id: string;
+      kind: 'form';
+      duration: number;
+      sprite: string;
+      maxHpPct?: number;
+      mods?: Partial<Record<StatName, number>>;
+      attack?: { damageType: DamageType; power: number; cleave?: boolean; status?: StatusDef };
+    };
 
 /**
  * Ground that keeps an effect for some rounds. A unit gets it when it walks in and at the end of its
@@ -612,7 +627,16 @@ export type CombatEvent =
       shatter?: true;
     }
   | { t: 'heal'; target: string; source: string; skill: string; amount: number; hp: number }
-  | { t: 'status'; unit: string; status: string; on: boolean }
+  | {
+      t: 'status';
+      unit: string;
+      status: string;
+      on: boolean;
+      /** A form: the picture the unit takes (on), and its health after the change. */
+      sprite?: string;
+      hp?: number;
+      maxHp?: number;
+    }
   | { t: 'skip'; unit: string; reason: 'stun' | 'wait' | 'freeze' | 'fear' }
   | { t: 'death'; unit: string }
   /** Ground appears (`on`) on these tiles for `rounds`, or is gone from them. */

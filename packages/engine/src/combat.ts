@@ -346,6 +346,31 @@ export function runCombat(input: CombatInput): CombatResult {
           )
         : 0;
     const duration = def.duration + (caster.def.skillMods?.[skill.id]?.rounds ?? 0);
+    // A form: one at a time, and taking the same one again ends it.
+    if (def.kind === 'form') {
+      const current = target.statuses.find((s) => s.def.kind === 'form');
+      if (current) removeStatus(target, current);
+      if (current?.def.id === def.id) return;
+      const add = Math.round((target.base.maxHp * (def.maxHpPct ?? 0)) / 100);
+      target.base.maxHp += add;
+      target.hp += add;
+      target.statuses.push({
+        def: { ...def, permanent: true },
+        remaining: Infinity,
+        amount: add,
+        source: caster.id,
+      });
+      events.push({
+        t: 'status',
+        unit: target.id,
+        status: def.id,
+        on: true,
+        sprite: `${target.def.sprite ?? 'unit'}_${def.sprite}`,
+        hp: target.hp,
+        maxHp: target.base.maxHp,
+      });
+      return;
+    }
     const existing = target.statuses.find((s) => s.def.id === def.id);
     // A status that lasts the whole fight is not shortened or refreshed.
     if (existing?.def.permanent) return;
@@ -395,6 +420,20 @@ export function runCombat(input: CombatInput): CombatResult {
     const i = u.statuses.indexOf(st);
     if (i < 0) return;
     u.statuses.splice(i, 1);
+    if (st.def.kind === 'form') {
+      // Back to its own shape: the extra health goes (it keeps at least 1).
+      u.base.maxHp -= st.amount;
+      u.hp = Math.max(1, Math.min(u.hp, u.base.maxHp));
+      events.push({
+        t: 'status',
+        unit: u.id,
+        status: st.def.id,
+        on: false,
+        hp: u.hp,
+        maxHp: u.base.maxHp,
+      });
+      return;
+    }
     events.push({ t: 'status', unit: u.id, status: st.def.id, on: false });
   }
 

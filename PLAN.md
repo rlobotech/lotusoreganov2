@@ -17,7 +17,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Attribute system rebuild and the new Attributes tab](plans/plan_2026_11_11_10_00_attribute_system_rebuild.md) - done
 - [Spellbook rebuild: skill rows, class books, all heroes at once](plans/plan_2026_11_11_13_00_spellbook_rebuild.md) - done
 - [AI rebuild: gambit lists for every hero](plans/plan_2026_11_11_16_30_ai_rebuild.md) - phases 1-5 done, deployed r20261111-212747
-- [60 new skills across the classes](plans/plan_2026_11_15_15_00_sixty_new_skills.md) - phases 1-3 done, not deployed
+- [60 new skills across the classes](plans/plan_2026_11_15_15_00_sixty_new_skills.md) - phases 1-4 done, not deployed
 - [Cities tab (quests + city) and UI clean-up](plans/plan_2026_11_15_14_00_cities_tab_and_cleanup.md) - done, deployed
 - [Caravan in the Inventory, and the party formation](plans/plan_2026_11_15_11_00_caravan_formation.md) - done, deployed
 - [AI polish after the first live look](plans/plan_2026_11_13_09_00_ai_polish.md) - done, deployed

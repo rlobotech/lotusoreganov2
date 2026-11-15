@@ -14,7 +14,15 @@ import {
   type Reach,
 } from './grid.ts';
 import { manaCostMult } from './scaling.ts';
-import { canBeMoved, canTrample, isHidden, isSilenced, isStunned, tauntedBy } from './stats.ts';
+import {
+  canBeMoved,
+  canTrample,
+  formOf,
+  isHidden,
+  isSilenced,
+  isStunned,
+  tauntedBy,
+} from './stats.ts';
 import { allowedTargets, aims, pickAims, selfOk, sideTarget, type Aim } from './gambit.ts';
 import {
   WAIT,
@@ -109,6 +117,19 @@ export function holdsWeaponFor(unit: UnitState, skill: SkillDef): boolean {
 }
 
 /** The unit's basic weapon attack: its first free damage skill that uses the weapon. */
+/** In a form, the weapon attack is the form's: its damage type and power, a cleave, a status on hit. */
+export function withForm(unit: UnitState, s: SkillDef): SkillDef {
+  const a = formOf(unit)?.attack;
+  if (!a) return s;
+  return {
+    ...s,
+    damageType: a.damageType,
+    power: s.power * (a.power / 10),
+    ...(a.cleave ? { radius: 1 } : {}),
+    ...(a.status ? { status: a.status } : {}),
+  };
+}
+
 export function basicAttack(unit: UnitState, skills: Record<string, SkillDef>): SkillDef | null {
   for (const id of unit.def.skills) {
     const s = skills[id];
@@ -120,7 +141,7 @@ export function basicAttack(unit: UnitState, skills: Record<string, SkillDef>): 
       s.cooldown === 0 &&
       holdsWeaponFor(unit, s)
     ) {
-      return s;
+      return withForm(unit, s);
     }
   }
   return null;
@@ -144,7 +165,7 @@ export function opportunitySkill(
       s.cooldown === 0 &&
       holdsWeaponFor(unit, s)
     ) {
-      return s;
+      return withForm(unit, s);
     }
   }
   return null;
@@ -363,7 +384,12 @@ export function planTurn(
     if (rule.on === false || !selfOk(units, unit, rule.conditions)) continue;
     // Waiting is a row too: when its conditions hold, the turn ends there.
     if (rule.skill === WAIT) return { kind: 'wait' };
-    const skill = rule.skill === WEAPON_ATTACK ? basicAttack(unit, skills) : skills[rule.skill];
+    const named = rule.skill === WEAPON_ATTACK ? basicAttack(unit, skills) : skills[rule.skill];
+    // The basic attack named by its id is the form's attack too.
+    const skill =
+      named && rule.skill !== WEAPON_ATTACK && basicAttack(unit, skills)?.id === named.id
+        ? withForm(unit, named)
+        : named;
     if (!skill || !unit.def.skills.includes(skill.id) || !usable(skill)) continue;
     const kind = rule.target ?? sideTarget(skill);
     if (!allowedTargets(skill).includes(kind)) continue;

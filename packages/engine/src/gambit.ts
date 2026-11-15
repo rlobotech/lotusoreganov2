@@ -1,5 +1,5 @@
 import { adjacent, distance, type Box } from './grid.ts';
-import { hasHarmful, hasStatus, isHidden } from './stats.ts';
+import { formOf, hasHarmful, hasStatus, isHidden } from './stats.ts';
 import {
   WEAPON_ATTACK,
   type AiCondition,
@@ -375,6 +375,8 @@ export function validUnits(
   if (skill.kind === 'status' && skill.status) {
     const id = skill.status.id;
     pool = pool.filter((u) => !hasStatus(u, id));
+    // A form is taken only by someone in no form yet (changing back is never automatic).
+    if (skill.status.kind === 'form') pool = pool.filter((u) => !formOf(u));
   }
   return pool;
 }

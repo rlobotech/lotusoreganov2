@@ -8,6 +8,7 @@ function modSum(u: UnitState, stat: StatName): number {
   let v = 0;
   for (const s of u.statuses) {
     if (s.def.kind === 'mod' && s.def.stat === stat) v += s.def.amount;
+    else if (s.def.kind === 'form') v += s.def.mods?.[stat] ?? 0;
   }
   return v;
 }
@@ -121,3 +122,9 @@ export function isHarmful(def: StatusDef): boolean {
 }
 
 export const hasHarmful = (u: UnitState): boolean => u.statuses.some((s) => isHarmful(s.def));
+
+/** The form a unit is in, or null. */
+export function formOf(u: UnitState): Extract<StatusDef, { kind: 'form' }> | null {
+  for (const s of u.statuses) if (s.def.kind === 'form') return s.def;
+  return null;
+}

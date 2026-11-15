@@ -95,6 +95,8 @@ interface UnitNode {
   bars: Graphics;
   /** How many tiles wide and high the unit is. */
   size: number;
+  /** Pictures of forms it takes (loaded when first needed; null when there is no art). */
+  forms: Map<string, Sprite | null | 'loading'>;
 }
 
 export interface SceneOptions {
@@ -373,7 +375,17 @@ export class Scene {
       body.addChild(g);
     }
     this.world.addChild(root);
-    this.nodes.set(u.id, { id: u.id, root, ring, shadow, body, poses, bars, size: u.size });
+    this.nodes.set(u.id, {
+      id: u.id,
+      root,
+      ring,
+      shadow,
+      body,
+      poses,
+      bars,
+      size: u.size,
+      forms: new Map(),
+    });
   }
 
   // ---------- labels (screen-space text stays crisp at any zoom) ----------
@@ -434,6 +446,48 @@ export class Scene {
     }
   }
 
+  /**
+   * A unit in a form: the form's picture (`elf_druid_bear`, else the plain `bear`) in place of its
+   * own; with no art, its own picture tinted and a little bigger.
+   */
+  private showForm(node: UnitNode, form: string | undefined): number {
+    for (const [name, s] of node.forms) if (s && s !== 'loading') s.visible = name === form;
+    const art = form ? node.forms.get(form) : undefined;
+    if (form && art === undefined) {
+      node.forms.set(form, 'loading');
+      const plain = form.split('_').pop()!;
+      void loadSprite(form)
+        .then((t) => t ?? loadSprite(plain))
+        .then((tex) => {
+          if (!tex) {
+            node.forms.set(form, null);
+            return;
+          }
+          const s = new Sprite(tex);
+          s.anchor.set(0.5, anchorY(tex.height, tex.height));
+          s.visible = false;
+          node.body.addChild(s);
+          node.forms.set(form, s);
+        });
+    }
+    const drawn = !!art && art !== 'loading';
+    if (drawn) for (const s of Object.values(node.poses)) s.visible = false;
+    // No picture for the form (yet): the unit's own, tinted like the beast and a little bigger.
+    const tint =
+      form && !drawn
+        ? form.includes('bear')
+          ? 0xc08a5a
+          : form.includes('wolf')
+            ? 0xa8b4c4
+            : 0xc8a0e0
+        : 0xffffff;
+    const grow = form && !drawn ? 1.15 : 1;
+    for (const c of node.body.children) {
+      if (c instanceof Sprite && !(drawn && c === art)) c.tint = tint;
+    }
+    return grow;
+  }
+
   private render() {
     const pb = this.pb;
     if (!pb) return;
@@ -473,6 +527,7 @@ export class Scene {
       const pose = poseFor(ev, id, dead || (ev?.t === 'death' && ev.unit === id));
       const shown = node.poses[pose] ? pose : 'idle';
       for (const [k, s] of Object.entries(node.poses)) s.visible = k === shown;
+      const grow = this.showForm(node, u.form);
 
       if (ev) {
         if (ev.t === 'move' && ev.unit === id && ev.teleport) {
@@ -559,7 +614,7 @@ export class Scene {
 
       node.root.position.set(Math.round(pos.x + dx), Math.round(pos.y + dy));
       node.root.zIndex = pos.y + frontOffset(n);
-      node.body.scale.set(faceLeft ? -1 : 1, squash);
+      node.body.scale.set((faceLeft ? -1 : 1) * grow, squash * grow);
       node.body.alpha = alpha;
       node.body.tint = flash > 0.05 ? 0xffb0b0 : 0xffffff;
       node.shadow.alpha = dead ? 0.2 : 1;

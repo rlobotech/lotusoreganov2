@@ -27,6 +27,8 @@ export interface UnitView {
   summoned?: boolean;
   /** The art is drawn facing south-east; the west-facing version is the same sprite flipped. */
   faceLeft: boolean;
+  /** The picture of the form it has taken (a druid's bear), or nothing in its own shape. */
+  form?: string;
 }
 
 export interface ViewState {
@@ -233,6 +235,11 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       u.statuses = e.on
         ? [...new Set([...u.statuses, e.status])]
         : u.statuses.filter((id) => id !== e.status);
+      // A form changes the picture and the health.
+      if (e.sprite) u.form = e.sprite;
+      else if (!e.on && e.maxHp !== undefined) delete u.form;
+      if (e.maxHp !== undefined) u.maxHp = e.maxHp;
+      if (e.hp !== undefined) u.hp = e.hp;
       break;
     }
     case 'summon': {
