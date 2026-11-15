@@ -247,7 +247,10 @@ export function statusText(s: Pick<SkillInfo, 'status' | 'side'>): string | null
 export function describeSkill(s: SkillInfo): string[] {
   const out: string[] = [];
   if (s.passive) {
-    return [`Always on and takes no slot. It levels up by ${MEASURE[s.measure]}.`];
+    return [
+      ...(s.notes ?? []),
+      `Always on and takes no slot. It levels up by ${MEASURE[s.measure]}.`,
+    ];
   }
   const area = s.radius ? `the target and every unit within ${s.radius} tiles` : null;
   if (s.kind === 'damage') {
@@ -268,6 +271,7 @@ export function describeSkill(s: SkillInfo): string[] {
   if (s.dash) out.push(`Gives ${s.dash} more tiles of movement this turn.`);
   if (s.push) out.push(`Pushes each target back ${s.push} tile${s.push === 1 ? '' : 's'}.`);
   if (s.retreat) out.push(`Then you step back ${s.retreat} tile${s.retreat === 1 ? '' : 's'}.`);
+  out.push(...(s.notes ?? []));
   const status = statusText(s);
   if (status) {
     out.push(

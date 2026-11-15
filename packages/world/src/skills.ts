@@ -1,11 +1,18 @@
 import type { SkillDef, StatusDef } from '@game/engine';
+import { NEW_SKILLS } from './new-skills.ts';
 
 /**
  * The combat definitions of the skills (what each one does in a fight). Where a skill sits in the
  * tree, and what it needs, is in skill-tree.ts under the same id.
  */
 
-const poison: StatusDef = { id: 'poison', kind: 'dot', duration: 3, power: 5, damageType: 'poison' };
+const poison: StatusDef = {
+  id: 'poison',
+  kind: 'dot',
+  duration: 3,
+  power: 5,
+  damageType: 'poison',
+};
 const bleed: StatusDef = { id: 'bleed', kind: 'dot', duration: 3, power: 5, damageType: 'blood' };
 const chill: StatusDef = { id: 'chill', kind: 'mod', duration: 2, stat: 'speed', amount: -4 };
 
@@ -598,6 +605,8 @@ const copyOf = (from: string, id: string, name: string): SkillDef => {
   if (!base) throw new Error(`No skill ${from} to copy`);
   return { ...base, id, name };
 };
+
+list.push(...NEW_SKILLS);
 
 list.push(
   copyOf('blunt_strike', 'righteous_strike', 'Righteous Strike'),

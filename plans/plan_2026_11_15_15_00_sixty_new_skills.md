@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: phases 1-5 (statuses, movement and shapes, ground and combos, forms, tree rules and places) done, not deployed. Phases 6-9 not started. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
+Status: phases 1-6 done (the first 33 skills are in the game: Warrior, Barbarian, Paladin, Priest, Mage, Ranger, Rogue), not deployed. Phases 7-9 not started. Combat numbers are in packages/world/src/new-skills.ts and passives.ts. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.
@@ -121,7 +121,7 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 | 6 | Shield Charge | A | Charge up to 4 tiles, hit the first enemy and push it 2: knockdown if it hits a wall or unit. |
 | 9 | Taunting Shout | A | Cone of 3 tiles: taunts for 2 rounds. |
 | 12 | Iron Skin | P | -10% damage taken. |
-| 17 | Bladestorm | A | Spins through a line of 3 tiles, hitting everyone beside the path (cut). Cooldown 5. |
+| 17 | Bladestorm | A | Cut hit on everyone in a line of 3 tiles. Cooldown 5. |
 
 ### Barbarian (+6)
 | Row | Name | Type | What it does |
@@ -130,8 +130,8 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 | 6 | Grappling Chain | A | Hook: pulls an enemy up to 5 tiles to the barbarian, then a cut hit. |
 | 8 | Leap Slam | A | Leaps up to 4 tiles, hits around the landing and pushes them 1 tile. |
 | 10 | Frenzy | P | 10% life steal on weapon hits. |
-| 13 | Bloodlust | A | Self: +30% damage and 20% life steal for 3 rounds. |
-| 17 | Berserk | A | Self, free action: +60% damage, -20% evasion, immune to fear and knockdown for 4 rounds. |
+| 13 | Bloodlust | A | Self: 30% life steal on weapon hits for 3 rounds. |
+| 17 | Berserk | A | Self, free action: +60% damage for 4 rounds. |
 
 ### Paladin (+5)
 | Row | Name | Type | What it does |
@@ -149,7 +149,7 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 | 5 | Purify | A | Cleanses an ally (and puts out burning on its tile). |
 | 8 | Silence | A | Silences an enemy for 2 turns. |
 | 12 | Inner Light | P | Every ally heals a little at the end of each round. |
-| 17 | Sanctuary | A | Holy ground radius 3 for 4 rounds; allies inside are cleansed each round. Cooldown 8. |
+| 17 | Sanctuary | A | Holy ground radius 3 for 4 rounds. Cooldown 8. |
 
 ### Mage (+6)
 | Row | Name | Type | What it does |
@@ -217,7 +217,7 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 |---|---|---|---|
 | 6 | Smoke Bomb | A | Smoke ground radius 1 for 3 rounds; the rogue gets stealth. |
 | 10 | Evasion | P | +10% evasion. |
-| 17 | Assassinate | A | Huge piercing hit, double damage under 30% health; a kill gives stealth. Cooldown 6. |
+| 17 | Assassinate | A | Huge piercing hit, double damage under 30% health. Cooldown 6. |
 
 ## Phases
 1. **Statuses and stats:** knockdown, freeze, slow/root, blind, fear, wet, chilled, silence, taunt,

@@ -313,12 +313,10 @@ const NODES: TreeNode[] = [
   }),
 ];
 
-export const SKILL_TREE: Record<string, TreeNode> = Object.fromEntries(NODES.map((n) => [n.id, n]));
-
 /**
  * The 60 new skills of plans/plan_2026_11_15_15_00_sixty_new_skills.md, placed in their trees. They
- * are not in the game yet: each one moves into `NODES` when its combat definition exists (phases 6
- * and 7). Kept here so the places and arrows are checked against the tree rules already.
+ * join the game class by class, once their combat definitions exist (`NEW_LIVE`); the others are
+ * `PLANNED_TREE`, kept so their places and arrows are checked against the tree rules already.
  */
 const passive = (
   id: string,
@@ -333,7 +331,7 @@ const passive = (
     trainedBy,
     measure: trainedBy.by === 'skills' ? 'uses' : 'damage',
   });
-const PLANNED_NODES: TreeNode[] = [
+const NEW_NODES: TreeNode[] = [
   // ---- Warrior ----
   node('shield_charge', 'Shield Charge', 'warrior', 6, 0, { measure: 'damage' }),
   node('taunting_shout', 'Taunting Shout', 'warrior', 9, 1),
@@ -477,9 +475,24 @@ const PLANNED_NODES: TreeNode[] = [
   }),
 ];
 
-/** The new skills by id, as they will sit once they are in the game (not part of SKILL_TREE yet). */
+/** The classes whose new skills are in the game; the others follow (phase 7 of the plan). */
+const NEW_LIVE: ReadonlySet<ClassId> = new Set<ClassId>([
+  'warrior',
+  'barbarian',
+  'paladin',
+  'priest',
+  'mage',
+  'ranger',
+  'rogue',
+]);
+
+/** The new skills not in the game yet, by id, as they will sit once they are. */
 export const PLANNED_TREE: Record<string, TreeNode> = Object.fromEntries(
-  PLANNED_NODES.map((n) => [n.id, n]),
+  NEW_NODES.filter((n) => !NEW_LIVE.has(n.home)).map((n) => [n.id, n]),
+);
+
+export const SKILL_TREE: Record<string, TreeNode> = Object.fromEntries(
+  [...NODES, ...NEW_NODES.filter((n) => NEW_LIVE.has(n.home))].map((n) => [n.id, n]),
 );
 
 /** A starting skill is in row 1: it comes with the class (a hero's own) or with the class book. */

@@ -194,6 +194,8 @@ export interface SkillInfo {
   dash?: number;
   /** Appears beside the target first. */
   teleport?: boolean;
+  /** Sentences for what it does beyond a plain hit, heal or status (moves, shapes, ground), or what a passive does. */
+  notes?: string[];
   /** The class whose tree it is in. */
   home: string;
   /** Where it sits in its class tree: row 1 is class level 0, each row asks 5 more; the column is 0 to 2. */

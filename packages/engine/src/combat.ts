@@ -218,6 +218,22 @@ const EXPLOSION: SkillDef = {
 };
 const SURFACE_SKILL = { attr: 'int' as const, id: 'surface' };
 
+/**
+ * The strength of a status a unit has all fight (a passive's healing over time, a shield): what the
+ * unit's own spell base makes of its power, as if it cast it on itself.
+ */
+function wholeFightAmount(u: UnitState, def: StatusDef): number {
+  if (def.kind !== 'dot' && def.kind !== 'hot' && def.kind !== 'shield') return 0;
+  return Math.max(
+    1,
+    Math.round(
+      (def.power / 10) *
+        unitSpellBase(u.def) *
+        skillAttrMult(u.def, { attr: 'int', source: 'spell' }),
+    ),
+  );
+}
+
 /** What a slam into a wall or a unit does. */
 const KNOCKDOWN: StatusDef = { id: 'knockdown', kind: 'stun', duration: 1 };
 
@@ -262,7 +278,7 @@ export function runCombat(input: CombatInput): CombatResult {
       u.statuses.push({
         def: { ...def, permanent: true },
         remaining: Infinity,
-        amount: 0,
+        amount: wholeFightAmount(u, def),
         source: u.id,
       });
       events.push({ t: 'status', unit: u.id, status: def.id, on: true });
@@ -277,7 +293,7 @@ export function runCombat(input: CombatInput): CombatResult {
         ally.statuses.push({
           def: { ...def, permanent: true },
           remaining: Infinity,
-          amount: 0,
+          amount: wholeFightAmount(u, def),
           source: u.id,
         });
         events.push({ t: 'status', unit: ally.id, status: def.id, on: true });

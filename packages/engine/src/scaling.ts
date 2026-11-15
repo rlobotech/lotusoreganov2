@@ -134,7 +134,9 @@ export function deriveHero(a: Attributes, level: number, bonus: HeroBonus = {}):
     accuracy: bonus.accuracy ?? 0,
     evasion: HERO.evasion + (bonus.evasion ?? 0),
     crit: Math.min(100, HERO.crit + (bonus.crit ?? 0)),
-    manaRegen: Math.round(maxMana * HERO.energyRegen * a.energy),
+    manaRegen: Math.round(
+      maxMana * HERO.energyRegen * a.energy * (1 + (bonus.manaRegenPct ?? 0) / 100),
+    ),
   };
 }
 

@@ -54,6 +54,7 @@ import {
   type WorldDef,
   formationOf,
   isDefaultFormation,
+  skillNotes,
 } from '@game/world';
 
 function objectiveLabel(def: QuestDef['objectives'][number], world: WorldDef): string {
@@ -367,6 +368,7 @@ export function skillCatalog(): SkillInfo[] {
       ...(s.push ? { push: s.push.distance } : {}),
       ...(s.dash ? { dash: s.dash } : {}),
       ...(s.teleport ? { teleport: true } : {}),
+      ...(skillNotes(s.id).length ? { notes: skillNotes(s.id) } : {}),
     };
   });
   // Skills of the tree without a combat definition yet: the masteries (passive), the summons and Dash.
@@ -394,6 +396,7 @@ export function skillCatalog(): SkillInfo[] {
       needs: describeRequirements(n),
       ...(n.family ? { family: n.family } : {}),
       ...(n.proposed ? { proposed: true } : {}),
+      ...(skillNotes(n.id).length ? { notes: skillNotes(n.id) } : {}),
       usable: false,
     }));
   return [...fromCombat, ...fromTree];

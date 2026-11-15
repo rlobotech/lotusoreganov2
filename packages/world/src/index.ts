@@ -7,6 +7,8 @@ export * from './learning.ts';
 export * from './caravan-data.ts';
 export * from './caravan.ts';
 export * from './formation.ts';
+export * from './passives.ts';
+export * from './skill-notes.ts';
 export * from './stock.ts';
 export * from './balance.ts';
 export * from './monsters.ts';

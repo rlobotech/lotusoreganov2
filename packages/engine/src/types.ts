@@ -428,6 +428,8 @@ export interface ExtraDamage {
 
 export interface HeroBonus {
   mana?: number;
+  /** Percent more mana regenerated each round. */
+  manaRegenPct?: number;
   evasion?: number;
   crit?: number;
   initiative?: number;

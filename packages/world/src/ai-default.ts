@@ -20,11 +20,15 @@ export function defaultRow(id: string): AIRule | null {
   const row: AIRule = { skill: id };
   if (s.side === 'self') {
     if (s.dash) row.conditions = [{ kind: 'no_enemy_adjacent' }];
+    // A blink is a way out: only when an enemy is next to the hero.
+    if (s.blink) row.conditions = [{ kind: 'enemy_adjacent' }];
     return row;
   }
   if (s.side === 'ally') {
     row.target = 'ally';
-    if (s.kind === 'heal') row.conditions = [{ kind: 'lowest_hp_pct', required: false }];
+    // Heals, healing over time and shields go to the most hurt ally first.
+    const mends = s.kind === 'heal' || s.status?.kind === 'hot' || s.status?.kind === 'shield';
+    if (mends) row.conditions = [{ kind: 'lowest_hp_pct', required: false }];
     if (ranged) row.after = { ...KITE };
     return row;
   }

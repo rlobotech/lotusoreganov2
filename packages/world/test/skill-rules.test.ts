@@ -36,6 +36,8 @@ import {
   type TreeNode,
   PLANNED_TREE,
 } from '../src/skill-tree.ts';
+import { NEW_SKILLS } from '../src/new-skills.ts';
+import { PASSIVES } from '../src/passives.ts';
 import { SKILLS } from '../src/skills.ts';
 import type { ClassId } from '../src/types.ts';
 
@@ -300,8 +302,10 @@ describe('what a use trains', () => {
     ).toMatchObject({
       ember: 40,
     });
+    // A heal also trains Inner Light (the priest passive grows with the healing spells' uses).
     expect(of({ skillId: 'heal', damage: 0, heal: 25, spell: true })).toEqual({
       heal: 25,
+      inner_light: 1,
     });
     expect(of({ skillId: 'summon_imp', damage: 0, heal: 0, spell: true })).toMatchObject({
       summon_imp: 1,
@@ -527,13 +531,12 @@ describe('the rows of a class tree', () => {
   const full = (warrior: TreeNode[]): Record<string, TreeNode> =>
     tree([...warrior, ...CLASS_IDS.filter((c) => c !== 'warrior').map((c) => n(`s_${c}`, c))]);
 
-  it('put every skill in a place: 1 to 3 per row, rows from 1 and none empty, class level 5 per row', () => {
+  it('put every skill in a place: at most 3 per row, rows from 1 (some empty), class level 5 per row', () => {
     for (const cls of CLASS_IDS) {
       const nodes = skillsOfClass(cls);
       const rows = Math.max(...nodes.map((k) => k.row));
       for (let r = 1; r <= rows; r++) {
         const here = nodes.filter((k) => k.row === r);
-        expect(here.length, `${cls} row ${r}`).toBeGreaterThanOrEqual(1);
         expect(here.length, `${cls} row ${r}`).toBeLessThanOrEqual(3);
         for (const k of here) {
           expect(k.requires.classes?.[cls] ?? 0, k.id).toBe(r === 1 ? 0 : (r - 1) * 5);
@@ -588,7 +591,12 @@ describe('the rows of a class tree', () => {
 
 describe('the 60 planned skills', () => {
   it('fit in the trees with the skills there now: places, rows and arrows', () => {
-    expect(Object.keys(PLANNED_TREE)).toHaveLength(60);
+    // 33 are in the game (seven classes), the other 27 wait for their combat definitions.
+    const live = Object.keys(SKILL_TREE).filter(
+      (id) => NEW_SKILLS.some((s) => s.id === id) || PASSIVES[id],
+    );
+    expect(live).toHaveLength(33);
+    expect(Object.keys(PLANNED_TREE)).toHaveLength(27);
     expect(Object.keys(PLANNED_TREE).filter((id) => SKILL_TREE[id])).toEqual([]);
     expect(treeProblems({ ...SKILL_TREE, ...PLANNED_TREE })).toEqual([]);
     expect(Math.max(...Object.values(PLANNED_TREE).map((n) => n.row))).toBe(17);

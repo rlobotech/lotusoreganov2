@@ -14,6 +14,7 @@ import { deliverPetGoods, recallPet, settlePet, type PetEmit } from './caravan.t
 import { createRng, runCombat, weaponRange, type Rng, type UnitDef } from '@game/engine';
 import { ARENAS } from './arenas.ts';
 import { formationOf, isDefaultFormation, spawnTile } from './formation.ts';
+import { addBonus, passiveEffects } from './passives.ts';
 import {
   findPath,
   hexDistance,
@@ -261,6 +262,9 @@ function skillMods(m: Member): Record<string, { power: number; rounds: number }>
 
 export function memberUnit(p: PartyState, m: Member): UnitDef {
   const gear = memberGear(m);
+  // Passives the hero knows: statuses on itself, auras for the party, stat bonuses.
+  const passive = passiveEffects(m);
+  const bonus = addBonus(gear.bonus, passive.bonus);
   // The default line places heroes on the arena spawns as always; a set formation names the tiles.
   const spot = isDefaultFormation(p) ? undefined : formationOf(p)[m.id];
   return {
@@ -272,7 +276,9 @@ export function memberUnit(p: PartyState, m: Member): UnitDef {
     model: 'hero',
     ...(spot ? { spawn: spawnTile(spot) } : {}),
     move: 3,
-    ...(Object.keys(gear.bonus).length ? { bonus: gear.bonus } : {}),
+    ...(Object.keys(bonus).length ? { bonus } : {}),
+    ...(passive.statuses.length ? { statuses: passive.statuses } : {}),
+    ...(passive.auras.length ? { auras: passive.auras } : {}),
     skills: unitSkills(m),
     skillMods: skillMods(m),
     summonLimits: summonLimitsOf(m),
