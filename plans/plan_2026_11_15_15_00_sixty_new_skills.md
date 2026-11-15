@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: phases 1-8 done (all 60 skills in the game, first balance pass), not deployed. Phase 9 (README and art lists) not started. Combat numbers are in packages/world/src/new-skills.ts and passives.ts. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
+Status: done (phases 1-9), not deployed. Skill icons are still the initials (there is no icon art system yet); the ground is drawn in code (no tile art needed). Combat numbers are in packages/world/src/new-skills.ts and passives.ts. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.

@@ -92,6 +92,18 @@ Combat AI works like Final Fantasy XII: the player chooses which skill has prior
 - Players have skills and can put any of them in their AI priority list.
 - Skills consume mana and may have a cooldown.
 - Skills are acquired based on the skills a character already uses, like in Skyrim: a mage who specializes in fire gets more fire skills. The more you use a skill family, the greater the chance to acquire skills from that tree.
+- Every class tree reaches row 17 (class level 80); a row can be empty (drawn as a thin gap). Each class has 10 to 14 skills, a passive among them (always on: Iron Skin, Frenzy, Aura of Devotion, Inner Light, Arcane Mind, Soul Link, Death Pact, Elemental Focus, Barkskin, Eagle Eye, Evasion). The full list and the numbers are in `plans/plan_2026_11_15_15_00_sixty_new_skills.md`, `packages/world/src/new-skills.ts` and `passives.ts`.
+
+### What skills can do
+
+- **Hits, heals and statuses:** damage over time, healing over time, stat changes, stun, stealth, and also **knockdown**, **freeze** (no turns; the next hit breaks it for +50%), **slow** and **root**, **blind**, **fear** (only runs away), **silence** (no spells), **taunt** (must attack the taunter), **shield** (absorbs damage), **thorns** (melee attackers take some back), **life steal**, **cleanse** (removes the harmful ones), **execute** (more damage on a weak target) and a **defense** stat (damage taken).
+- **Movement:** push (with a knockdown when slammed into a wall or a unit), **pull/hook**, **charge** (a straight run, then the hit), **leap** (jump beside the target, hit around), **blink** (to the safest tile in reach), **swap** places, dash and step-beside teleports.
+- **Shapes:** a single target, an area around a target or a tile, a **cone**, a **line** (everyone in a row) or a **ring** around the caster.
+- **Ground that stays** for a few rounds: burning, poison cloud, ice (slow, chilled), water (wet), holy ground (heals allies, burns enemies), vines (root enemies), smoke (blinds enemies), hidden traps. A unit gets it when it walks in and at the end of its turn on it; the AI avoids harmful ground when it can. **Combos:** fire on poison explodes, fire on ice leaves water, water puts out fire, wet and chilled freeze, lightning stuns the wet and runs through the water they stand in.
+- **Corpses:** a dead unit (not a summon) leaves a corpse for 3 rounds; Corpse Explosion blows one up.
+- **Summons:** imp, skeletons, Voidwalker (taunts), Infernal (2x2, lands with fire and a stun), skeleton archers and the Risen (several per cast), Totem of Wrath (does not move). Death Pact makes them stronger.
+- **Forms:** the druid's Bear (more health, less damage taken, swipes that hit beside the target) and Wolf (faster, bites that bleed). One at a time; the picture changes (see `docs/art/enemy_art.md`).
+- **Balance:** `pnpm --filter @game/world balance:skills` shows what one hero deals and heals with each skill it knows; `balance:levels` plays whole parties against the encounters.
 
 ## Presentation
 

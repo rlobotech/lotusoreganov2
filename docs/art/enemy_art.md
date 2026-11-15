@@ -1097,7 +1097,94 @@ Palette:
 ```
 #270d14 #711a21 #d82a2a #ea8a8a #421219 #7a1a1a #b68181 #814d21 #f8902a #fbc28a #81752c #f8e040 #fbee96
 ```
-The summoned skeleton uses the same file as the enemy skeleton (`skeleton.png`); make it a bit paler or give it a blue tint if the two need to be told apart.
+The summoned skeleton uses the same file as the enemy skeleton (`skeleton.png`); make it a bit paler or give it a blue tint if the two need to be told apart. The Necromancer's **Army of the Dead** (the "Risen") uses `skeleton.png` too.
+
+### Voidwalker (`voidwalker`)
+
+Type: **Humanoid** · Size: **32x32** · Warlock's Summon Voidwalker (a tank that taunts)
+
+```
+Pixel art fantasy RPG monster of a voidwalker, a hulking shadow demon with broad shoulders and heavy arms, no legs, its lower body a swirl of dark smoke, glowing violet eyes, bracers of dark iron on its wrists, standing guard. Color identity: deep indigo body, violet glow, dark iron.
+```
+
+Palette:
+```
+#100c1c #22183a #3a2a66 #5a46a0 #8a6ad0 #b070f0 #d8b8ff #2a2630 #4a4652 #8a8494
+```
+
+### Infernal (`infernal`) HUGE, 64x64
+
+Type: **Humanoid** · Size: **64x64** · Warlock's Summon Infernal (crashes down, fire and a stun around it)
+
+```
+Pixel art fantasy RPG monster of an infernal, a giant golem of black volcanic rock with molten cracks glowing through its body, fists like boulders, burning green-orange fire on its head and shoulders, standing in a small crater. Color identity: black rock, orange lava cracks, yellow-green flames.
+```
+
+Palette:
+```
+#120e0c #2a2420 #4a4038 #6a5a4a #8a2a10 #d0501a #f08a3a #f8c040 #a8d040 #f5ecb0
+```
+
+### Skeleton Archer (`skeleton_archer`)
+
+Type: **Humanoid** · Size: **32x32** · Necromancer's Raise Archers (two at a time)
+
+```
+Pixel art fantasy RPG monster of a skeleton archer, thin bones, a tattered hood, a short bone bow drawn with an arrow ready, a quiver on the back, faint blue light in the eye sockets. Color identity: pale bone, grey cloth, cold blue glow.
+```
+
+Palette:
+```
+#1c1c22 #3a3a44 #6a6a74 #a8a49a #d7d2c4 #f5f0e0 #2a4a6a #5ab0f0 #6b4a2e
+```
+
+### Totem of Wrath (`totem`)
+
+Type: **object** (custom generation) · Size: **32x32** · Shaman's Totem of Wrath (does not move, throws storm bolts)
+
+```
+Pixel art fantasy RPG object, a carved wooden totem pole about as tall as a person, three stacked fierce faces painted blue and white, small feathers on top, crackling blue lightning around the top face, planted in the ground. Color identity: brown wood, blue and white paint, bright electric blue.
+```
+
+Palette:
+```
+#2a1a10 #5a3e2b #8a6a44 #c9a46a #1a2a4a #3a7ad0 #9fc3ff #f0d84a #f5ecb0
+```
+
+## Druid forms (32x32)
+
+Bear Form and Wolf Form change the druid's picture for the fight. The game looks for
+`apps/web/public/sprites/enemies/<race>_druid_<form>_se.png` first (one per race, for example
+`elf_druid_bear_se.png`), then a shared `<form>_se.png` (`bear_se.png`, `wolf_se.png`) for every race.
+Without either, it draws the druid's own picture tinted (brown for the bear, grey for the wolf) and a
+little bigger. A shared bear and wolf are enough to start; the race ones can come later (a bit of the
+race's colours in the fur, a carved bone charm, a leaf crown).
+
+### Bear form (`bear`)
+
+Type: **Quadruped** · Size: **32x32**
+
+```
+Pixel art fantasy RPG monster of a big brown bear standing on all fours, heavy shoulders, thick fur, a few green leaves and a wooden charm tangled in its fur showing it is a shapeshifted druid, calm green eyes. Color identity: warm brown fur, moss green leaves, dark claws.
+```
+
+Palette:
+```
+#1f140c #3a2618 #5a3e2b #7a5a3e #a8825a #2a4a1f #4a7a2a #8ac04a #1c1e14 #d7d2c4
+```
+
+### Wolf form (`wolf`)
+
+Type: **Quadruped** · Size: **32x32**
+
+```
+Pixel art fantasy RPG monster of a lean grey wolf in mid stride, long legs, pointed ears, a few green leaves and a small bone charm on a cord around the neck showing it is a shapeshifted druid, bright green eyes. Color identity: silver grey fur, moss green leaves, white muzzle.
+```
+
+Palette:
+```
+#1c1c22 #3a3a44 #6a6a74 #9aa4b0 #c9c3b6 #f5f0e0 #2a4a1f #4a7a2a #8ac04a
+```
 
 ---
 
