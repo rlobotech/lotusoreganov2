@@ -1,28 +1,44 @@
 import { Assets, Rectangle, Texture } from 'pixi.js';
 
-const cache = new Map<string, Promise<Texture | null>>();
-
 import { HERO } from '../lib/heroId.ts';
+import type { Pose } from './pose.ts';
+
+const cache = new Map<string, Promise<Texture | null>>();
 
 /**
  * Where the picture of a unit is. Heroes are in `sprites/characters/` as `<race>_<class>_se.png` (the
  * south-east view the battle scene uses; the west-facing view is the same picture flipped). Any other
  * name (monsters, summons) is `sprites/enemies/<name>_se.png`.
  */
-export function spriteUrl(name: string): string {
-  return HERO.test(name) ? `/sprites/characters/${name}_se.png` : `/sprites/enemies/${name}_se.png`;
+export function spriteUrl(name: string, pose: Pose = 'idle'): string {
+  const file = pose === 'idle' ? `${name}_se` : `${name}_se_${pose}`;
+  return HERO.test(name) ? `/sprites/characters/${file}.png` : `/sprites/enemies/${file}.png`;
+}
+
+/** Where the feet are in the idle picture, as a fraction of its height (a little room is left under them for the shadow). */
+const FEET = 0.875;
+
+/**
+ * The anchor (fraction of the picture's height) that keeps the feet where they are in the idle picture.
+ * The pose pictures (attack, cast, hurt, dead) are bigger canvases (40x40 for a 32x32 idle one) with the
+ * idle canvas centred in them, so the feet sit lower in the picture and the anchor moves with them.
+ */
+export function anchorY(poseHeight: number, idleHeight: number): number {
+  return ((poseHeight - idleHeight) / 2 + FEET * idleHeight) / poseHeight;
 }
 
 /**
- * Loads a unit's sprite (see `spriteUrl`) if it exists (drop finished 32x32 sprites in apps/web/public/sprites/characters or sprites/enemies).
- * Returns null when the file is missing so the scene can draw a placeholder instead.
+ * Loads a unit's picture for a pose (see `spriteUrl`) if it exists (drop finished sprites in
+ * apps/web/public/sprites/characters or sprites/enemies). Returns null when the file is missing so the
+ * scene can draw a placeholder (or the idle picture) instead.
  */
-export function loadSprite(name: string): Promise<Texture | null> {
-  let hit = cache.get(name);
+export function loadSprite(name: string, pose: Pose = 'idle'): Promise<Texture | null> {
+  const key = `${name}:${pose}`;
+  let hit = cache.get(key);
   if (!hit) {
     hit = (async () => {
       try {
-        const url = spriteUrl(name);
+        const url = spriteUrl(name, pose);
         const res = await fetch(url, { method: 'HEAD' });
         const type = res.headers.get('content-type') ?? '';
         if (!res.ok || !type.startsWith('image/')) return null;
@@ -31,7 +47,7 @@ export function loadSprite(name: string): Promise<Texture | null> {
         return null;
       }
     })();
-    cache.set(name, hit);
+    cache.set(key, hit);
   }
   return hit;
 }

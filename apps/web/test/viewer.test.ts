@@ -422,6 +422,56 @@ describe('where the art is', () => {
   });
 });
 
+describe('poses', () => {
+  it('names the pose pictures after the idle one', async () => {
+    const { spriteUrl } = await import('../src/viewer/sprites.ts');
+    expect(spriteUrl('orc_warrior', 'attack')).toBe(
+      '/sprites/characters/orc_warrior_se_attack.png',
+    );
+    expect(spriteUrl('goblin', 'dead')).toBe('/sprites/enemies/goblin_se_dead.png');
+    expect(spriteUrl('goblin', 'idle')).toBe('/sprites/enemies/goblin_se.png');
+  });
+
+  it('keeps the feet where they are when the canvas grows from 32 to 40 (and 64 to 80)', async () => {
+    const { anchorY } = await import('../src/viewer/sprites.ts');
+    expect(anchorY(32, 32)).toBe(0.875);
+    // Feet at pixel 28 of 32; centred in 40 that is pixel 32 of 40.
+    expect(anchorY(40, 32) * 40).toBeCloseTo(32);
+    expect(anchorY(80, 64) * 80).toBeCloseTo(64);
+  });
+
+  it('picks the picture from the event that is playing', async () => {
+    const { poseFor } = await import('../src/viewer/pose.ts');
+    const swing: CombatEvent = {
+      t: 'skill',
+      unit: 'a',
+      skill: 'attack',
+      target: 'b',
+      x: 1,
+      y: 0,
+      vfx: 'slash',
+    };
+    const bolt: CombatEvent = {
+      t: 'skill',
+      unit: 'a',
+      skill: 'shadow_bolt',
+      target: 'b',
+      x: 1,
+      y: 0,
+      vfx: 'bolt',
+    };
+    expect(poseFor(swing, 'a', false)).toBe('attack');
+    expect(poseFor(bolt, 'a', false)).toBe('cast');
+    expect(poseFor(swing, 'b', false)).toBe('idle');
+    expect(poseFor({ t: 'damage', target: 'b', amount: 3, hp: 5 } as CombatEvent, 'b', false)).toBe(
+      'hurt',
+    );
+    expect(poseFor({ t: 'death', unit: 'b' } as CombatEvent, 'b', false)).toBe('dead');
+    expect(poseFor(null, 'b', true)).toBe('dead');
+    expect(poseFor(null, 'a', false)).toBe('idle');
+  });
+});
+
 describe('battle HUD data', () => {
   it("keeps the turn order of the round and each unit's mana", () => {
     const { steps, states } = buildTimeline(events);

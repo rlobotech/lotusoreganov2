@@ -6,6 +6,8 @@ Enemy pictures go in `apps/web/public/sprites/enemies/<id>.png` (for example `go
 
 Like the heroes, an enemy is drawn **facing south-east**. The scene flips it to face west (enemies stand on the right of the arena and look left), so draw it once, looking down and to the right.
 
+Pose pictures (optional, one file each): `<id>_se_attack.png`, `_se_cast.png`, `_se_hurt.png` and `_se_dead.png`, next to the idle `<id>_se.png`. A pose is a bigger canvas than the idle picture (**40x40** for a 32x32 enemy, **80x80** for a 64x64 huge one) with the idle canvas **centred** in it: the same creature at the same scale and the same feet, only with room for the swing or the fall. The game anchors them so the feet stay where they are. A missing pose shows the idle picture. Weapon skills use the attack picture; spells (bolts, heals, buffs, summons) use the cast picture.
+
 An optional portrait (the picture in the turn order and the battle HUD) goes in `apps/web/public/portraits/<id>.png`, 32x32. Without one the HUD shows a badge with the first letter of the name.
 
 ## Sizes

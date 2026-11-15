@@ -9,17 +9,11 @@ import {
   type Texture,
 } from 'pixi.js';
 import { CameraController } from './cameraController.ts';
-import {
-  arenaBounds,
-  gridToScreen,
-  TILE_H,
-  TILE_W,
-  type Bounds,
-  type Vec,
-} from './iso.ts';
+import { arenaBounds, gridToScreen, TILE_H, TILE_W, type Bounds, type Vec } from './iso.ts';
 import { bodyHeight, footCentre, frontOffset, headroom, hitDistance } from './footprint.ts';
 import type { Playback } from './playback.ts';
-import { loadSprite, loadTileSet, type TileSet } from './sprites.ts';
+import { POSES, poseFor, type Pose } from './pose.ts';
+import { anchorY, loadSprite, loadTileSet, type TileSet } from './sprites.ts';
 import type { UnitView } from './state.ts';
 
 // Crisp pixel art: never smooth textures.
@@ -84,6 +78,8 @@ interface UnitNode {
   ring: Graphics;
   shadow: Graphics;
   body: Container;
+  /** One picture per pose that has art (idle first); only the one being shown is visible. Empty: placeholder figure. */
+  poses: Partial<Record<Pose, Sprite>>;
   bars: Graphics;
   /** How many tiles wide and high the unit is. */
   size: number;
@@ -320,11 +316,27 @@ export class Scene {
     const bars = new Graphics();
     root.addChild(ring, shadow, body, bars);
 
+    const poses: Partial<Record<Pose, Sprite>> = {};
     const tex: Texture | null = u.sprite ? await loadSprite(u.sprite) : null;
     if (tex) {
-      const s = new Sprite(tex);
-      s.anchor.set(0.5, 0.875);
-      body.addChild(s);
+      const idle = new Sprite(tex);
+      idle.anchor.set(0.5, anchorY(tex.height, tex.height));
+      body.addChild(idle);
+      poses.idle = idle;
+      // The other poses are bigger canvases around the same figure; they are anchored so the feet stay put.
+      const others = await Promise.all(
+        POSES.filter((p) => p !== 'idle').map(
+          async (p) => [p, await loadSprite(u.sprite!, p)] as const,
+        ),
+      );
+      for (const [p, t] of others) {
+        if (!t) continue;
+        const s = new Sprite(t);
+        s.anchor.set(0.5, anchorY(t.height, tex.height));
+        s.visible = false;
+        body.addChild(s);
+        poses[p] = s;
+      }
     } else {
       const palette = u.team === 'party' ? PARTY_COLORS : ENEMY_COLORS;
       const color = palette[index % palette.length]!;
@@ -337,7 +349,7 @@ export class Scene {
       body.addChild(g);
     }
     this.world.addChild(root);
-    this.nodes.set(u.id, { id: u.id, root, ring, shadow, body, bars, size: u.size });
+    this.nodes.set(u.id, { id: u.id, root, ring, shadow, body, poses, bars, size: u.size });
   }
 
   // ---------- labels (screen-space text stays crisp at any zoom) ----------
@@ -411,6 +423,10 @@ export class Scene {
       let hp = u.hp;
       let faceLeft = u.faceLeft;
       const dead = !u.alive;
+      // The picture for what the unit is doing; a pose without art falls back to the idle one.
+      const pose = poseFor(ev, id, dead || (ev?.t === 'death' && ev.unit === id));
+      const shown = node.poses[pose] ? pose : 'idle';
+      for (const [k, s] of Object.entries(node.poses)) s.visible = k === shown;
 
       if (ev) {
         if (ev.t === 'move' && ev.unit === id && ev.teleport) {
@@ -452,7 +468,8 @@ export class Scene {
           const vy = target.y - pos.y;
           const len = Math.hypot(vx, vy) || 1;
           faceLeft = pb.states[pb.index + 1]!.units[id]!.faceLeft;
-          const lunge = Math.sin(Math.PI * Math.min(1, p * 1.3)) * 5;
+          // An attack or cast picture already shows the movement, so it does not lunge as well.
+          const lunge = shown === 'idle' ? Math.sin(Math.PI * Math.min(1, p * 1.3)) * 5 : 0;
           dx = (vx / len) * lunge;
           dy = (vy / len) * lunge;
         } else if (ev.t === 'damage' && ev.target === id) {
@@ -468,10 +485,16 @@ export class Scene {
           squash = 1 - 0.6 * p;
         }
       }
-      if (dead) {
+      // A dead pose is drawn lying down already: no squashing it flat, and it stays easy to see.
+      const lyingDown = shown === 'dead' && pose === 'dead';
+      if (lyingDown) {
+        squash = 1;
+        alpha = u.summoned && ev?.t === 'death' && ev.unit === id ? alpha : 0.85;
+      }
+      if (dead && !lyingDown) {
         alpha = 0.35;
         squash = 0.4;
-      } else if (u.statuses.includes('stealth')) {
+      } else if (!dead && u.statuses.includes('stealth')) {
         // A hidden unit is half seen.
         alpha = Math.min(alpha, 0.42);
       }
