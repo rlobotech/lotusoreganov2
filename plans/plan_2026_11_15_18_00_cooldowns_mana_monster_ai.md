@@ -1,6 +1,6 @@
 # Cooldowns, mana, attributes from 1, monster AI and more AI conditions
 
-Status: planned, not started.
+Status: phase 1 (cooldowns) done, not deployed. Monsters and summons that fought only with skills got a plain fallback that is always ready: a shot (archers), a bolt (casters) or the weapon attack.
 
 ## Decisions (from the chat)
 - **Cooldown N** = after the skill is used, it is not ready for the next N turns of its user (cooldown 1:

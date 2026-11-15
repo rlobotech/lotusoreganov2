@@ -31,7 +31,7 @@
         <button
           class="ico {it.info?.kind ?? 'damage'}"
           class:cooling={it.left > 0}
-          aria-label="{it.name}{it.left > 0 ? `, ready in ${it.left} rounds` : ''}"
+          aria-label="{it.name}{it.left > 0 ? `, ready in ${it.left} turns` : ''}"
         >
           <span class="letters">{initials(it.name)}</span>
           {#if it.left > 0}<span class="left">{it.left}</span>{/if}
@@ -51,9 +51,10 @@
             {#if it.info.manaCost > 0}<span>Mana {it.info.manaCost}</span>{/if}
             {#if it.info.free}<span>Costs no action</span>{/if}
           {/if}
-          {#if it.cooldown > 0}<span>Cooldown {it.cooldown} rounds</span>{/if}
+          {#if it.cooldown > 0}<span>Cooldown {it.cooldown} turn{it.cooldown === 1 ? '' : 's'}</span
+            >{/if}
           <span class={it.left > 0 ? 'wait' : 'ready'}>
-            {it.left > 0 ? `Ready in ${it.left} round${it.left === 1 ? '' : 's'}` : 'Ready'}
+            {it.left > 0 ? `Ready in ${it.left} turn${it.left === 1 ? '' : 's'}` : 'Ready'}
           </span>
         </span>
       </span>

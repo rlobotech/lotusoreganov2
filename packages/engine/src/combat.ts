@@ -952,7 +952,9 @@ export function runCombat(input: CombatInput): CombatResult {
     let centre: Box = primary ?? { ...ground!, size: 1 };
     if (!reaction) {
       caster.mana -= skillCost(caster, skill);
-      if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown;
+      // Cooldown N: not ready on the user's next N turns (the counter runs down at the end of
+      // every round, starting with this one).
+      if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown + 1;
     }
     events.push({
       t: 'skill',

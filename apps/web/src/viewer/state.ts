@@ -222,7 +222,7 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       // A skill used with the turn (not an opportunity attack) goes on cooldown.
       if (!e.reaction) {
         const cd = u.skills?.find((k) => k.id === e.skill)?.cooldown ?? 0;
-        if (cd > 0) u.cooldowns[e.skill] = cd;
+        if (cd > 0) u.cooldowns[e.skill] = cd + 1;
       }
       break;
     }

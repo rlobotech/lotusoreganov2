@@ -582,12 +582,13 @@ describe('skill cooldowns in a replay', () => {
     expect(states[0]!.units['e']!.skills).toBeUndefined();
   });
 
-  it('puts a used skill on cooldown and counts it down once per round', () => {
+  it('puts a used skill on cooldown: cooldown 3 skips the next 3 turns', () => {
     const round = (n: number): CombatEvent => ({ t: 'round', n, order: ['h', 'e'] });
-    expect(cdAfter([round(1), cast('bash')])).toEqual({ bash: 3 });
-    expect(cdAfter([round(1), cast('bash'), round(2)])).toEqual({ bash: 2 });
-    expect(cdAfter([round(1), cast('bash'), round(2), round(3)])).toEqual({ bash: 1 });
-    expect(cdAfter([round(1), cast('bash'), round(2), round(3), round(4)])).toEqual({});
+    expect(cdAfter([round(1), cast('bash')])).toEqual({ bash: 4 });
+    expect(cdAfter([round(1), cast('bash'), round(2)])).toEqual({ bash: 3 });
+    expect(cdAfter([round(1), cast('bash'), round(2), round(3), round(4)])).toEqual({ bash: 1 });
+    // Not on turns 2, 3 and 4; ready again on turn 5.
+    expect(cdAfter([round(1), cast('bash'), round(2), round(3), round(4), round(5)])).toEqual({});
   });
 
   it('ignores skills without a cooldown and opportunity attacks', () => {

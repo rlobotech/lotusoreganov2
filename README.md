@@ -90,7 +90,7 @@ Combat AI works like Final Fantasy XII: the player chooses which skill has prior
 ### Skills
 
 - Players have skills and can put any of them in their AI priority list.
-- Skills consume mana and may have a cooldown.
+- Skills consume mana and have a cooldown: cooldown N means the skill skips its user's next N turns (cooldown 1: used on turn 1, ready again on turn 3). Every skill has at least 1, except the plain attacks (the weapon attack, and the plain shot and bolt that monsters and summons fall back on), which are always ready.
 - Skills are acquired based on the skills a character already uses, like in Skyrim: a mage who specializes in fire gets more fire skills. The more you use a skill family, the greater the chance to acquire skills from that tree.
 - Every class tree reaches row 17 (class level 80); a row can be empty (drawn as a thin gap). Each class has 10 to 14 skills, a passive among them (always on: Iron Skin, Frenzy, Aura of Devotion, Inner Light, Arcane Mind, Soul Link, Death Pact, Elemental Focus, Barkskin, Eagle Eye, Evasion). The full list and the numbers are in `plans/plan_2026_11_15_15_00_sixty_new_skills.md`, `packages/world/src/new-skills.ts` and `passives.ts`.
 

@@ -229,6 +229,7 @@ export interface SkillDef {
   range: number;
   manaCost: number;
   /** Rounds before it can be used again (counted from the round it was used). */
+  /** After a use, the skill is not ready on its user's next `cooldown` turns (1: it skips one). */
   cooldown: number;
   side: 'enemy' | 'ally' | 'self';
   /** Also hits every valid unit within this many tiles of the target. */

@@ -25,11 +25,12 @@ const hashOf = (events: CombatEvent[]): string =>
 describe('fights of single tiles', () => {
   // The logs of thirty sample fights, first recorded before units could be bigger than a tile (a
   // fight where nobody is big must be played out exactly as it always was) and recorded again when
-  // air and poison became damage types (the sample armor and poison changed).
+  // air and poison became damage types (the sample armor and poison changed), and again when a
+  // cooldown of N began to skip the user's next N turns (one turn longer than before).
   const GOLDEN = [
-    '27a5e8de356e,9aa452e2652d,ba935e907f22,9ea2856266bc,49b16ceafd0f,06deecf81f6b,3b4fd464b51b,775489dadecd,e370397bbfd6,5abbfd0bcba5',
-    '966aa95aa082,1c281b621a39,ad9292ac0eb8,bc1523fcb24f,116d7b0b6bb3,1525dc0445b3,d1b5badcb07b,158fd6a474b0,b3372e5634b6,04dbcccd1230',
-    'c81f32a9431b,58119e54dffe,74cd57a19f59,d0e1ea0ef014,664f1ce29315,e7bbbec73ce2,7dbf9334ebdc,3dbf803f692a,9b3bc407d47e,680020191fbf',
+    '27a5e8de356e,9aa452e2652d,ba935e907f22,ca30931aa2f9,676026dc9c86,06deecf81f6b,3b4fd464b51b,775489dadecd,a8253c2dc459,30ccd12690b9',
+    '46748fd5498b,2d3599b781b0,818d9fc92adc,9a345fced779,116d7b0b6bb3,b3298da0c771,84836c74bcb0,158fd6a474b0,a9682ec2ceb2,04dbcccd1230',
+    '18f367234752,6f6c9919ed3d,dba0c50cfcf1,d0e1ea0ef014,a341b7424921,e7bbbec73ce2,824c60f3c80f,3dbf803f692a,5a4563c98f13,56e1597f6ec9',
   ]
     .join(',')
     .split(',');

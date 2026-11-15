@@ -615,4 +615,51 @@ list.push(
   copyOf('staff_bolt', 'storm_bolt', 'Storm Bolt'),
 );
 
+/**
+ * The plain attacks: always ready (cooldown 0), the fallback of every unit. `attack` is the weapon
+ * hit; monsters and summons that fight from afar have a plain shot or a plain bolt.
+ */
+list.push(
+  skill({ id: 'basic_shot', name: 'Shot', attr: 'dex', power: 8, range: 5, vfx: 'arrow' }),
+  skill({
+    id: 'basic_bolt',
+    name: 'Bolt',
+    source: 'spell',
+    damageType: 'dark',
+    attr: 'int',
+    power: 6,
+    range: 4,
+    vfx: 'bolt',
+  }),
+);
+export const BASIC_ATTACKS: ReadonlySet<string> = new Set(['attack', 'basic_shot', 'basic_bolt']);
+
+// Every other skill waits at least one turn after it is used.
+for (const s of list) if (!BASIC_ATTACKS.has(s.id) && s.cooldown < 1) s.cooldown = 1;
+
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(list.map((s) => [s.id, s]));
+
+/**
+ * The plain attack a unit falls back on when its skills are cooling down: a shot for one that
+ * fights with ranged weapon skills, a bolt for one with only spells, else the weapon hit.
+ */
+export function fallbackAttack(skills: readonly string[]): string {
+  const defs = skills.map((id) => SKILLS[id]).filter((s) => !!s);
+  if (defs.some((s) => s.kind === 'damage' && s.source === 'weapon' && s.range > 1)) {
+    return 'basic_shot';
+  }
+  const fights = defs.filter((s) => s.kind === 'damage');
+  if (fights.length > 0 && fights.every((s) => s.source === 'spell')) return 'basic_bolt';
+  return 'attack';
+}
+
+// Summons fall back on their plain attack too.
+for (const s of list) {
+  const sm = s.summon;
+  if (!sm) continue;
+  const plain = fallbackAttack(sm.skills);
+  if (!sm.skills.includes(plain)) {
+    sm.skills = [...sm.skills, plain];
+    sm.ai = [...sm.ai, { skill: plain }];
+  }
+}

@@ -169,7 +169,12 @@ export function skillCard(
       value: s.range <= 1 ? (s.side === 'self' ? 'Self' : 'Melee') : `${s.range} tiles`,
     });
     if (s.manaCost) stats.push({ label: 'Mana', value: String(s.manaCost) });
-    if (s.cooldown) stats.push({ label: 'Cooldown', value: `${s.cooldown} rounds` });
+    if (s.cooldown) {
+      stats.push({
+        label: 'Cooldown',
+        value: `skips ${s.cooldown} turn${s.cooldown === 1 ? '' : 's'}`,
+      });
+    }
     if (s.radius) stats.push({ label: 'Area', value: 'Hits around the target' });
     if (s.retreat) stats.push({ label: 'Movement', value: `Steps back ${s.retreat}` });
     if (s.free) stats.push({ label: 'Action', value: 'Free' });

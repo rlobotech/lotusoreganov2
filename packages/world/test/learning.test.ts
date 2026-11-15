@@ -30,6 +30,9 @@ const SUMMON_SKILLS = [
   'void_strike',
   'infernal_smash',
   'skeleton_shot',
+  // The plain attacks of monsters and summons.
+  'basic_shot',
+  'basic_bolt',
 ];
 const mk = (cls: ClassId, level = 1): Member =>
   createMember(0, { name: 'A', race: 'human', cls }, level);
