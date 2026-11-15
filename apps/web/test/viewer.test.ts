@@ -409,10 +409,11 @@ describe('where the art is', () => {
     const { spriteUrl } = await import('../src/viewer/sprites.ts');
     expect(spriteUrl('dwarf_warrior')).toBe('/sprites/characters/dwarf_warrior_se.png');
     expect(spriteUrl('orc_necromancer')).toBe('/sprites/characters/orc_necromancer_se.png');
-    expect(spriteUrl('goblin')).toBe('/sprites/enemies/goblin.png');
-    expect(spriteUrl('imp')).toBe('/sprites/enemies/imp.png');
+    expect(spriteUrl('goblin')).toBe('/sprites/enemies/goblin_se.png');
+    expect(spriteUrl('imp')).toBe('/sprites/enemies/imp_se.png');
     // Not a race: a monster with an underscore in its name stays a plain sprite.
-    expect(spriteUrl('ice_golem')).toBe('/sprites/enemies/ice_golem.png');
+    expect(spriteUrl('orc_brute')).toBe('/sprites/enemies/orc_brute_se.png');
+    expect(spriteUrl('ice_golem')).toBe('/sprites/enemies/ice_golem_se.png');
   });
 
   it('the inventory and party creation use the front picture', async () => {

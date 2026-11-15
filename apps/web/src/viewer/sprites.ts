@@ -2,16 +2,15 @@ import { Assets, Rectangle, Texture } from 'pixi.js';
 
 const cache = new Map<string, Promise<Texture | null>>();
 
-/** Races and classes that have character art: `<race>_<class>` names are heroes. */
-const HERO = /^(human|elf|dwarf|orc)_[a-z]+$/;
+import { HERO } from '../lib/heroId.ts';
 
 /**
  * Where the picture of a unit is. Heroes are in `sprites/characters/` as `<race>_<class>_se.png` (the
  * south-east view the battle scene uses; the west-facing view is the same picture flipped). Any other
- * name (monsters, summons) is `sprites/enemies/<name>.png`.
+ * name (monsters, summons) is `sprites/enemies/<name>_se.png`.
  */
 export function spriteUrl(name: string): string {
-  return HERO.test(name) ? `/sprites/characters/${name}_se.png` : `/sprites/enemies/${name}.png`;
+  return HERO.test(name) ? `/sprites/characters/${name}_se.png` : `/sprites/enemies/${name}_se.png`;
 }
 
 /**

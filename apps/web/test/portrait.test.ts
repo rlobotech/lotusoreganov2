@@ -11,8 +11,15 @@ describe('portraitSources', () => {
     expect(list[1]!.crop).toBeDefined();
   });
 
-  it('has only the drawn portrait for a monster and nothing for a unit without a sprite', () => {
-    expect(portraitSources('goblin').map((s) => s.url)).toEqual(['/portraits/goblin.png']);
+  it('tries the drawn portrait, then the front sprite, for a monster, and nothing for a unit without a sprite', () => {
+    expect(portraitSources('goblin').map((s) => s.url)).toEqual([
+      '/portraits/goblin.png',
+      '/sprites/enemies/goblin_front.png',
+    ]);
+    expect(portraitSources('orc_brute').map((s) => s.url)).toEqual([
+      '/portraits/orc_brute.png',
+      '/sprites/enemies/orc_brute_front.png',
+    ]);
     expect(portraitSources(null)).toEqual([]);
   });
 });
