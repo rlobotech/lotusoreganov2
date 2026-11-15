@@ -1,6 +1,6 @@
 # Caravan in the Inventory, and the party formation
 
-Status: done (phases 1-3), not deployed.
+Status: done (phases 1-3), deployed r20261115-133413.
 
 ## Decisions (from the chat)
 - The Caravan tab is removed. The caravan lives in the Inventory tab as a second view of the hero area.
