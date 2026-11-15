@@ -1,4 +1,4 @@
-import type { CombatEvent, Outcome, Point } from '@game/engine';
+import type { CombatEvent, Outcome, Point, SurfaceKind } from '@game/engine';
 import { gridToScreen } from './iso.ts';
 
 export interface UnitView {
@@ -39,6 +39,8 @@ export interface ViewState {
   turnOrder: string[];
   active: string | null;
   outcome: Outcome | null;
+  /** Ground on the floor, by "x,y". */
+  surfaces: Record<string, SurfaceKind>;
 }
 
 /** How long each event plays at 1x speed, in milliseconds. */
@@ -54,6 +56,8 @@ export const DURATION = {
   skip: 350,
   summon: 700,
   teleport: 500,
+  surface: 300,
+  corpse: 400,
   leap: 600,
   death: 700,
   end: 1500,
@@ -91,6 +95,10 @@ export function eventDuration(e: CombatEvent): number {
       return DURATION.summon;
     case 'death':
       return DURATION.death;
+    case 'surface':
+      return DURATION.surface;
+    case 'corpse':
+      return DURATION.corpse;
     case 'end':
       return DURATION.end;
   }
@@ -157,6 +165,7 @@ export function initialState(
     turnOrder: [],
     active: null,
     outcome: null,
+    surfaces: {},
   };
 }
 
@@ -242,6 +251,16 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
     case 'death':
       unit(e.unit).alive = false;
       unit(e.unit).statuses = [];
+      break;
+    case 'surface':
+      for (const t of e.tiles) {
+        if (e.on) next.surfaces[`${t.x},${t.y}`] = e.kind;
+        else delete next.surfaces[`${t.x},${t.y}`];
+      }
+      break;
+    case 'corpse':
+      // The body was used up: it is no longer on the ground.
+      unit(e.unit).hidden = true;
       break;
     case 'end':
       next.outcome = e.outcome;

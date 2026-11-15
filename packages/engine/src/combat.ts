@@ -62,6 +62,7 @@ import {
   type Point,
   type SkillDef,
   type StatusDef,
+  type SurfaceKind,
   type Team,
   type UnitDef,
   type UnitState,
@@ -191,6 +192,32 @@ function snapshotSkills(ids: string[], defs: Record<string, SkillDef>) {
   return list.length > 0 ? { skills: list } : {};
 }
 
+/** Statuses the ground and the combos give. */
+const WET: StatusDef = { id: 'wet', kind: 'mark', duration: 2 };
+const CHILLED: StatusDef = { id: 'chilled', kind: 'mark', duration: 2 };
+const SLOW: StatusDef = { id: 'slow', kind: 'mod', duration: 1, stat: 'move', amount: -2 };
+const ROOT: StatusDef = { id: 'root', kind: 'mod', duration: 2, stat: 'move', amount: -99 };
+const BLIND: StatusDef = { id: 'blind', kind: 'mod', duration: 1, stat: 'accuracy', amount: -40 };
+const FREEZE: StatusDef = { id: 'freeze', kind: 'freeze', duration: 1 };
+const SHOCK: StatusDef = { id: 'stun', kind: 'stun', duration: 1 };
+/** How many rounds a corpse stays on its tile. */
+const CORPSE_ROUNDS = 3;
+/** Fire on a poison cloud: the blast it makes. */
+const EXPLOSION: SkillDef = {
+  id: 'explosion',
+  name: 'Explosion',
+  kind: 'damage',
+  source: 'spell',
+  damageType: 'fire',
+  attr: 'int',
+  power: 10,
+  range: 0,
+  manaCost: 0,
+  cooldown: 0,
+  side: 'enemy',
+};
+const SURFACE_SKILL = { attr: 'int' as const, id: 'surface' };
+
 /** What a slam into a wall or a unit does. */
 const KNOCKDOWN: StatusDef = { id: 'knockdown', kind: 'stun', duration: 1 };
 
@@ -279,6 +306,8 @@ export function runCombat(input: CombatInput): CombatResult {
 
   function kill(u: UnitState) {
     u.alive = false;
+    // Anyone but a summon leaves a corpse for a few rounds.
+    if (!u.owner) u.corpse = CORPSE_ROUNDS;
     events.push({ t: 'death', unit: u.id });
   }
 
@@ -289,10 +318,24 @@ export function runCombat(input: CombatInput): CombatResult {
   function applyStatus(
     target: UnitState,
     caster: UnitState,
-    def: StatusDef,
+    given: StatusDef,
     skill: Pick<SkillDef, 'attr' | 'id'>,
   ) {
     if (!target.alive) return;
+    let def = given;
+    const wet = target.statuses.find((x) => x.def.id === 'wet');
+    const chilled = target.statuses.find((x) => x.def.id === 'chilled');
+    // Water puts out fire: a wet unit does not catch fire, and is dry after.
+    if (def.id === 'burn' && wet) {
+      removeStatus(target, wet);
+      return;
+    }
+    // Wet and chilled together freeze.
+    if ((def.id === 'chilled' && wet) || (def.id === 'wet' && chilled)) {
+      if (wet) removeStatus(target, wet);
+      if (chilled) removeStatus(target, chilled);
+      def = FREEZE;
+    }
     const amount =
       def.kind === 'dot' || def.kind === 'hot' || def.kind === 'shield'
         ? Math.max(
@@ -353,6 +396,254 @@ export function runCombat(input: CombatInput): CombatResult {
     if (i < 0) return;
     u.statuses.splice(i, 1);
     events.push({ t: 'status', unit: u.id, status: st.def.id, on: false });
+  }
+
+  // ---------- ground (surfaces) ----------
+
+  interface Surface {
+    kind: SurfaceKind;
+    rounds: number;
+    power: number;
+    owner: UnitState;
+  }
+  const surfaces = new Map<number, Surface>();
+  const cells = grid.width * grid.height;
+  grid.hazards = { party: new Uint8Array(cells), enemy: new Uint8Array(cells) };
+  const pointOf = (i: number): Point => ({ x: i % grid.width, y: Math.floor(i / grid.width) });
+  const tilesUnder = (u: UnitState) => footprint(u).map((t) => tileIndex(grid, t.x, t.y));
+
+  /** Does this ground hurt units of `team`? */
+  function harmfulTo(sf: Surface, team: Team): boolean {
+    switch (sf.kind) {
+      case 'burning':
+      case 'poison':
+      case 'ice':
+      case 'smoke':
+        return true;
+      case 'vines':
+      case 'trap':
+      case 'holy':
+        return team !== sf.owner.team;
+      default:
+        return false;
+    }
+  }
+
+  function syncHazards() {
+    const h = grid.hazards!;
+    h.party.fill(0);
+    h.enemy.fill(0);
+    for (const [i, sf] of surfaces) {
+      if (harmfulTo(sf, 'party')) h.party[i] = 1;
+      if (harmfulTo(sf, 'enemy')) h.enemy[i] = 1;
+    }
+  }
+
+  /** Logs ground appearing or going: one event per kind (and duration). */
+  function logSurfaces(
+    on: boolean,
+    changed: Array<{ i: number; kind: SurfaceKind; rounds?: number }>,
+  ) {
+    const groups = new Map<string, { kind: SurfaceKind; rounds?: number; tiles: Point[] }>();
+    for (const c of changed) {
+      const key = `${c.kind}:${c.rounds ?? ''}`;
+      const g = groups.get(key) ?? { kind: c.kind, rounds: c.rounds, tiles: [] };
+      g.tiles.push(pointOf(c.i));
+      groups.set(key, g);
+    }
+    for (const g of groups.values()) {
+      events.push({
+        t: 'surface',
+        kind: g.kind,
+        tiles: g.tiles,
+        on,
+        ...(on && g.rounds !== undefined ? { rounds: g.rounds } : {}),
+      });
+    }
+  }
+
+  function clearSurface(tiles: number[]) {
+    const gone: Array<{ i: number; kind: SurfaceKind }> = [];
+    for (const i of tiles) {
+      const old = surfaces.get(i);
+      if (!old) continue;
+      surfaces.delete(i);
+      gone.push({ i, kind: old.kind });
+    }
+    if (gone.length) {
+      logSurfaces(false, gone);
+      syncHazards();
+    }
+  }
+
+  /**
+   * Lays ground on tiles, with the combos (fire on poison explodes, fire and ice make water, water
+   * puts out fire); then everyone standing there gets it at once.
+   */
+  function placeSurface(
+    tiles: number[],
+    kind: SurfaceKind,
+    rounds: number,
+    power: number,
+    owner: UnitState,
+  ) {
+    const added: Array<{ i: number; kind: SurfaceKind; rounds: number }> = [];
+    const removed: Array<{ i: number; kind: SurfaceKind }> = [];
+    const boom: number[] = [];
+    for (const i of tiles) {
+      if (grid.blocked[i]) continue;
+      const old = surfaces.get(i);
+      let k: SurfaceKind | null = kind;
+      if (old) {
+        if (kind === 'burning' && old.kind === 'poison') boom.push(i);
+        else if (kind === 'burning' && old.kind === 'ice') k = 'water';
+        else if (kind === 'ice' && old.kind === 'burning') k = 'water';
+        else if (kind === 'water' && old.kind === 'burning') k = null;
+        removed.push({ i, kind: old.kind });
+        surfaces.delete(i);
+      }
+      if (k) {
+        surfaces.set(i, { kind: k, rounds, power, owner });
+        added.push({ i, kind: k, rounds });
+      }
+    }
+    if (removed.length) logSurfaces(false, removed);
+    if (added.length) logSurfaces(true, added);
+    syncHazards();
+    if (boom.length) explode(boom, owner);
+    const set = new Set(tiles);
+    for (const u of units) if (u.alive && tilesUnder(u).some((i) => set.has(i))) touch(u);
+  }
+
+  /** A fire skill on the ground: poison clouds there blow up, ice melts into water. */
+  function fireOn(tiles: number[], by: UnitState) {
+    const poison = tiles.filter((i) => surfaces.get(i)?.kind === 'poison');
+    const ice = tiles.filter((i) => surfaces.get(i)?.kind === 'ice');
+    if (poison.length) {
+      clearSurface(poison);
+      explode(poison, by);
+    }
+    if (ice.length) {
+      const rounds = Math.max(...ice.map((i) => surfaces.get(i)!.rounds));
+      placeSurface(ice, 'water', rounds, 0, by);
+    }
+  }
+
+  /** A blast of fire on every unit within a tile of these tiles (each one hit once). */
+  function explode(tiles: number[], by: UnitState) {
+    const pts = tiles.map(pointOf);
+    const hit = units.filter(
+      (u) => u.alive && footprint(u).some((t) => pts.some((p) => distance(t, p) <= 1)),
+    );
+    const raw = unitSpellBase(by.def) * SCALING.explosionMultiplier;
+    for (const u of hit) deal(u, by, EXPLOSION, raw, 'fire', false, undefined);
+  }
+
+  /** Lightning on a wet unit stuns it, and runs through the water it stands in. */
+  function shock(target: UnitState, by: UnitState) {
+    const struck = new Set<UnitState>([target]);
+    const start = tilesUnder(target).filter((i) => surfaces.get(i)?.kind === 'water');
+    const seen = new Set(start);
+    const queue = [...start];
+    while (queue.length) {
+      const p = pointOf(queue.pop()!);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = p.x + dx;
+          const y = p.y + dy;
+          if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) continue;
+          const i = tileIndex(grid, x, y);
+          if (seen.has(i) || surfaces.get(i)?.kind !== 'water') continue;
+          seen.add(i);
+          queue.push(i);
+        }
+      }
+    }
+    for (const u of units) if (u.alive && tilesUnder(u).some((i) => seen.has(i))) struck.add(u);
+    for (const u of struck) {
+      const wet = u.statuses.find((x) => x.def.id === 'wet');
+      if (!wet && !tilesUnder(u).some((i) => seen.has(i))) continue;
+      if (wet) removeStatus(u, wet);
+      applyStatus(u, by, SHOCK, SURFACE_SKILL);
+    }
+  }
+
+  /** What the ground under a unit does to it (when it walks in, and at the end of its turn). */
+  function touch(u: UnitState) {
+    for (const i of tilesUnder(u)) {
+      if (!u.alive) return;
+      const sf = surfaces.get(i);
+      if (!sf) continue;
+      const friend = u.team === sf.owner.team;
+      const give = (def: StatusDef) => applyStatus(u, sf.owner, def, SURFACE_SKILL);
+      switch (sf.kind) {
+        case 'burning':
+          give({ id: 'burn', kind: 'dot', duration: 2, power: sf.power, damageType: 'fire' });
+          break;
+        case 'poison':
+          give({ id: 'poison', kind: 'dot', duration: 2, power: sf.power, damageType: 'poison' });
+          break;
+        case 'ice':
+          give(SLOW);
+          give(CHILLED);
+          break;
+        case 'water':
+          give(WET);
+          break;
+        case 'holy':
+          give(
+            friend
+              ? { id: 'blessed', kind: 'hot', duration: 1, power: sf.power }
+              : { id: 'holy_fire', kind: 'dot', duration: 1, power: sf.power, damageType: 'light' },
+          );
+          break;
+        case 'vines':
+          if (!friend) {
+            give(ROOT);
+            give({ id: 'thorn', kind: 'dot', duration: 2, power: sf.power, damageType: 'cut' });
+          }
+          break;
+        case 'smoke':
+          give(BLIND);
+          break;
+        case 'trap':
+          if (!friend) {
+            give(ROOT);
+            give({ id: 'bleed', kind: 'dot', duration: 3, power: sf.power, damageType: 'blood' });
+            clearSurface([i]);
+          }
+          break;
+      }
+    }
+  }
+
+  /** The tiles a skill covers: its shape, its area, or the tile(s) of its target. */
+  function areaTiles(caster: UnitState, skill: SkillDef, primary: UnitState | null, centre: Box) {
+    const disc = (c: Box, r: number) => {
+      const out: number[] = [];
+      for (let y = 0; y < grid.height; y++) {
+        for (let x = 0; x < grid.width; x++) {
+          if (distance(c, { x, y }) <= r && !grid.blocked[tileIndex(grid, x, y)]) {
+            out.push(tileIndex(grid, x, y));
+          }
+        }
+      }
+      return out;
+    };
+    if (skill.surface?.radius !== undefined) return disc(centre, skill.surface.radius);
+    if (skill.shape === 'ring') {
+      return disc(caster, skill.radius ?? skill.range).filter(
+        (i) => !tilesUnder(caster).includes(i),
+      );
+    }
+    if (skill.shape === 'line' || skill.shape === 'cone') {
+      const aim = primary ?? centre;
+      return (skill.shape === 'line' ? rayTiles : coneTiles)(grid, caster, aim, skill.range).map(
+        (t) => tileIndex(grid, t.x, t.y),
+      );
+    }
+    if (skill.radius) return disc(centre, skill.radius);
+    return footprint(centre).map((t) => tileIndex(grid, t.x, t.y));
   }
 
   /** Heals `u` by up to `amount` (never above its maximum), logged under `skill`. */
@@ -422,6 +713,7 @@ export function runCombat(input: CombatInput): CombatResult {
       kill(target);
       return false;
     }
+    if (type === 'electric' && !flags.extra && amount + absorbed > 0) shock(target, caster);
     return true;
   }
 
@@ -588,6 +880,10 @@ export function runCombat(input: CombatInput): CombatResult {
       ...(reaction ? { reaction: true } : {}),
     });
 
+    if (skill.corpseBlast) {
+      corpseBlast(caster, skill, primary ?? centre);
+      return;
+    }
     if (skill.summon) {
       callUp(caster, skill);
       return;
@@ -597,7 +893,10 @@ export function runCombat(input: CombatInput): CombatResult {
       caster.movesLeft += skill.dash;
       caster.noProvoke = true;
     }
-    if (skill.blink) blinkAway(caster, skill.range);
+    if (skill.blink) {
+      blinkAway(caster, skill.range);
+      touch(caster);
+    }
     if (skill.charge && primary) {
       // A straight run to the target; it only hits if it got there.
       const path = chargePath(
@@ -612,15 +911,21 @@ export function runCombat(input: CombatInput): CombatResult {
         caster.x = end.x;
         caster.y = end.y;
         events.push({ t: 'move', unit: caster.id, path, style: 'charge' });
+        touch(caster);
       }
       if (distance(caster, primary) > 1) return;
     }
     if (skill.leap && primary) {
       stepBeside(caster, primary, 'leap');
+      touch(caster);
       // The area lands around where the caster came down.
       if (skill.radius) centre = { x: caster.x, y: caster.y, size: caster.size };
     }
-    if (skill.swap && primary) swapPlaces(caster, primary);
+    if (skill.swap && primary) {
+      swapPlaces(caster, primary);
+      touch(caster);
+      touch(primary);
+    }
     if (skill.teleport) {
       stepBeside(caster, primary!);
       if (skill.status && caster.alive && rng.chance(skill.statusChance ?? 100)) {
@@ -712,6 +1017,34 @@ export function runCombat(input: CombatInput): CombatResult {
         events.push({ t: 'status', unit: caster.id, status: st.def.id, on: false });
       }
     }
+    // The ground: what the skill leaves, and fire meeting what is already there.
+    const area = areaTiles(caster, skill, primary, centre);
+    if (skill.surface) {
+      const sf = skill.surface;
+      placeSurface(area, sf.kind, sf.rounds, sf.power ?? skill.power, caster);
+    } else if (skill.damageType === 'fire') {
+      fireOn(area, caster);
+    }
+  }
+
+  /** Blows up the corpse nearest to `near` within reach of the caster: fire around it. */
+  function corpseBlast(caster: UnitState, skill: SkillDef, near: Box) {
+    const blast = skill.corpseBlast!;
+    const body = units
+      .filter((u) => !u.alive && (u.corpse ?? 0) > 0 && distance(u, caster) <= skill.range)
+      .sort((a, b) => distance(a, near) - distance(b, near) || (a.id < b.id ? -1 : 1))[0];
+    if (!body) return;
+    body.corpse = 0;
+    events.push({ t: 'corpse', unit: body.id });
+    const strength = caster.def.skillMods?.[skill.id]?.power ?? 1;
+    const raw = ((body.base.maxHp * blast.pct) / 100) * strength;
+    const type = skill.damageType ?? 'fire';
+    for (const u of units) {
+      if (!u.alive || u.team === caster.team || distance(u, body) > blast.radius) continue;
+      deal(u, caster, skill, raw, type, false, undefined);
+    }
+    if (type === 'fire')
+      fireOn(areaTiles(caster, { ...skill, radius: blast.radius }, null, body), caster);
   }
 
   // ---------- forced movement (a trample, a push) ----------
@@ -722,6 +1055,7 @@ export function runCombat(input: CombatInput): CombatResult {
     u.x = to.x;
     u.y = to.y;
     events.push({ t: 'move', unit: u.id, path, forced: true, by: by.id });
+    touch(u);
   }
 
   /** The free square for a unit of its size nearest to where it stands: smallest gap, then lowest tile. */
@@ -864,6 +1198,7 @@ export function runCombat(input: CombatInput): CombatResult {
       target.x = at.x;
       target.y = at.y;
       events.push({ t: 'move', unit: target.id, path, forced: true, by: caster.id, style: 'pull' });
+      touch(target);
     }
   }
 
@@ -1095,6 +1430,13 @@ export function runCombat(input: CombatInput): CombatResult {
       unit.x = step.x;
       unit.y = step.y;
       seg.push({ x: step.x, y: step.y });
+      // The ground it walks into; a root (vines, a trap) ends the walk there.
+      if (surfaces.size > 0 && tilesUnder(unit).some((i) => surfaces.has(i))) {
+        flush();
+        touch(unit);
+        if (!unit.alive) return false;
+        if (effectiveStat(unit, 'move') === 0) return true;
+      }
     }
     flush();
     return true;
@@ -1226,6 +1568,13 @@ export function runCombat(input: CombatInput): CombatResult {
       }
       u.mana = Math.min(u.base.maxMana, u.mana + u.base.manaRegen);
     }
+    const gone: number[] = [];
+    for (const [i, sf] of surfaces) {
+      sf.rounds -= 1;
+      if (sf.rounds <= 0) gone.push(i);
+    }
+    if (gone.length) clearSurface(gone);
+    for (const u of units) if (!u.alive && (u.corpse ?? 0) > 0) u.corpse! -= 1;
   }
 
   let outcome: Outcome | null = null;
@@ -1249,6 +1598,8 @@ export function runCombat(input: CombatInput): CombatResult {
     for (const unit of order) {
       if (!unit.alive) continue;
       takeTurn(unit);
+      // Standing on ground at the end of its turn.
+      if (unit.alive && surfaces.size > 0) touch(unit);
       outcome = currentOutcome();
       if (outcome) break;
     }

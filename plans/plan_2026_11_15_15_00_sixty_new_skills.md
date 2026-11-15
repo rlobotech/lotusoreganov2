@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: phases 1 (statuses and stats) and 2 (movement and shapes) done, not deployed. Phases 3-9 not started. Names are proposals: rename any of them before or after.
+Status: phases 1-3 (statuses, movement and shapes, ground and combos) done, not deployed. Phases 4-9 not started. Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.

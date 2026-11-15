@@ -217,7 +217,10 @@ export function planTurn(
     unit.mana >= skillCost(unit, s) &&
     (unit.cooldowns[s.id] ?? 0) === 0 &&
     holdsWeaponFor(unit, s) &&
-    canSummon(grid, units, unit, s);
+    canSummon(grid, units, unit, s) &&
+    // A corpse blast needs a corpse in reach.
+    (!s.corpseBlast ||
+      units.some((u) => !u.alive && (u.corpse ?? 0) > 0 && distance(u, unit) <= s.range));
 
   /** The unit's own square if it stood with its top-left on `tile`. */
   const here = (tile: Point): Box => ({ x: tile.x, y: tile.y, size: unit.size });
@@ -229,6 +232,11 @@ export function planTurn(
     if (skill.charge) return chargePath(grid, box, aim, occupied, skill.range) !== null;
     return skill.range <= 1 || hasLineOfSight(grid, box, aim);
   }
+
+  /** Tiles of ground that hurts this unit's side along a walk (where it ends counts too). */
+  const hazard = grid.hazards?.[unit.team];
+  const hazardsOn = (path: Point[]): number =>
+    hazard ? path.filter((p) => hazard[p.y * grid.width + p.x]).length : 0;
 
   /** Opportunity attacks the walk along `path` would provoke. */
   function threatsOn(path: Point[]): number {
@@ -278,7 +286,7 @@ export function planTurn(
       }
       if (d > move) continue;
       const path = d === 0 ? [] : pathTo(grid, r, i);
-      const threats = threatsOn(path);
+      const threats = threatsOn(path) + hazardsOn(path);
       const score = ranged
         ? Math.min(nearestEnemy(units, unit, here(tile)), SAFETY_CAP) * SAFETY_WEIGHT -
           threats * THREAT_WEIGHT -

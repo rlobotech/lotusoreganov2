@@ -1,4 +1,4 @@
-import type { CombatEvent } from '@game/engine';
+import type { CombatEvent, SurfaceKind } from '@game/engine';
 import {
   Application,
   Container,
@@ -23,6 +23,18 @@ const BG = 0x0d0b10;
 const PARTY_COLORS = [0x4a7fb0, 0x6a5acd, 0x3a9d8f, 0xc9a24a, 0x8a6ad0, 0x5aa0d0];
 const ENEMY_COLORS = [0xb04a4a, 0x8f5a2a, 0x7a2a6a, 0x5a7a2a, 0xa05a2a, 0x6a2a2a];
 const GREENS = [0x2f4a33, 0x2a4230, 0x34523a, 0x2c4632];
+
+/** The colour of each kind of ground on the floor, and how see-through it is. */
+const GROUND: Record<SurfaceKind, { color: number; alpha: number; flicker?: boolean }> = {
+  burning: { color: 0xf0702a, alpha: 0.55, flicker: true },
+  poison: { color: 0x7ad14a, alpha: 0.45, flicker: true },
+  ice: { color: 0xbfe3ee, alpha: 0.55 },
+  water: { color: 0x3a7ad0, alpha: 0.5 },
+  holy: { color: 0xf5e08a, alpha: 0.45, flicker: true },
+  vines: { color: 0x3f7a2a, alpha: 0.6 },
+  smoke: { color: 0x8a8494, alpha: 0.6, flicker: true },
+  trap: { color: 0xa8582e, alpha: 0.7 },
+};
 const DAMAGE_COLORS: Record<string, number> = {
   piercing: 0xd8d8e8,
   smash: 0xd2a878,
@@ -104,6 +116,8 @@ export class Scene {
   private opts: SceneOptions;
   private world = new Container();
   private tiles = new Container();
+  /** The ground effects drawn over the floor, redrawn every frame. */
+  private ground = new Graphics();
   private fx = new Graphics();
   private overlay = new Container();
   private nodes = new Map<string, UnitNode>();
@@ -293,6 +307,8 @@ export class Scene {
     this.tiles.addChild(g);
     // The floor pictures go on top of the colour, in the order the diamonds were walked (back to front).
     for (const t of tiles) this.tiles.addChild(t);
+    this.ground = new Graphics();
+    this.tiles.addChild(this.ground);
     this.tiles.zIndex = -1;
 
     for (const key of block) {
@@ -397,6 +413,27 @@ export class Scene {
 
   // ---------- per-frame rendering ----------
 
+  /** Ground on the floor: a coloured diamond per tile; fire, poison, holy ground and smoke flicker. */
+  private drawGround(surfaces: Record<string, SurfaceKind>) {
+    const g = this.ground;
+    g.clear();
+    const hw = TILE_W / 2 - 1;
+    const hh = TILE_H / 2 - 1;
+    for (const [key, kind] of Object.entries(surfaces)) {
+      const [x, y] = key.split(',').map(Number) as [number, number];
+      const c = gridToScreen(x, y);
+      const look = GROUND[kind];
+      const wave = look.flicker ? 0.75 + 0.25 * Math.sin(this.time / 180 + x * 1.7 + y * 2.3) : 1;
+      g.poly([c.x, c.y - hh, c.x + hw, c.y, c.x, c.y + hh, c.x - hw, c.y]).fill({
+        color: look.color,
+        alpha: look.alpha * wave,
+      });
+      if (kind === 'trap') {
+        g.circle(c.x, c.y, 3).stroke({ width: 1, color: 0xd7d2c4, alpha: 0.9 });
+      }
+    }
+  }
+
   private render() {
     const pb = this.pb;
     if (!pb) return;
@@ -409,6 +446,7 @@ export class Scene {
     const used = new Set<string>();
     const fx = this.fx;
     fx.clear();
+    this.drawGround(st.surfaces);
 
     for (const id of st.order) {
       const u = st.units[id]!;

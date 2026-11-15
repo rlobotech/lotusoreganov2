@@ -124,6 +124,19 @@ type StatusKind =
   | { id: string; kind: 'mark'; duration: number };
 
 /**
+ * Ground that keeps an effect for some rounds. A unit gets it when it walks in and at the end of its
+ * turn on it:
+ * - burning: fire damage over time; poison: poison over time; ice: slower and chilled; water: wet;
+ * - holy: heals the owner's side, light damage to the others; vines: the owner's enemies are rooted
+ *   and cut; smoke: everyone inside is blinded; trap: the first enemy of the owner to step in is rooted
+ *   and bleeds, and the trap is gone.
+ * Combos: fire on poison explodes, fire on ice leaves water, water puts out fire, wet + chilled
+ * freezes, lightning on a wet unit stuns it and runs through the water it stands in.
+ */
+export type SurfaceKind =
+  'burning' | 'poison' | 'ice' | 'water' | 'holy' | 'vines' | 'smoke' | 'trap';
+
+/**
  * A special effect of a piece of gear (rare and epic drops carry one). A unit gets the effects of
  * everything it wears.
  * - on_hit: a weapon hit puts a status on the target, with `chance` percent (`power` is the strength of
@@ -251,6 +264,16 @@ export interface SkillDef {
   bookOnly?: boolean;
   /** Heals the caster for this percent of the damage the skill deals. */
   lifeSteal?: number;
+  /**
+   * Ground the skill leaves: on its area (`radius` around where it lands, or its shape), or a disc of
+   * `surface.radius` when given. `power` is the strength of what it does (like a status).
+   */
+  surface?: { kind: SurfaceKind; rounds: number; radius?: number; power?: number };
+  /**
+   * Blows up the corpse nearest to the target (within `range` of the caster): fire damage to the
+   * caster's enemies within `radius` of it, `pct` percent of the dead unit's health.
+   */
+  corpseBlast?: { pct: number; radius: number };
   /** Removes the harmful statuses of each target (see `isHarmful`). */
   cleanse?: boolean;
   /** Against a target under `belowPct` percent health the damage is multiplied by `mult`. */
@@ -592,6 +615,10 @@ export type CombatEvent =
   | { t: 'status'; unit: string; status: string; on: boolean }
   | { t: 'skip'; unit: string; reason: 'stun' | 'wait' | 'freeze' | 'fear' }
   | { t: 'death'; unit: string }
+  /** Ground appears (`on`) on these tiles for `rounds`, or is gone from them. */
+  | { t: 'surface'; kind: SurfaceKind; tiles: Point[]; on: boolean; rounds?: number }
+  /** A corpse was used up (it explodes or rises) and is no longer on the ground. */
+  | { t: 'corpse'; unit: string }
   | { t: 'end'; outcome: Outcome; rounds: number };
 
 export type Outcome = 'victory' | 'defeat' | 'draw';
@@ -649,4 +676,6 @@ export interface UnitState {
   group?: string;
   /** Set by a dash: this turn's movement provokes no opportunity attacks. */
   noProvoke?: boolean;
+  /** A dead unit's corpse stays on its tile for this many more rounds (summons leave none). */
+  corpse?: number;
 }

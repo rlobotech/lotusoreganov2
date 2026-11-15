@@ -23,6 +23,8 @@ export interface Grid {
   width: number;
   height: number;
   blocked: Uint8Array;
+  /** Tiles with ground that hurts that side (burning, poison, an enemy's vines...), set during a fight. */
+  hazards?: { party: Uint8Array; enemy: Uint8Array };
 }
 
 export function makeGrid(arena: ArenaDef): Grid {

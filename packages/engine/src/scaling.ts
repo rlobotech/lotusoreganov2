@@ -36,6 +36,8 @@ export const SCALING = {
   ambushMultiplier: 1.5,
   /** A hit on a frozen unit breaks the freeze and does this much more. */
   shatterMultiplier: 1.5,
+  /** Fire on a poison cloud: the blast is this many times the igniter's spell base. */
+  explosionMultiplier: 2,
   /** Resistance: points / (points + resistBase + resistPerLevel * level), capped. */
   resistBase: 30,
   resistPerLevel: 12,
