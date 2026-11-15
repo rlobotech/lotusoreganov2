@@ -18,9 +18,13 @@ Status: planned, not started.
   browser (localStorage, try/catch).
 - Caravan view: one wide panel with four slots in a row: **Mount, Carrier pet, Bag, Tent**. Each slot
   is an item square (like the gear slots) next to a reserved sprite area (portrait-like box, roughly
-  3:4). Until the sprites exist the area shows a muted outline with the slot name; it loads
-  `/sprites/caravan/<kind>_<tier>.png` (then `<kind>.png`) when present, so dropping art in later
-  needs no code.
+  3:4). Until the sprites exist the area shows a muted outline with the slot name.
+- Sprites change with the tier, so an upgrade is visible: the area loads
+  `/sprites/caravan/<kind>_<tier>.png` (tiers 1 to 5, e.g. `mount_3.png`), then falls back to the
+  nearest lower tier that exists, then `<kind>.png`, then the outline. Dropping art in later needs no
+  code; one picture per kind is enough to start, and tiers can be drawn one by one. The art list
+  (20 sprites: 4 kinds x 5 tiers, with size and palette notes) goes in the art docs next to the enemy
+  and tile tables.
 - Drag and drop: a new drop target `{ kind: 'caravan', slot: CaravanKind }`. A caravan item from the
   shared bag can be dropped only on its own kind (the slot lights green, others stay dim). Dropping on
   a filled slot swaps (the old one goes back to the bag, as `equipCaravan` already does). Clicking an
@@ -64,7 +68,6 @@ Status: planned, not started.
 - Commit each phase; deploy when asked.
 
 ## Suggestions (not in scope unless you say so)
-- Caravan sprites could show the tier (a better horse at tier 3 and 5) so upgrades are visible.
 - Formation presets per hero role ("tanks front") as a one-click button.
 - A rows-matter rule later: back column takes less melee damage, or ranged skills get +1 range from
   the back, to make the formation a real choice beyond who gets reached first.
