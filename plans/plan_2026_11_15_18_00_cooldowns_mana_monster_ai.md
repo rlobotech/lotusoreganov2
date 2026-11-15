@@ -24,8 +24,8 @@ Status: planned, not started.
 - Golden hashes retaken; the balance tools rerun.
 
 ## Phase 2: attributes from 1
-- `BASE_ATTRIBUTE` 10 -> 1. Saved heroes: their base drops by 9 in each attribute; the points they
-  placed stay. (See open question 1.)
+- `BASE_ATTRIBUTE` 10 -> 1. Saved heroes: their base drops by 9 in each attribute (no points given
+  back); the points they placed stay.
 - Auto-spend and class patterns unchanged; the attribute screen shows 1 + points + gear.
 - Monsters of the first zones (levels 1-10) get weaker so a new party wins as often as today; checked
   with `balance:levels` at levels 1-10.
@@ -86,7 +86,6 @@ Row timing (in every row's editor, next to the moves):
 - Balance runs (`balance:levels`, `balance:skills`), golden hashes, README (cooldown meaning,
   attributes, mana, conditions, timing), commit each phase; deploy when asked.
 
-## Open questions
-1. Saved heroes: their attributes drop by 9 each (about 9% health and damage). Keep that, or give them
-   45 free points to place (so nobody loses strength)?
-2. Should the new costs show in the AI editor and the skill card at once (yes by default)?
+## Answered
+- Saved heroes take the drop (no free points).
+- The new costs show on the skill card and in the AI editor at once.
