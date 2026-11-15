@@ -10,6 +10,7 @@
   import { manage, session } from '../session.svelte.ts';
   import TipCard from '../TipCard.svelte';
   import AiBox from './AiBox.svelte';
+  import FormationView from './FormationView.svelte';
 
   let { memberId = $bindable() }: { memberId: string | null } = $props();
 
@@ -36,6 +37,26 @@
       ?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
   }
 
+  /** The heroes' gear or the formation on top; remembered in this browser. */
+  const VIEW_KEY = 'lotus.aiView';
+  let formation = $state(
+    (() => {
+      try {
+        return localStorage.getItem(VIEW_KEY) === 'formation';
+      } catch {
+        return false;
+      }
+    })(),
+  );
+  function toggleFormation() {
+    formation = !formation;
+    try {
+      localStorage.setItem(VIEW_KEY, formation ? 'formation' : 'gear');
+    } catch {
+      /* not kept */
+    }
+  }
+
   /** The hero whose AI is open for editing: the other boxes hide and this one takes the width. */
   let editing = $state<string | null>(null);
 
@@ -58,7 +79,24 @@
 <svelte:window onscroll={tips.hide} />
 
 <div class="ai">
-  <TeamStrip {members} selected={memberId} onselect={pick} />
+  <div class="top">
+    <span></span>
+    <TeamStrip {members} selected={memberId} onselect={pick} />
+    <div class="side">
+      <button
+        type="button"
+        class="view"
+        class:on={formation}
+        aria-pressed={formation}
+        title={formation ? "Back to the heroes' gear" : 'Show where the heroes start a fight'}
+        onclick={toggleFormation}
+      >
+        {formation ? 'Gear' : 'Formation'}
+      </button>
+    </div>
+  </div>
+
+  {#if formation}<FormationView {party} {members} />{/if}
 
   <div class="scroller" bind:this={scroller} onscroll={tips.hide}>
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -69,7 +107,7 @@
       onpointerout={tips.out}
       onpointerdown={tips.down}
     >
-      {#each members as m (m.id)}
+      {#each formation ? [] : members as m (m.id)}
         <div
           class="cell"
           class:sel={m.id === memberId}
@@ -113,6 +151,24 @@
     flex-direction: column;
     gap: 10px;
     min-height: 0;
+  }
+  /* The hero strip in the middle, the view button on the right (like the Inventory). */
+  .top {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .side {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .view {
+    min-width: 96px;
+  }
+  .view.on {
+    color: var(--gold);
+    border-color: #6a5a2a;
   }
   .scroller {
     overflow-x: auto;

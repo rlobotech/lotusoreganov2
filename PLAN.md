@@ -17,7 +17,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Attribute system rebuild and the new Attributes tab](plans/plan_2026_11_11_10_00_attribute_system_rebuild.md) - done
 - [Spellbook rebuild: skill rows, class books, all heroes at once](plans/plan_2026_11_11_13_00_spellbook_rebuild.md) - done
 - [AI rebuild: gambit lists for every hero](plans/plan_2026_11_11_16_30_ai_rebuild.md) - phases 1-5 done, deployed r20261111-212747
-- [Caravan in the Inventory, and the party formation](plans/plan_2026_11_15_11_00_caravan_formation.md) - phases 1-2 done, not deployed
+- [Caravan in the Inventory, and the party formation](plans/plan_2026_11_15_11_00_caravan_formation.md) - done, not deployed
 - [AI polish after the first live look](plans/plan_2026_11_13_09_00_ai_polish.md) - done, deployed
 - [Return screen, battle HUD, menus and map popups](plans/plan_2026_11_09_00_15_return_screen_battle_ui_menus.md) - done
 

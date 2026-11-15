@@ -2,6 +2,7 @@
   import type { CombatEvent } from '@game/engine';
   import { onMount } from 'svelte';
   import Portrait from './Portrait.svelte';
+  import { startSides } from './manage/formationView.ts';
   import UnitCard from './UnitCard.svelte';
   import SkillRow from './SkillRow.svelte';
   import { session } from './session.svelte.ts';
@@ -18,6 +19,8 @@
     onfinished,
   }: { events: CombatEvent[]; autoplay?: boolean; onfinished?: () => void } = $props();
 
+  /** Front or back of the formation, for each hero, from where it started. */
+  const sides = $derived(startSides(events));
   let root: HTMLDivElement;
   let host: HTMLDivElement;
   let scene: Scene | null = null;
@@ -190,7 +193,7 @@
             class:active={u.id === view.active}
             class:selected={u.id === selectedHero}
             onclick={() => scene?.select(u.id)}
-            title="{u.name} (level {u.level})"
+            title="{u.name} (level {u.level}){sides[u.id] ? `, ${sides[u.id]!.toLowerCase()}` : ''}"
           >
             <Portrait name={u.name} sprite={u.sprite} team="party" size={40} />
             <div class="bars">
