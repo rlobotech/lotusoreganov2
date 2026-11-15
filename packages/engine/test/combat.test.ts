@@ -145,7 +145,8 @@ describe('starting hp and mana', () => {
     if (start.t !== 'start') throw new Error('no start');
     const first = start.units[0]!;
     expect(first.hp).toBe(17);
-    expect(first.mana).toBe(3);
+    // A monster (or summon) has no mana at all.
+    expect(first.mana).toBe(first.maxMana > 0 ? 3 : 0);
   });
 
   it('clamps absurd values into the valid range', () => {

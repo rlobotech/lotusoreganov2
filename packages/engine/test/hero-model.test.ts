@@ -37,7 +37,7 @@ describe('the hero stat model', () => {
       evasion: 5,
       crit: 5,
       accuracy: 0,
-      manaRegen: 5,
+      manaRegen: 9,
     });
   });
 
@@ -48,8 +48,8 @@ describe('the hero stat model', () => {
     expect(deriveHero({ ...ten, vit: 100 }, 100).maxHp).toBe(Math.round((100 + 99 * 20) * 2));
   });
 
-  it('regenerates 0.5% of max mana per Energy point, and gear adds flat mana and other bonuses', () => {
-    expect(deriveHero({ ...ten, energy: 30 }, 1).manaRegen).toBe(15);
+  it('regenerates 4% of max mana a round plus 0.5% per Energy point, and gear adds flat mana and other bonuses', () => {
+    expect(deriveHero({ ...ten, energy: 30 }, 1).manaRegen).toBe(19);
     const d = deriveHero(ten, 1, {
       mana: 50,
       evasion: 3,
@@ -60,7 +60,7 @@ describe('the hero stat model', () => {
     });
     expect(d).toMatchObject({
       maxMana: 150,
-      manaRegen: 8,
+      manaRegen: 14,
       evasion: 8,
       crit: 7,
       speed: 14,
@@ -144,11 +144,11 @@ describe('hit chance with the hero model', () => {
 });
 
 describe('mana costs', () => {
-  it('stay as written for heroes and grow with level for the others', () => {
+  it('stay as written for heroes; monsters and summons pay nothing', () => {
     const skill: SkillDef = { ...bolt, manaCost: 10 };
     expect(skillCost(stateOf(hero({ level: 50 }), 0, 0), skill)).toBe(10);
     const m = stateOf(unitDef('m', 'enemy', [], [], { level: 11 }), 0, 0);
-    expect(skillCost(m, skill)).toBe(20);
+    expect(skillCost(m, skill)).toBe(0);
   });
 });
 

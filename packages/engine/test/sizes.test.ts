@@ -26,11 +26,12 @@ describe('fights of single tiles', () => {
   // The logs of thirty sample fights, first recorded before units could be bigger than a tile (a
   // fight where nobody is big must be played out exactly as it always was) and recorded again when
   // air and poison became damage types (the sample armor and poison changed), and again when a
-  // cooldown of N began to skip the user's next N turns (one turn longer than before).
+  // cooldown of N began to skip the user's next N turns (one turn longer than before), and again
+  // when monsters lost their mana (their skills cost nothing).
   const GOLDEN = [
-    '27a5e8de356e,9aa452e2652d,ba935e907f22,ca30931aa2f9,676026dc9c86,06deecf81f6b,3b4fd464b51b,775489dadecd,a8253c2dc459,30ccd12690b9',
-    '46748fd5498b,2d3599b781b0,818d9fc92adc,9a345fced779,116d7b0b6bb3,b3298da0c771,84836c74bcb0,158fd6a474b0,a9682ec2ceb2,04dbcccd1230',
-    '18f367234752,6f6c9919ed3d,dba0c50cfcf1,d0e1ea0ef014,a341b7424921,e7bbbec73ce2,824c60f3c80f,3dbf803f692a,5a4563c98f13,56e1597f6ec9',
+    '50551a7af954,ee89c4dba06a,9f1ee7141234,9de701e3b5c1,a6f98d11089f,9925cf301a45,20856dc26373,fc44e99b14d5,98c1b95bf5ac,06eb5ef55ce2',
+    'b4e3e112c21d,f74774318745,481df4b7858a,798b85185288,dbf02759f054,7ecb0a83b6af,2bc2732ee28f,93c0415c76a1,07a8c9789215,45125788c3b9',
+    'f8bcf7866f6d,1818d82b66fa,b1173b0b8399,074c2f12a524,27afea0c77f3,06ca7181484d,75c85dcae621,0ab5ee8fb957,eaef0efc9e46,95d2b0ba6e2a',
   ]
     .join(',')
     .split(',');

@@ -1,5 +1,6 @@
 import type { SkillDef, StatusDef } from '@game/engine';
 import { NEW_SKILLS } from './new-skills.ts';
+import { SKILL_TREE } from './skill-tree.ts';
 
 /**
  * The combat definitions of the skills (what each one does in a fight). Where a skill sits in the
@@ -636,6 +637,29 @@ export const BASIC_ATTACKS: ReadonlySet<string> = new Set(['attack', 'basic_shot
 
 // Every other skill waits at least one turn after it is used.
 for (const s of list) if (!BASIC_ATTACKS.has(s.id) && s.cooldown < 1) s.cooldown = 1;
+
+/**
+ * Mana by the skill's row in its tree: rows 1-3 cost 4 to 8, rows 4-8 10 to 20, rows 9-13 20 to 30,
+ * rows 14-17 30 to 50. Inside its band a skill costs more for what makes it big: an area or a shape,
+ * a summon, ground it leaves, a long cooldown, a strong hit or heal; a plain single hit costs least.
+ * Skills outside the trees (summons' own attacks, monsters' skills used by monsters) keep theirs:
+ * monsters and summons pay no mana anyway.
+ */
+export function manaFor(s: SkillDef, row: number): number {
+  const [lo, hi] = row <= 3 ? [4, 8] : row <= 8 ? [10, 20] : row <= 13 ? [20, 30] : [30, 50];
+  let w = 0.2;
+  if (s.radius || s.shape) w += 0.3;
+  if (s.summon) w += 0.5;
+  if (s.surface) w += 0.2;
+  if (s.cooldown >= 4) w += 0.2;
+  if (s.power >= 18) w += 0.2;
+  if (s.kind === 'heal' && s.radius) w += 0.2;
+  return Math.round(lo + (hi - lo) * Math.min(1, w));
+}
+for (const s of list) {
+  const node = SKILL_TREE[s.id];
+  if (node && !BASIC_ATTACKS.has(s.id)) s.manaCost = manaFor(s, node.row);
+}
 
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(list.map((s) => [s.id, s]));
 

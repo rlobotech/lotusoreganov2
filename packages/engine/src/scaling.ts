@@ -63,7 +63,8 @@ export const HERO = {
   magicalPerLevel: 1,
   /** Each attribute point adds this share (1%) to health or damage. */
   perPoint: 0.01,
-  /** Each Energy point regenerates this share (0.5%) of max mana per round. */
+  /** Every round a hero regenerates this share (4%) of its max mana, plus 0.5% per Energy point. */
+  baseRegen: 0.04,
   energyRegen: 0.005,
 } as const;
 
@@ -109,13 +110,14 @@ export function hitChance(accuracy: number, evasion: number): number {
 export function derive(a: Attributes, level: number, move: number): Derived {
   return {
     maxHp: Math.round((SCALING.hpBase + SCALING.hpPerVit * a.vit) * hpMult(level)),
-    maxMana: Math.round(10 + a.energy * 5 + a.int * 2),
+    // Monsters and summons have no mana: their skills are paced by cooldowns alone.
+    maxMana: 0,
     move,
     speed: 10 + a.dex,
     accuracy: 10 + a.dex * 2 + level * 3,
     evasion: 10 + a.dex * 1.5 + level * 3,
     crit: Math.min(50, 5 + a.dex * 0.1),
-    manaRegen: 1 + Math.round(a.energy * 0.3),
+    manaRegen: 0,
   };
 }
 
@@ -135,7 +137,9 @@ export function deriveHero(a: Attributes, level: number, bonus: HeroBonus = {}):
     evasion: HERO.evasion + (bonus.evasion ?? 0),
     crit: Math.min(100, HERO.crit + (bonus.crit ?? 0)),
     manaRegen: Math.round(
-      maxMana * HERO.energyRegen * a.energy * (1 + (bonus.manaRegenPct ?? 0) / 100),
+      maxMana *
+        (HERO.baseRegen + HERO.energyRegen * a.energy) *
+        (1 + (bonus.manaRegenPct ?? 0) / 100),
     ),
   };
 }

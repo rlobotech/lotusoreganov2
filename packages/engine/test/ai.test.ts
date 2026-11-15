@@ -49,7 +49,10 @@ describe('gambit priority', () => {
   });
 
   it('skips a rule when mana is too low or the skill is on cooldown', () => {
-    const def = unitDef('mage', 'party', ['bolt', 'nuke'], [{ skill: 'nuke' }, { skill: 'bolt' }]);
+    // A hero: only heroes have mana.
+    const def = unitDef('mage', 'party', ['bolt', 'nuke'], [{ skill: 'nuke' }, { skill: 'bolt' }], {
+      model: 'hero',
+    });
     const enemy = stateOf(unitDef('enemy', 'enemy', ['attack'], []), 5, 2);
 
     const noMana = stateOf(def, 2, 2, { mana: 4 });

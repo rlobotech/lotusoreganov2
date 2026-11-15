@@ -151,7 +151,7 @@ describe('summary', () => {
     const res = await app.inject({ method: 'GET', url: '/content/skills' });
     expect(res.statusCode).toBe(200);
     const fire = res.json().skills.find((s: { id: string }) => s.id === 'fireball');
-    expect(fire).toMatchObject({ manaCost: 8, range: 5, radius: 1 });
+    expect(fire).toMatchObject({ manaCost: 6, range: 5, radius: 1 });
   });
 });
 
@@ -785,7 +785,7 @@ describe('the numbers behind the Attributes tab', () => {
       s.level = 11;
     });
     const m = (await getMe(cookie)).json().party.members[0];
-    expect(m.derived.manaRegen).toBe(Math.round(100 * 0.005 * m.attributes.total.energy));
+    expect(m.derived.manaRegen).toBe(Math.round(100 * (0.04 + 0.005 * m.attributes.total.energy)));
     expect(m.combat.gains).toEqual({ health: 200, physical: 10, magical: 10 });
     expect(m.combat).toHaveProperty('offWeapon');
     expect(BASE_ATTRIBUTE).toBe(1);

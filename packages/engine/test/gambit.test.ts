@@ -54,6 +54,8 @@ describe('rows', () => {
 
   it('skip a row that is off, a skill it does not carry, or one that costs more mana than it has', () => {
     const { me, units } = setup([{ skill: 'blast' }, { skill: 'attack' }], [[6, 3]]);
+    // Only heroes have mana.
+    me.def = { ...me.def, model: 'hero' };
     me.mana = 0;
     const p = planTurn(grid, units, skills, me);
     expect(p.kind === 'act' && p.skill.id).toBe('attack');
@@ -183,7 +185,8 @@ describe('conditions', () => {
 
   it('about the unit: a required one gates the row, one not required is ignored', () => {
     const gate: AIRule[] = [
-      { skill: 'bolt', conditions: [{ kind: 'self_mana_below', value: 10 }] },
+      // A monster has no mana, so "mana above 10" never holds for it.
+      { skill: 'bolt', conditions: [{ kind: 'self_mana_above', value: 10 }] },
     ];
     expect(plan(gate, [[6, 3]]).plan.kind).toBe('wait');
     const wish: AIRule[] = [

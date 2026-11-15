@@ -130,7 +130,7 @@ A character has attributes, equipment, skills and a combat AI. Every hero of eve
   - **Energy:** each point regenerates 0.5% of max mana at the end of every round.
 - **Health:** 100 at level 1 plus **20 per level**, times the Vitality bonus (a new hero has 101).
 - **Damage by level:** every level above 1 adds **+1 physical** damage to each weapon hit and **+1 magical** damage to a spell's base (and to healing), before the percent bonuses and the skill's power. A weapon of 10 to 15 hits for 11 to 16 at level 2.
-- **Mana:** 100 for everyone (gear can add more); it does not grow with level. Skills cost their listed mana.
+- **Mana:** 100 for every hero (gear can add more); it does not grow with level. Every round a hero gets back 4% of its max mana plus 0.5% per Energy point. Skills cost by their row in the tree: rows 1-3 4 to 8, rows 4-8 10 to 20, rows 9-13 20 to 30, rows 14-17 30 to 50 (areas, summons, ground and strong ones at the top of their band). Monsters and summons have no mana: their skills are paced by cooldowns.
 - **Fixed for every hero:** evasion 5%, critical chance 5%, move 3, initiative 10, no resistances (gear and statuses change them). A hit lands with 100% minus the target's evasion (between 5% and 95%).
 - Monsters keep their own older stat tables.
 
