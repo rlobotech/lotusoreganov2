@@ -8,14 +8,14 @@ const HERO = /^(human|elf|dwarf|orc)_[a-z]+$/;
 /**
  * Where the picture of a unit is. Heroes are in `sprites/characters/` as `<race>_<class>_se.png` (the
  * south-east view the battle scene uses; the west-facing view is the same picture flipped). Any other
- * name (monsters, summons) is `sprites/<name>.png`.
+ * name (monsters, summons) is `sprites/enemies/<name>.png`.
  */
 export function spriteUrl(name: string): string {
-  return HERO.test(name) ? `/sprites/characters/${name}_se.png` : `/sprites/${name}.png`;
+  return HERO.test(name) ? `/sprites/characters/${name}_se.png` : `/sprites/enemies/${name}.png`;
 }
 
 /**
- * Loads a unit's sprite (see `spriteUrl`) if it exists (drop finished 32x32 sprites in apps/web/public/sprites).
+ * Loads a unit's sprite (see `spriteUrl`) if it exists (drop finished 32x32 sprites in apps/web/public/sprites/characters or sprites/enemies).
  * Returns null when the file is missing so the scene can draw a placeholder instead.
  */
 export function loadSprite(name: string): Promise<Texture | null> {

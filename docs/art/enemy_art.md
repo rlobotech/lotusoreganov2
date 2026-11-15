@@ -2,7 +2,7 @@
 
 ## Where the game looks for the pictures
 
-Enemy pictures go in `apps/web/public/sprites/<id>.png` (for example `goblin.png`, `goblin_king.png`). The id is the monster's `sprite` field in `packages/world/src/monsters.ts` (it is the same as the monster id). Summons use the same folder (`imp.png`, `skeleton.png`). A missing file is skipped: the scene draws a placeholder figure, so art can be added one enemy at a time.
+Enemy pictures go in `apps/web/public/sprites/enemies/<id>.png` (for example `goblin.png`, `goblin_king.png`). The id is the monster's `sprite` field in `packages/world/src/monsters.ts` (it is the same as the monster id). Summons use the same folder (`imp.png`, `skeleton.png`). A missing file is skipped: the scene draws a placeholder figure, so art can be added one enemy at a time.
 
 Like the heroes, an enemy is drawn **facing south-east**. The scene flips it to face west (enemies stand on the right of the arena and look left), so draw it once, looking down and to the right.
 

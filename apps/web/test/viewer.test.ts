@@ -405,14 +405,14 @@ describe('stealth and unseen steps in a replay', () => {
 });
 
 describe('where the art is', () => {
-  it('heroes use the south-east picture in the characters folder, everything else the plain name', async () => {
+  it('heroes use the south-east picture in the characters folder, everything else the enemies folder', async () => {
     const { spriteUrl } = await import('../src/viewer/sprites.ts');
     expect(spriteUrl('dwarf_warrior')).toBe('/sprites/characters/dwarf_warrior_se.png');
     expect(spriteUrl('orc_necromancer')).toBe('/sprites/characters/orc_necromancer_se.png');
-    expect(spriteUrl('goblin')).toBe('/sprites/goblin.png');
-    expect(spriteUrl('imp')).toBe('/sprites/imp.png');
+    expect(spriteUrl('goblin')).toBe('/sprites/enemies/goblin.png');
+    expect(spriteUrl('imp')).toBe('/sprites/enemies/imp.png');
     // Not a race: a monster with an underscore in its name stays a plain sprite.
-    expect(spriteUrl('ice_golem')).toBe('/sprites/ice_golem.png');
+    expect(spriteUrl('ice_golem')).toBe('/sprites/enemies/ice_golem.png');
   });
 
   it('the inventory and party creation use the front picture', async () => {
