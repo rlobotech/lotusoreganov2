@@ -288,3 +288,79 @@ export function pathTo(g: Grid, r: Reach, to: number): Point[] {
   }
   return path.reverse();
 }
+
+/** The centre of a box, doubled so it stays a whole number (a 2x2 box at 0,0 is 2,2). */
+const centre2 = (b: Box): Point => ({ x: 2 * b.x + sizeOf(b) - 1, y: 2 * b.y + sizeOf(b) - 1 });
+
+/**
+ * The tiles of a straight line from `from` toward `toward`, `length` tiles long (the start not
+ * included). It stops at the edge of the arena and at a blocked tile (which is not part of it).
+ */
+export function rayTiles(g: Grid, from: Box, toward: Box, length: number): Point[] {
+  const a = centre2(from);
+  const b = centre2(toward);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const m = Math.max(Math.abs(dx), Math.abs(dy));
+  if (m === 0) return [];
+  const out: Point[] = [];
+  // Step one tile along the longer axis at a time (doubled coordinates move 2 per tile).
+  for (let k = 1; out.length < length; k++) {
+    const x = Math.round((a.x + (dx * 2 * k) / m - (sizeOf(from) - 1)) / 2);
+    const y = Math.round((a.y + (dy * 2 * k) / m - (sizeOf(from) - 1)) / 2);
+    const last = out[out.length - 1];
+    if (last && last.x === x && last.y === y) continue;
+    if (!inBounds(g, x, y) || g.blocked[tileIndex(g, x, y)]) break;
+    out.push({ x, y });
+    if (k > length * 4) break;
+  }
+  return out;
+}
+
+/**
+ * The tiles of a cone from `from` toward `toward`: every tile up to `length` away whose direction
+ * is within 45 degrees of the aim and that the caster can see.
+ */
+export function coneTiles(g: Grid, from: Box, toward: Box, length: number): Point[] {
+  const a = centre2(from);
+  const b = centre2(toward);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const dl = Math.hypot(dx, dy);
+  if (dl === 0) return [];
+  const out: Point[] = [];
+  for (let y = 0; y < g.height; y++) {
+    for (let x = 0; x < g.width; x++) {
+      const t = { x, y };
+      const d = distance(from, t);
+      if (d < 1 || d > length || g.blocked[tileIndex(g, x, y)]) continue;
+      const vx = 2 * x - a.x;
+      const vy = 2 * y - a.y;
+      const cos = (vx * dx + vy * dy) / (Math.hypot(vx, vy) * dl);
+      if (cos >= Math.SQRT1_2 - 1e-9 && hasLineOfSight(g, from, t)) out.push(t);
+    }
+  }
+  return out;
+}
+
+/**
+ * The straight run of a charge: tiles from `from` toward `target` until the charger stands beside
+ * it. Null when something is in the way before that (a wall, a unit, the edge) or it is too far.
+ */
+export function chargePath(
+  g: Grid,
+  from: Box,
+  target: Box,
+  taken: ReadonlySet<number>,
+  maxSteps: number,
+): Point[] | null {
+  if (distance(from, target) <= 1) return [];
+  const n = sizeOf(from);
+  const path: Point[] = [];
+  for (const p of rayTiles(g, from, target, maxSteps)) {
+    if (!squareFits(g, p.x, p.y, n, taken)) return null;
+    path.push(p);
+    if (distance({ x: p.x, y: p.y, size: n }, target) <= 1) return path;
+  }
+  return null;
+}

@@ -10,9 +10,12 @@ import {
   skillCost,
 } from './ai.ts';
 import {
+  chargePath,
+  coneTiles,
   distance,
   footprint,
   freeSquaresAround,
+  rayTiles,
   makeGrid,
   sizeOf,
   squareFits,
@@ -188,6 +191,9 @@ function snapshotSkills(ids: string[], defs: Record<string, SkillDef>) {
   return list.length > 0 ? { skills: list } : {};
 }
 
+/** What a slam into a wall or a unit does. */
+const KNOCKDOWN: StatusDef = { id: 'knockdown', kind: 'stun', duration: 1 };
+
 export function runCombat(input: CombatInput): CombatResult {
   const rng: Rng = createRng(input.seed);
   const grid = makeGrid(input.arena);
@@ -315,17 +321,28 @@ export function runCombat(input: CombatInput): CombatResult {
     primary: UnitState | null,
     centre: Box,
   ): UnitState[] {
+    const sideOk = (u: UnitState) =>
+      u.alive &&
+      (skill.side === 'ally'
+        ? u.team === caster.team
+        : skill.side === 'enemy'
+          ? u.team !== caster.team
+          : u === caster);
+    if (skill.shape === 'ring') {
+      const r = skill.radius ?? skill.range;
+      return units.filter((u) => sideOk(u) && u !== caster && distance(u, caster) <= r);
+    }
+    if (skill.shape === 'line' || skill.shape === 'cone') {
+      const aim = primary ?? centre;
+      const tiles = (skill.shape === 'line' ? rayTiles : coneTiles)(grid, caster, aim, skill.range);
+      const hit = new Set(tiles.map((t) => tileIndex(grid, t.x, t.y)));
+      return units.filter(
+        (u) =>
+          sideOk(u) && u !== caster && footprint(u).some((t) => hit.has(tileIndex(grid, t.x, t.y))),
+      );
+    }
     if (!skill.radius) return primary ? [primary] : [];
-    return units.filter((u) => {
-      if (!u.alive) return false;
-      const sideOk =
-        skill.side === 'ally'
-          ? u.team === caster.team
-          : skill.side === 'enemy'
-            ? u.team !== caster.team
-            : u === caster;
-      return sideOk && distance(u, centre) <= skill.radius!;
-    });
+    return units.filter((u) => sideOk(u) && distance(u, centre) <= skill.radius!);
   }
 
   const roll = (min: number, max: number) => min + rng.next() * (max - min);
@@ -554,7 +571,7 @@ export function runCombat(input: CombatInput): CombatResult {
     ground?: Point,
   ) {
     // Aimed at a tile: the area lands there and nobody is the primary target.
-    const centre: Box = primary ?? { ...ground!, size: 1 };
+    let centre: Box = primary ?? { ...ground!, size: 1 };
     if (!reaction) {
       caster.mana -= skillCost(caster, skill);
       if (skill.cooldown > 0) caster.cooldowns[skill.id] = skill.cooldown;
@@ -580,6 +597,30 @@ export function runCombat(input: CombatInput): CombatResult {
       caster.movesLeft += skill.dash;
       caster.noProvoke = true;
     }
+    if (skill.blink) blinkAway(caster, skill.range);
+    if (skill.charge && primary) {
+      // A straight run to the target; it only hits if it got there.
+      const path = chargePath(
+        grid,
+        caster,
+        primary,
+        occupiedTiles(grid, units, caster),
+        skill.range,
+      );
+      if (path && path.length > 0) {
+        const end = path[path.length - 1]!;
+        caster.x = end.x;
+        caster.y = end.y;
+        events.push({ t: 'move', unit: caster.id, path, style: 'charge' });
+      }
+      if (distance(caster, primary) > 1) return;
+    }
+    if (skill.leap && primary) {
+      stepBeside(caster, primary, 'leap');
+      // The area lands around where the caster came down.
+      if (skill.radius) centre = { x: caster.x, y: caster.y, size: caster.size };
+    }
+    if (skill.swap && primary) swapPlaces(caster, primary);
     if (skill.teleport) {
       stepBeside(caster, primary!);
       if (skill.status && caster.alive && rng.chance(skill.statusChance ?? 100)) {
@@ -596,7 +637,10 @@ export function runCombat(input: CombatInput): CombatResult {
     let firstHit = false;
     // Where an area skill landed, before anyone is pushed (the others are pushed away from here).
     const impact = { x: centre.x, y: centre.y, size: sizeOf(centre) };
-    for (const target of targetsOf(caster, skill, primary, centre)) {
+    const victims = targetsOf(caster, skill, primary, centre);
+    // Pulled from the nearest first, so the ones behind are not stopped by the ones in front.
+    if (skill.pull) victims.sort((a, b) => distance(a, caster) - distance(b, caster));
+    for (const target of victims) {
       if (skill.kind === 'damage') {
         const res = strike(caster, skill, target, strength, { ambush });
         if (target === primary) firstHit = res !== 'miss';
@@ -632,8 +676,9 @@ export function runCombat(input: CombatInput): CombatResult {
       if (skill.push && target.alive) {
         // Away from the caster; the other targets of an area skill away from the point of impact.
         const from = skill.radius && target !== primary ? impact : caster;
-        pushTarget(caster, target, from, skill.push.distance);
+        pushTarget(caster, target, from, skill.push.distance, skill.push.knockdown);
       }
+      if (skill.pull && target.alive) pullTarget(caster, target, skill.pull.distance);
     }
     // A bouncing arrow goes on from the target it hit to the nearest other enemy, weaker each time.
     if (skill.kind === 'damage' && skill.ricochet && firstHit && primary) {
@@ -762,6 +807,7 @@ export function runCombat(input: CombatInput): CombatResult {
     target: UnitState,
     origin: { x: number; y: number; size: number },
     distance: number,
+    knockdown = false,
   ) {
     if (target === caster || !target.alive || !canBeMoved(target)) return;
     const dir = pushDirection(origin, target);
@@ -784,10 +830,97 @@ export function runCombat(input: CombatInput): CombatResult {
       path.push(at);
     }
     if (path.length > 0) forceMove(target, path, caster);
+    // Slammed into a wall or a unit before the push was over: it falls down.
+    if (knockdown && path.length < distance && target.alive) {
+      applyStatus(target, caster, KNOCKDOWN, { attr: 'str', id: 'knockdown' });
+    }
+  }
+
+  /** A pull: the target is dragged toward the caster, up to `steps` tiles, stopping beside it or at an obstacle. */
+  function pullTarget(caster: UnitState, target: UnitState, steps: number) {
+    if (target === caster || !target.alive || !canBeMoved(target)) return;
+    const taken = occupiedTiles(grid, units, target);
+    const path: Point[] = [];
+    let at: Point = { x: target.x, y: target.y };
+    for (let i = 0; i < steps; i++) {
+      const box = { x: at.x, y: at.y, size: target.size };
+      if (distance(box, caster) <= 1) break;
+      const dir = pushDirection(
+        { x: caster.x, y: caster.y, size: caster.size },
+        {
+          ...target,
+          x: at.x,
+          y: at.y,
+        },
+      );
+      if (!dir) break;
+      const nx = at.x - dir[0];
+      const ny = at.y - dir[1];
+      if (!squareFits(grid, nx, ny, target.size, taken)) break;
+      at = { x: nx, y: ny };
+      path.push(at);
+    }
+    if (path.length > 0) {
+      target.x = at.x;
+      target.y = at.y;
+      events.push({ t: 'move', unit: target.id, path, forced: true, by: caster.id, style: 'pull' });
+    }
+  }
+
+  /** Blink: to the free tile within `range` that is farthest from the unit's enemies (ties: nearest, then reading order). */
+  function blinkAway(unit: UnitState, range: number) {
+    const taken = occupiedTiles(grid, units, unit);
+    const foes = units.filter((u) => u.alive && u.team !== unit.team);
+    let best: Point | null = null;
+    let bestScore = -Infinity;
+    for (let y = 0; y + unit.size <= grid.height; y++) {
+      for (let x = 0; x + unit.size <= grid.width; x++) {
+        const box = { x, y, size: unit.size };
+        const d = distance(unit, box);
+        if (d < 1 || d > range || !squareFits(grid, x, y, unit.size, taken)) continue;
+        const safe = foes.length ? Math.min(...foes.map((f) => distance(f, box))) : 0;
+        const score = safe * 10_000 - d * 100 - (y * grid.width + x) / 1000;
+        if (score > bestScore) {
+          bestScore = score;
+          best = { x, y };
+        }
+      }
+    }
+    if (!best) return;
+    unit.x = best.x;
+    unit.y = best.y;
+    events.push({ t: 'move', unit: unit.id, path: [best], teleport: true, style: 'blink' });
+  }
+
+  /** Caster and target trade places (single tiles; an enemy that cannot be moved stays). */
+  function swapPlaces(caster: UnitState, target: UnitState) {
+    if (caster.size !== 1 || target.size !== 1 || target === caster || !target.alive) return;
+    if (target.team !== caster.team && !canBeMoved(target)) return;
+    const from = { x: caster.x, y: caster.y };
+    caster.x = target.x;
+    caster.y = target.y;
+    target.x = from.x;
+    target.y = from.y;
+    events.push({
+      t: 'move',
+      unit: caster.id,
+      path: [{ x: caster.x, y: caster.y }],
+      teleport: true,
+      style: 'swap',
+    });
+    events.push({
+      t: 'move',
+      unit: target.id,
+      path: [{ x: target.x, y: target.y }],
+      teleport: true,
+      forced: true,
+      by: caster.id,
+      style: 'swap',
+    });
   }
 
   /** The free square beside `target` (for a unit of this unit's size) that is nearest to `unit`, or null. */
-  function stepBeside(unit: UnitState, target: UnitState) {
+  function stepBeside(unit: UnitState, target: UnitState, style?: 'leap') {
     const taken = occupiedTiles(grid, units, unit);
     let best: Point | null = null;
     let bestScore = Infinity;
@@ -801,7 +934,11 @@ export function runCombat(input: CombatInput): CombatResult {
     if (!best) return;
     unit.x = best.x;
     unit.y = best.y;
-    events.push({ t: 'move', unit: unit.id, path: [best], teleport: true });
+    events.push(
+      style
+        ? { t: 'move', unit: unit.id, path: [best], style }
+        : { t: 'move', unit: unit.id, path: [best], teleport: true },
+    );
   }
 
   /**

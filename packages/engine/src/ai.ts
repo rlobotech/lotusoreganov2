@@ -1,5 +1,6 @@
 import {
   adjacent,
+  chargePath,
   distance,
   footprint,
   freeSquaresAround,
@@ -224,6 +225,8 @@ export function planTurn(
   function canHitFrom(tile: Point, aim: Box, skill: SkillDef): boolean {
     const box = here(tile);
     if (distance(box, aim) > skill.range) return false;
+    // A charge needs a clear straight run to the target.
+    if (skill.charge) return chargePath(grid, box, aim, occupied, skill.range) !== null;
     return skill.range <= 1 || hasLineOfSight(grid, box, aim);
   }
 

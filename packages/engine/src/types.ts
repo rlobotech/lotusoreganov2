@@ -210,7 +210,22 @@ export interface SkillDef {
    * caster (for an area skill, the other targets away from the point of impact), stopping at the
    * first tile it cannot enter. A target that cannot be moved stays. No damage from the push.
    */
-  push?: { distance: number };
+  push?: { distance: number; knockdown?: boolean };
+  /** Drags each target up to `distance` tiles toward the caster (it stops beside it or at an obstacle). */
+  pull?: { distance: number };
+  /** The caster runs in a straight line to the target (no free hits on the way), then hits it. */
+  charge?: boolean;
+  /** The caster jumps to the free tile beside the target nearest to it, then the area lands around the caster. */
+  leap?: boolean;
+  /** The caster teleports to the free tile within `range` farthest from its enemies (aim it at itself). */
+  blink?: boolean;
+  /** Caster and target trade places (single-tile units). */
+  swap?: boolean;
+  /**
+   * Who it hits besides a single target: a cone or a line toward the target, `range` tiles long, or a
+   * ring around the caster (`radius`, else `range`).
+   */
+  shape?: 'cone' | 'line' | 'ring';
   /** After the skill the user steps away from enemies, up to this many tiles, without provoking. */
   retreat?: number;
   /** For a 'summon' skill: the unit it calls up beside the caster. */
@@ -500,6 +515,8 @@ export type CombatEvent =
       path: Point[];
       retreat?: boolean;
       teleport?: boolean;
+      /** How the unit got there when it was a skill: run, jump, blink, drag or swap. */
+      style?: 'charge' | 'leap' | 'blink' | 'pull' | 'swap';
       /** The unit was moved by someone else (a trample or a push); `by` is who did it. */
       forced?: boolean;
       by?: string;

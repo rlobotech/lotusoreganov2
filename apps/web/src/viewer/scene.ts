@@ -442,6 +442,16 @@ export class Scene {
           const end = ev.path[ev.path.length - 1]!;
           pos = footCentre(p < 0.5 ? u.x : end.x, p < 0.5 ? u.y : end.y, n);
           alpha = Math.abs(p - 0.5) * 2;
+        } else if (ev.t === 'move' && ev.unit === id && ev.style === 'leap') {
+          // A jump: straight to where it lands, high in the middle.
+          const end = ev.path[ev.path.length - 1]!;
+          const from = footCentre(u.x, u.y, n);
+          const to = footCentre(end.x, end.y, n);
+          const q = easeOut(p);
+          pos = { x: lerp(from.x, to.x, q), y: lerp(from.y, to.y, q) };
+          dy = -Math.sin(p * Math.PI) * 18;
+          if (to.x !== from.x) faceLeft = to.x < from.x;
+          if (p > 0.85) this.dust(to.x, to.y, (p - 0.85) / 0.15);
         } else if (ev.t === 'move' && ev.unit === id) {
           const path = [{ x: u.x, y: u.y }, ...ev.path];
           const segs = path.length - 1;
@@ -463,10 +473,12 @@ export class Scene {
             pos = { x: lerp(from.x, to.x, q), y: lerp(from.y, to.y, q) };
             this.dust(from.x, from.y, p);
           } else {
-            dy = -Math.abs(Math.sin(f * Math.PI)) * 3;
+            // A charge is a low run with dust behind; a walk has a small hop per step.
+            const charge = ev.style === 'charge';
+            dy = charge ? 0 : -Math.abs(Math.sin(f * Math.PI)) * 3;
             if (b.x !== a.x) faceLeft = b.x < a.x;
             // A trampler kicks up dust behind it as it walks.
-            if (u.statuses.includes('trample'))
+            if (charge || u.statuses.includes('trample'))
               this.dust(pos.x - (b.x - a.x) * 0.5, pos.y - (b.y - a.y) * 0.5, p);
           }
         } else if (ev.t === 'skill' && ev.unit === id) {

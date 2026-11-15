@@ -54,6 +54,7 @@ export const DURATION = {
   skip: 350,
   summon: 700,
   teleport: 500,
+  leap: 600,
   death: 700,
   end: 1500,
   /** A unit turns to face its target before it attacks. */
@@ -69,7 +70,11 @@ export function eventDuration(e: CombatEvent): number {
     case 'turn':
       return DURATION.turn;
     case 'move':
-      return e.teleport ? DURATION.teleport : DURATION.movePerTile * Math.max(1, e.path.length);
+      if (e.teleport) return DURATION.teleport;
+      // A leap is one jump; a charge is a run, twice as fast as a walk.
+      if (e.style === 'leap') return DURATION.leap;
+      if (e.style === 'charge') return (DURATION.movePerTile / 2) * Math.max(1, e.path.length);
+      return DURATION.movePerTile * Math.max(1, e.path.length);
     case 'skill':
       return DURATION.skill;
     case 'miss':
