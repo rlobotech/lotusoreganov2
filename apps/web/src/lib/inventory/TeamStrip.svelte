@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { MemberInfo } from '@game/shared';
   import { cap } from '../labels.ts';
-  import CharacterFigure from './CharacterFigure.svelte';
+  import HeroPortrait from './HeroPortrait.svelte';
   import { useDnd } from './dnd.svelte.ts';
   import { encodeTarget, type DropTarget } from './itemUi.ts';
 
@@ -41,7 +41,7 @@
       data-drop={encodeTarget(readOn(m.id))}
       onclick={() => onselect(m.id)}
     >
-      <CharacterFigure race={m.race} cls={m.cls} size={44} alive={m.alive} />
+      <HeroPortrait race={m.race} cls={m.cls} size={44} alive={m.alive} />
       {#if m.points > 0 && m.mine}<span class="dot" title="Unspent points">{m.points}</span>{/if}
     </button>
   {/each}
@@ -63,7 +63,8 @@
     justify-content: center;
     background: #0d0b10;
   }
-  .member :global(.fig) {
+  .member :global(.fig),
+  .member :global(.hp) {
     flex: none;
   }
   .active {
