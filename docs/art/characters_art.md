@@ -323,24 +323,24 @@ Palette:
 
 Prompt:
 ```
-Pixel art fantasy RPG character of a human man, medium brown skin, tied-back dark brown hair, ranger class, alert idle stance. Wears a dark forest green hooded cloak, tan leather armor and boots, quiver with rust-red fletched arrows, holding a longbow. Color identity: deep forest greens, tan leather, rust red.
+Pixel art fantasy RPG character of a human man, medium brown skin, tied-back dark brown hair, ranger class, alert idle stance. Wears a dark forest green hooded cloak, a rust-red tunic, a tan leather vest with bracers and belt, charcoal-brown trousers and dark boots, quiver with cream fletched arrows, holding a longbow. Each piece is a clearly different color from the next, with strong contrast between cloak, tunic, vest and trousers. Color identity: forest green cloak, rust red tunic, tan leather, charcoal trousers.
 ```
 
 Palette:
 ```
-#141a10 #233a1e #3c6230 #5f8a44 #5e3f24 #8f6638 #c49a62 #b8452a #b07a52 #8c5a38 #5e3a22 #4a3020 #2a1a10
+#12160e #1e3a1c #3c6a30 #6a9a4c #b8452a #7a2a1a #c49a62 #8f6638 #3a3030 #b07a52 #8c5a38 #3a2414 #e8dcc0
 ```
 
 ### Elf Ranger
 
 Prompt:
 ```
-Pixel art fantasy RPG character of a wood elf, light tan skin, long pointed ears, braided chestnut hair, ranger class, alert idle stance. Wears a light gray-green hooded cloak, pale leather armor, quiver with white feather arrows, elegant curved longbow with teal wrapping. Color identity: gray-green, pale leather, teal accents.
+Pixel art fantasy RPG character of a wood elf, light tan skin, long pointed ears, braided chestnut hair, ranger class, alert idle stance. Wears a mid gray-green hooded cloak thrown back over the shoulders, a cream linen tunic underneath, a chestnut brown leather harness with belt and bracers, dark brown trousers and tall boots, quiver with white feather arrows, elegant curved longbow with teal wrapping. Each piece is a clearly different color from the next, with strong contrast between cloak, tunic, leather and trousers. Color identity: gray-green cloak, cream tunic, chestnut leather, dark brown trousers, teal accents.
 ```
 
 Palette:
 ```
-#161c18 #3a4a42 #6a8072 #a4b8a8 #8a7454 #c4ac84 #ece4cc #3a8a7a #e8c4a0 #c89c76 #946e50 #7a4a2a #4e2c16
+#12161a #2e4a3e #5a8a70 #94bca0 #ece4cc #bcb094 #8a5a34 #583420 #3a2e2a #3ab8a4 #e8c4a0 #c89c76 #7a4a2a
 ```
 
 ### Dwarf Ranger
@@ -423,12 +423,12 @@ Palette:
 
 Prompt:
 ```
-Pixel art fantasy RPG character of a human, deep brown skin, gray dreadlocks, druid class, grounded relaxed stance. Wears earthy brown robes wrapped with bright leaf vines, a crown of antlers and leaves with pink blossoms, twisted wooden staff sprouting leaves. Color identity: bark browns, vivid leaf green, blossom pink.
+Pixel art fantasy RPG character of a human, warm medium-brown skin with a clearly visible lit face, gray dreadlocks, druid class, grounded relaxed stance. Wears earthy brown robes wrapped with bright leaf vines, a crown of antlers and leaves with small white and pale yellow blossoms, twisted wooden staff sprouting leaves. Color identity: bark browns, vivid leaf green, white and pale yellow blossoms, warm skin.
 ```
 
 Palette:
 ```
-#1a120c #4e3420 #7c5634 #4a8a2a #84c83a #c8f070 #e86aa0 #f4b8d0 #6e4630 #52321e #362012 #9a9690 #6a6660
+#1a120c #4e3420 #7c5634 #4a8a2a #84c83a #c8f070 #f4f0e0 #f0d870 #c08a5a #94643c #d8a878 #9a9690 #6a6660
 ```
 
 ### Elf Druid
@@ -535,7 +535,7 @@ Palette:
 
 Prompt:
 ```
-Pixel art fantasy RPG character of a wood elf, deep amber skin, long pointed ears, shaved sides with a long dark-red braid, shaman class, chanting idle pose. Wears layered rust-red and ochre cloth wraps with copper bangles, a mask of carved wood pushed up on the head, a gnarled staff topped with a glowing spirit-orb and a pale spirit fox of fire at the feet. Color identity: rust red, ochre, copper, spirit-orange glow.
+Pixel art fantasy RPG character of a wood elf, deep amber skin, long pointed ears, shaved sides with a long dark-red braid, shaman class, chanting idle pose. Wears layered rust-red and ochre cloth wraps with copper bangles, a mask of carved wood pushed up on the head, a gnarled staff topped with a glowing spirit-orb. No animal, no creature at the feet. Color identity: rust red, ochre, copper, spirit-orange glow.
 ```
 
 Palette:
