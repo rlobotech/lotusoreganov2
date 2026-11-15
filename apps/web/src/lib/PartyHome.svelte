@@ -12,7 +12,7 @@
   const party = $derived(session.party!);
   const world = $derived(session.world!);
 
-  let menu = $state<'inventory' | 'city' | 'quests' | null>(null);
+  let menu = $state<'inventory' | 'cities' | null>(null);
   const unspent = $derived(party.members.reduce((s, m) => s + m.points, 0));
   let now = $state(Date.now());
   let hasNew = $state(false);
@@ -89,7 +89,7 @@
   </section>
 {:else}
   <div class="home">
-    <div class="map"><WorldMap {world} {party} onquests={() => (menu = 'quests')} /></div>
+    <div class="map"><WorldMap {world} {party} onquests={() => (menu = 'cities')} /></div>
 
     <aside class="panel">
       <div class="card">
@@ -115,9 +115,9 @@
         {#if unspent > 0}<span class="dot">{unspent} points</span>{/if}
       </button>
       {#if party.city}
-        <button onclick={() => (menu = 'city')}>
+        <button onclick={() => (menu = 'cities')}>
           {party.inTown ? 'Waiting in' : 'In'}
-          {party.city.name}: shop, sell, teleport
+          {party.city.name}
         </button>
       {/if}
       {#if hasNew}
@@ -180,7 +180,7 @@
       <div class="card">
         <div class="row">
           <span class="label">Quests</span>
-          <button class="small-btn" onclick={() => (menu = 'quests')}>Open</button>
+          <button class="small-btn" onclick={() => (menu = 'cities')}>Open</button>
         </div>
         {#each party.quests.active as q}
           <div class="quest">

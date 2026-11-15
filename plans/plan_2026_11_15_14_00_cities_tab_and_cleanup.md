@@ -1,11 +1,11 @@
 # Cities tab (quests + city) and UI clean-up
 
-Status: phases 1 (clean-up) and 2 (city list API) done, not deployed. Phase 3 (Cities tab) not started. The Quests and City tabs keep their text until phase 3 replaces them.
+Status: done (phases 1-3), not deployed.
 
 ## Decisions (from the chat)
 - Quests and City become one tab, **Cities**: cities on the left, quests on the right.
 - Cities the party has not visited are listed dimmed (no teleport).
-- Away from a city the teleport buttons keep their cost but are disabled (hover: "Only from a city").
+- Away from a city the teleport buttons keep their cost but are disabled (hover: "Only while waiting in a city").
 - No explaining text: titles, numbers and short hover tips only.
 
 ## Phase 1: clean-up (small, quick)
