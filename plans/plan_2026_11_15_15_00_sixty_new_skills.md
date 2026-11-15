@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: phases 1-7 done (all 60 skills are in the game), not deployed. Phases 8-9 (balance, README and art lists) not started. Combat numbers are in packages/world/src/new-skills.ts and passives.ts. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
+Status: phases 1-8 done (all 60 skills in the game, first balance pass), not deployed. Phase 9 (README and art lists) not started. Combat numbers are in packages/world/src/new-skills.ts and passives.ts. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.
@@ -68,7 +68,7 @@ They are drawn on the battle floor (a coloured tile overlay with a simple animat
 | **Water** | Wet status. |
 | **Holy ground** | Heals allies, light damage to enemies. |
 | **Thorns / vines** | Roots who walks in, cut damage. |
-| **Smoke** | Units inside cannot be targeted from outside it, and are blinded inside. |
+| **Smoke** | The enemies of whoever made it are blinded inside. |
 | **Trap** | Hidden from enemies, triggers once on the first enemy that steps in. |
 
 **Firewall** is a line of burning tiles.
@@ -241,3 +241,29 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 9. **README and art lists:** new icons, summons, druid forms (per race), surface tiles.
 
 Each phase is committed on its own; deploy when asked.
+
+## Balance pass (phase 8) results
+Tool: `pnpm --filter @game/world balance:skills [--class x] [--levels 10,30,50,80]` (what one hero
+deals and heals in 8 rounds with each skill, against dummies, compared with a plain attack). The
+balance parties now rebuild their default AI after picking what to carry (before, a new skill could be
+carried with no row, which made the new skills look harmful).
+
+Changes:
+- Ground Slam 13 -> 9 power; Bear Form swipe 14 -> 11 (both hit several enemies at once).
+- Shield Charge 14 -> 21; Bladestorm 14 -> 20 and 4 tiles; Assassinate 24 -> 32, cooldown 4;
+  Hammer of Heaven is a weapon blow (light) at 18, cooldown 5; Challenge a weapon blow too (paladins
+  have little Intelligence); Blizzard 8 -> 12; Firewall 6 -> 8.
+- The AI casts healing over time and shields only on hurt allies (like heals); ring skills (Frost Nova,
+  Howl of Terror) only when an enemy is already next to the hero; cone taunts only once in melee.
+- Smoke blinds only the enemies of whoever made it.
+
+Win rate of full-gear parties against monsters 2 levels above (80 fights), without -> with the new skills:
+
+| Party | L10 | L30 | L50 | L80 |
+|---|---|---|---|---|
+| Warrior, Mage, Priest, Rogue | 95 -> 95 | 94 -> 95 | 95 -> 96 | 98 -> 100 |
+| Barbarian, Warlock, Shaman, Ranger | 100 -> 100 | 96 -> 100 | 96 -> 100 | 94 -> 100 |
+| Paladin, Necromancer, Druid, Mage | 83 -> 83 | 51 -> 85 | 43 -> 84 | 49 -> 99 |
+
+No party is worse with them; the weakest mix gains the most. At level 80 every mix wins almost
+always against +2 monsters: the late monsters may need more strength (a separate tuning).

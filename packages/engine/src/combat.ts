@@ -474,8 +474,8 @@ export function runCombat(input: CombatInput): CombatResult {
       case 'burning':
       case 'poison':
       case 'ice':
-      case 'smoke':
         return true;
+      case 'smoke':
       case 'vines':
       case 'trap':
       case 'holy':
@@ -660,7 +660,7 @@ export function runCombat(input: CombatInput): CombatResult {
           }
           break;
         case 'smoke':
-          give(BLIND);
+          if (!friend) give(BLIND);
           break;
         case 'trap':
           if (!friend) {

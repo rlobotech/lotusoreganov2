@@ -143,7 +143,7 @@ type StatusKind =
  * turn on it:
  * - burning: fire damage over time; poison: poison over time; ice: slower and chilled; water: wet;
  * - holy: heals the owner's side, light damage to the others; vines: the owner's enemies are rooted
- *   and cut; smoke: everyone inside is blinded; trap: the first enemy of the owner to step in is rooted
+ *   and cut; smoke: the owner's enemies inside are blinded; trap: the first enemy of the owner to step in is rooted
  *   and bleeds, and the trap is gone.
  * Combos: fire on poison explodes, fire on ice leaves water, water puts out fire, wet + chilled
  * freezes, lightning on a wet unit stuns it and runs through the water it stands in.

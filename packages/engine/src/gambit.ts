@@ -370,6 +370,9 @@ export function validUnits(
     return skill.side === 'ally' ? u.team === unit.team : u.team !== unit.team && !isHidden(u);
   });
   if (skill.kind === 'heal') pool = pool.filter((u) => u.hp < u.base.maxHp);
+  // Healing over time and shields too: only on someone hurt.
+  const mends = skill.status?.kind === 'hot' || skill.status?.kind === 'shield';
+  if (skill.kind === 'status' && mends) pool = pool.filter((u) => u.hp < u.base.maxHp);
   // A cleanse with nothing else to do is only worth it on someone with something to remove.
   if (skill.cleanse && skill.kind === 'status' && !skill.status) pool = pool.filter(hasHarmful);
   if (skill.kind === 'status' && skill.status) {

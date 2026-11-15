@@ -9,7 +9,7 @@ const GROUND: Record<SurfaceKind, string> = {
   water: 'water',
   holy: 'holy ground (heals allies, burns enemies)',
   vines: 'vines that root enemies',
-  smoke: 'smoke that blinds',
+  smoke: 'smoke that blinds enemies',
   trap: 'a hidden trap that roots and bleeds',
 };
 

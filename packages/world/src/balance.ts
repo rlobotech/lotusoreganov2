@@ -1,5 +1,6 @@
 import { createRng, runCombat, type Rng } from '@game/engine';
 import { ARENAS } from './arenas.ts';
+import { defaultAi } from './ai-default.ts';
 import { autoEquip, learnUnlocked } from './learning.ts';
 import { starterGear } from './loot.ts';
 import { MONSTERS, monsterUnit } from './monsters.ts';
@@ -62,6 +63,8 @@ export function partyAtLevel(level: number, opts: PartyAtLevelOptions = {}): Par
     // Carry what the AI uses first, then whatever else fits.
     m.equipped = [];
     autoEquip(m, level);
+    // And the default AI for what it carries now (as a player who set it up would have).
+    m.ai = defaultAi(m);
   }
   return p;
 }

@@ -32,6 +32,18 @@ export function defaultRow(id: string): AIRule | null {
     if (ranged) row.after = { ...KITE };
     return row;
   }
+  // A taunt holds the enemies on the hero once it is in the fight, not before.
+  if (s.status?.kind === 'taunt' && s.shape) {
+    row.target = 'enemy';
+    row.conditions = [{ kind: 'enemy_adjacent' }, { kind: 'closest', required: false }];
+    return row;
+  }
+  // A ring goes off around the hero: only when an enemy is already next to it (no walking in).
+  if (s.shape === 'ring') {
+    row.target = 'enemy';
+    row.conditions = [{ kind: 'enemy_adjacent' }];
+    return row;
+  }
   if (canAimAtGround(s)) {
     row.target = 'ground';
     row.conditions = [{ kind: 'most_targets', required: false }];
