@@ -1,6 +1,6 @@
 # Cities tab (quests + city) and UI clean-up
 
-Status: done (phases 1-3), not deployed.
+Status: done (phases 1-3), deployed r20261115-143126.
 
 ## Decisions (from the chat)
 - Quests and City become one tab, **Cities**: cities on the left, quests on the right.
