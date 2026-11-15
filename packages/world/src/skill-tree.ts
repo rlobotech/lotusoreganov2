@@ -484,6 +484,10 @@ const NEW_LIVE: ReadonlySet<ClassId> = new Set<ClassId>([
   'mage',
   'ranger',
   'rogue',
+  'warlock',
+  'necromancer',
+  'shaman',
+  'druid',
 ]);
 
 /** The new skills not in the game yet, by id, as they will sit once they are. */

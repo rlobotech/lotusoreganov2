@@ -591,14 +591,14 @@ describe('the rows of a class tree', () => {
 
 describe('the 60 planned skills', () => {
   it('fit in the trees with the skills there now: places, rows and arrows', () => {
-    // 33 are in the game (seven classes), the other 27 wait for their combat definitions.
+    // All 60 are in the game now.
     const live = Object.keys(SKILL_TREE).filter(
       (id) => NEW_SKILLS.some((s) => s.id === id) || PASSIVES[id],
     );
-    expect(live).toHaveLength(33);
-    expect(Object.keys(PLANNED_TREE)).toHaveLength(27);
+    expect(live).toHaveLength(60);
+    expect(Object.keys(PLANNED_TREE)).toHaveLength(0);
     expect(Object.keys(PLANNED_TREE).filter((id) => SKILL_TREE[id])).toEqual([]);
     expect(treeProblems({ ...SKILL_TREE, ...PLANNED_TREE })).toEqual([]);
-    expect(Math.max(...Object.values(PLANNED_TREE).map((n) => n.row))).toBe(17);
+    expect(Math.max(...Object.values(SKILL_TREE).map((n) => n.row))).toBe(17);
   });
 });

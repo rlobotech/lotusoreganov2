@@ -186,12 +186,16 @@ export function sendPet(
     wanted.push(stock);
   }
   // Quests from the board of the city it goes to.
-  if (new Set(questIds).size !== questIds.length) return fail('quest_twice', 'A quest was chosen twice');
+  if (new Set(questIds).size !== questIds.length)
+    return fail('quest_twice', 'A quest was chosen twice');
   for (const id of questIds) {
     const def = world.quests[id];
     if (!def) return fail('no_quest', 'No such quest');
     if (def.giver !== quote.cityId) {
-      return fail('wrong_city', `That quest is given in ${world.sites[def.giver]?.name ?? def.giver}`);
+      return fail(
+        'wrong_city',
+        `That quest is given in ${world.sites[def.giver]?.name ?? def.giver}`,
+      );
     }
     const a = questAvailability(p, world, def);
     if (a.status !== 'available') return fail('quest_locked', a.reason ?? 'Not available');
@@ -309,7 +313,11 @@ export function settlePet(
     for (const def of doneQuests(p, world)) {
       const rewards = rewardItems(def, trip.arriveAt);
       if (rewards.length > room) {
-        emit(trip.arriveAt, 'quest_waiting', { questId: def.id, name: def.name, reason: 'no_room' });
+        emit(trip.arriveAt, 'quest_waiting', {
+          questId: def.id,
+          name: def.name,
+          reason: 'no_room',
+        });
         continue;
       }
       room -= rewards.length;

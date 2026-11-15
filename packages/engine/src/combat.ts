@@ -3,6 +3,7 @@ import {
   opportunitySkill,
   pushable,
   planMove,
+  summonLimit,
   summonTile,
   planRetreat,
   planTurn,
@@ -854,10 +855,23 @@ export function runCombat(input: CombatInput): CombatResult {
   let roundOrder: UnitState[] | null = null;
 
   /** A summon appears on the free tile beside its caster and acts in the turn it was called, last in line. */
+  /** A summoning skill: as many as it calls (`count`), within the limit and while there is room. */
   function callUp(caster: UnitState, skill: SkillDef) {
     const def = skill.summon!;
+    for (let k = 0; k < (def.count ?? 1); k++) {
+      const out = units.filter(
+        (u) => u.alive && u.owner === caster.id && u.group === def.group,
+      ).length;
+      if (k > 0 && out >= summonLimit(caster, skill)) break;
+      if (!callOne(caster, skill)) break;
+    }
+  }
+
+  /** One summon beside its caster; false when there is no room. */
+  function callOne(caster: UnitState, skill: SkillDef): boolean {
+    const def = skill.summon!;
     const tile = summonTile(grid, units, caster, def.size ?? 1);
-    if (!tile) return;
+    if (!tile) return false;
     const n = (called.get(`${caster.id}~${def.group}`) ?? 0) + 1;
     called.set(`${caster.id}~${def.group}`, n);
     const power = caster.def.skillMods?.[skill.id]?.power ?? 1;
@@ -876,7 +890,11 @@ export function runCombat(input: CombatInput): CombatResult {
         energy: attr('energy'),
       },
       move: def.move,
-      ...(caster.def.model === 'hero' ? { power: summonPower(caster.def.level) } : {}),
+      ...(caster.def.model === 'hero'
+        ? {
+            power: summonPower(caster.def.level) * (1 + (caster.def.summonBoostPct ?? 0) / 100),
+          }
+        : {}),
       skills: def.skills,
       ai: upgradeAi(def.ai),
       ...(def.size ? { size: def.size } : {}),
@@ -908,6 +926,19 @@ export function runCombat(input: CombatInput): CombatResult {
       mana: unit.mana,
       maxMana: unit.base.maxMana,
     });
+    // A heavy summon lands on the enemies around it.
+    if (def.landing) {
+      const l = def.landing;
+      const raw = unitSpellBase(caster.def) * (l.power / 10);
+      const hit = { ...skill, id: skill.id, source: 'spell' as const, damageType: l.damageType };
+      for (const u of [...units]) {
+        if (!u.alive || u.team === caster.team || distance(u, unit) > l.radius) continue;
+        if (deal(u, caster, hit, raw, l.damageType, false, undefined) && l.status) {
+          applyStatus(u, caster, l.status, skill);
+        }
+      }
+    }
+    return true;
   }
 
   function useSkill(

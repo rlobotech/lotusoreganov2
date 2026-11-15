@@ -64,7 +64,9 @@ export const skillCost = (unit: UnitState, skill: SkillDef): number =>
 
 /** How many summons of the skill's kind the unit may have out at once (default one). */
 export const summonLimit = (unit: UnitState, skill: SkillDef): number =>
-  skill.summon ? (unit.def.summonLimits?.[skill.summon.group] ?? 1) : 0;
+  skill.summon
+    ? (unit.def.summonLimits?.[skill.summon.group] ?? Math.max(1, skill.summon.count ?? 1))
+    : 0;
 
 /**
  * The free square (of `size`, one tile by default) beside `unit` that is closest to the enemy, where a

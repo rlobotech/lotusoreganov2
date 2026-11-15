@@ -279,6 +279,7 @@ export function memberUnit(p: PartyState, m: Member): UnitDef {
     ...(Object.keys(bonus).length ? { bonus } : {}),
     ...(passive.statuses.length ? { statuses: passive.statuses } : {}),
     ...(passive.auras.length ? { auras: passive.auras } : {}),
+    ...(passive.summonBoostPct ? { summonBoostPct: passive.summonBoostPct } : {}),
     skills: unitSkills(m),
     skillMods: skillMods(m),
     summonLimits: summonLimitsOf(m),

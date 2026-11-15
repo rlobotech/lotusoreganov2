@@ -9,6 +9,7 @@ import { skillNotes } from '../src/skill-notes.ts';
 import { SKILLS } from '../src/skills.ts';
 
 const attrs = { str: 30, dex: 30, int: 30, vit: 30, energy: 30 };
+const SUMMON_ONLY = ['void_taunt', 'void_strike', 'infernal_smash', 'skeleton_shot'];
 
 /** A hero that uses only `id` (then attacks), beside a few sturdy enemies, with the right weapon. */
 function useIn(id: string) {
@@ -19,10 +20,11 @@ function useIn(id: string) {
     team: 'party',
     level: 20,
     model: 'hero',
-    attributes: attrs,
+    attributes: { ...attrs, vit: 100 },
     move: 3,
     skills: [id, 'attack'],
-    ai: upgradeAi([{ skill: id }, { skill: 'attack' }]),
+    // The attack goes for the weakest, so the weak enemy dies early and leaves a corpse.
+    ai: upgradeAi([{ skill: id }, { skill: 'attack', order: 'lowest_hp' }]),
     ...(s.weapons ? { weaponKind: s.weapons[0] } : {}),
     spawn: { x: 3, y: 3 },
   };
@@ -50,14 +52,23 @@ function useIn(id: string) {
   return runCombat({
     seed: 11,
     arena: ARENAS.clearing!,
-    units: [hero, ally, foe(1, 4, 3), foe(2, 4, 4), foe(3, 6, 3)],
+    // A weak one dies early and leaves a corpse (for Corpse Explosion).
+    units: [
+      hero,
+      ally,
+      { ...foe(4, 4, 3), attributes: { ...attrs, vit: 1 }, hp: 1 },
+      foe(1, 4, 5),
+      foe(2, 6, 3),
+      foe(3, 6, 1),
+    ],
     skills: SKILLS,
   }).events;
 }
 
 describe('the new skills', () => {
   it('every active one is in its tree and used in a fight', () => {
-    for (const s of NEW_SKILLS) {
+    // The summons' own attacks are not tree skills.
+    for (const s of NEW_SKILLS.filter((k) => !SUMMON_ONLY.includes(k.id))) {
       expect(SKILL_TREE[s.id], s.id).toBeDefined();
       const events = useIn(s.id);
       expect(
@@ -68,7 +79,9 @@ describe('the new skills', () => {
   });
 
   it('every active one gets a default AI row, and its card says what is new about it', () => {
-    for (const s of NEW_SKILLS) expect(defaultRow(s.id), s.id).not.toBeNull();
+    for (const s of NEW_SKILLS.filter((k) => !SUMMON_ONLY.includes(k.id))) {
+      expect(defaultRow(s.id), s.id).not.toBeNull();
+    }
     expect(skillNotes('shield_charge')).toContain('Runs in a straight line to the target first.');
     expect(skillNotes('firewall').join()).toMatch(/burning ground along the line for 3 rounds/);
     expect(skillNotes('iron_skin')).toEqual(['Takes 10% less damage.']);

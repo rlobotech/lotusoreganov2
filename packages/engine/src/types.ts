@@ -199,6 +199,13 @@ export interface SummonDef {
   ai: LegacyAIRule[];
   /** Its weapon, for weapon skills: the damage type and quality (1 = a normal weapon of its level). */
   weapon?: { type: DamageType; quality: number };
+  /** How many come with one cast (default 1), as far as the limit and free tiles allow. */
+  count?: number;
+  /**
+   * It lands hard: enemies within `radius` of where it appears take damage (`power`, like a spell)
+   * of `damageType`, and get `status`.
+   */
+  landing?: { radius: number; power: number; damageType: DamageType; status?: StatusDef };
   /** How many tiles wide and high it is (default 1). */
   size?: number;
 }
@@ -493,6 +500,8 @@ export interface UnitDef {
   skillMods?: Record<string, { power?: number; rounds?: number }>;
   /** How many summons of each kind this unit may have out at once (default 1 per kind). */
   summonLimits?: Record<string, number>;
+  /** Percent more power for everything this unit calls up (a passive). */
+  summonBoostPct?: number;
   /** Resistance points from armor and the like. */
   resist?: Resistances;
   /** Starting hp / mana when the unit enters the fight hurt. Default: full. */

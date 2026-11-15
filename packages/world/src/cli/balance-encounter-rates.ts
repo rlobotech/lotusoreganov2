@@ -11,7 +11,9 @@ const cfg = defaultConfig(tickMs);
 const ticksPerHour = 3_600_000 / tickMs;
 
 console.log(`tick ${tickMs} ms, ${cfg.travelTicksPerHex} ticks per hex (road/open), 10-tick rates`);
-console.log('where'.padEnd(10) + 'rate'.padStart(8) + 'fights/hour'.padStart(14) + 'min between'.padStart(14));
+console.log(
+  'where'.padEnd(10) + 'rate'.padStart(8) + 'fights/hour'.padStart(14) + 'min between'.padStart(14),
+);
 for (const [name, rate] of [
   ['road', cfg.encounterRoad],
   ['wild', cfg.encounterWild],
@@ -20,5 +22,10 @@ for (const [name, rate] of [
   const perTick = 1 - Math.pow(1 - rate, 1 / 10);
   const perHour = ticksPerHour * perTick;
   const gap = perHour > 0 ? (60 / perHour).toFixed(1) : '-';
-  console.log(name.padEnd(10) + rate.toFixed(2).padStart(8) + perHour.toFixed(1).padStart(14) + String(gap).padStart(14));
+  console.log(
+    name.padEnd(10) +
+      rate.toFixed(2).padStart(8) +
+      perHour.toFixed(1).padStart(14) +
+      String(gap).padStart(14),
+  );
 }

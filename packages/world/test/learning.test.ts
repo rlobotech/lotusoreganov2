@@ -23,7 +23,14 @@ import type { ClassId, Item, Member, PartyState } from '../src/types.ts';
 
 const classes = Object.keys(CLASSES) as ClassId[];
 /** Skills only the units a summon calls up use. */
-const SUMMON_SKILLS = ['imp_firebolt', 'skeleton_strike'];
+const SUMMON_SKILLS = [
+  'imp_firebolt',
+  'skeleton_strike',
+  'void_taunt',
+  'void_strike',
+  'infernal_smash',
+  'skeleton_shot',
+];
 const mk = (cls: ClassId, level = 1): Member =>
   createMember(0, { name: 'A', race: 'human', cls }, level);
 

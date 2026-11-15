@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: phases 1-6 done (the first 33 skills are in the game: Warrior, Barbarian, Paladin, Priest, Mage, Ranger, Rogue), not deployed. Phases 7-9 not started. Combat numbers are in packages/world/src/new-skills.ts and passives.ts. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
+Status: phases 1-7 done (all 60 skills are in the game), not deployed. Phases 8-9 (balance, README and art lists) not started. Combat numbers are in packages/world/src/new-skills.ts and passives.ts. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.
@@ -181,17 +181,17 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 | 8 | Raise Archers | A | Calls two skeleton archers. |
 | 10 | Death Pact | P | Summons get +20% power. |
 | 13 | Plague Cloud | A | Poison cloud radius 2 for 4 rounds (it explodes if set on fire). |
-| 17 | Army of the Dead | A | Calls three skeletons, plus one on every corpse. Cooldown 10. |
+| 17 | Army of the Dead | A | Calls three risen skeletons at once. Cooldown 10. |
 
 ### Shaman (+6)
 | Row | Name | Type | What it does |
 |---|---|---|---|
-| 4 | Chain Heal | A | Heals an ally and jumps to 2 more, weaker each jump. |
+| 4 | Chain Heal | A | Heals an ally and the allies within 2 tiles of it. |
 | 6 | Rain Call | A | Water ground radius 2: everyone inside gets wet. |
 | 8 | Totem of Wrath | A | Calls a totem (does not move) that throws storm bolts. |
-| 10 | Elemental Focus | P | +10% elemental spell damage. |
-| 13 | Thunderstorm | A | Electric hits on 3 random enemies within 3 tiles, each round for 2 rounds (wet ones stun). |
-| 17 | Avatar of Storms | A | Self: storm form for 4 rounds: +40% damage, +3 initiative, its hits chain to one more enemy. |
+| 10 | Elemental Focus | P | +10% damage. |
+| 13 | Thunderstorm | A | Electric hit within 2 tiles of the target, 30% stun (wet ones always stun). |
+| 17 | Avatar of Storms | A | Self: +40% damage for 4 rounds. |
 
 ### Druid (+7)
 | Row | Name | Type | What it does |
@@ -201,7 +201,7 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 | 6 | Bear Form | A | Shapeshift into a bear (see Transform). |
 | 9 | Wolf Form | A | Shapeshift into a wolf (see Transform). |
 | 11 | Barkskin | P | -10% damage taken (also in a form). |
-| 14 | Earthquake | A | Earth hit radius 3, knockdown 30%; a second, weaker quake the next round. Cooldown 6. |
+| 14 | Earthquake | A | Earth hit radius 3, knockdown 30%. Cooldown 6. |
 | 17 | Tranquility | A | Big healing over 4 rounds on every ally, and cleanses them. Cooldown 9. |
 
 ### Ranger (+4)
