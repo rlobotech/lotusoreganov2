@@ -34,6 +34,8 @@ export const SCALING = {
   offhandMultiplier: 0.7,
   /** A hit from hiding is this much stronger. */
   ambushMultiplier: 1.5,
+  /** A hit on a frozen unit breaks the freeze and does this much more. */
+  shatterMultiplier: 1.5,
   /** Resistance: points / (points + resistBase + resistPerLevel * level), capped. */
   resistBase: 30,
   resistPerLevel: 12,

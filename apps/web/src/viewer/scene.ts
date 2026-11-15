@@ -90,6 +90,14 @@ export interface SceneOptions {
   onZoom?: (zoom: number) => void;
 }
 
+/** What floats over a unit that loses its turn. */
+const SKIP_TEXT: Record<'stun' | 'wait' | 'freeze' | 'fear', string> = {
+  stun: 'stunned',
+  wait: '...',
+  freeze: 'frozen',
+  fear: 'afraid',
+};
+
 export class Scene {
   private app: Application;
   private host: HTMLElement;
@@ -732,6 +740,9 @@ export class Scene {
           off + 12,
         );
       }
+      if (ev.absorbed)
+        floatText(ev.target, `${ev.absorbed} absorbed`, 0x9fc3ff, 10, 'ab', off + 24);
+      if (ev.shatter) floatText(ev.target, 'shatter!', 0xbfe3ee, 12, 'sh', off - 14);
     } else if (ev.t === 'skill' && ev.reaction) {
       floatText(ev.unit, 'opportunity!', 0xf2d04a, 11, 'k');
     } else if (ev.t === 'heal') {
@@ -747,7 +758,7 @@ export class Scene {
         's',
       );
     } else if (ev.t === 'skip') {
-      floatText(ev.unit, ev.reason === 'stun' ? 'stunned' : '...', 0xf2d04a, 12, 'k');
+      floatText(ev.unit, SKIP_TEXT[ev.reason], 0xf2d04a, 12, 'k');
     } else if (ev.t === 'death') {
       floatText(ev.unit, 'defeated', 0xcccccc, 12, 'd');
     }

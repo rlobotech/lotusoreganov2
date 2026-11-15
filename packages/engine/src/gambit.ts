@@ -1,5 +1,5 @@
 import { adjacent, distance, type Box } from './grid.ts';
-import { hasStatus, isHidden } from './stats.ts';
+import { hasHarmful, hasStatus, isHidden } from './stats.ts';
 import {
   WEAPON_ATTACK,
   type AiCondition,
@@ -370,6 +370,8 @@ export function validUnits(
     return skill.side === 'ally' ? u.team === unit.team : u.team !== unit.team && !isHidden(u);
   });
   if (skill.kind === 'heal') pool = pool.filter((u) => u.hp < u.base.maxHp);
+  // A cleanse with nothing else to do is only worth it on someone with something to remove.
+  if (skill.cleanse && skill.kind === 'status' && !skill.status) pool = pool.filter(hasHarmful);
   if (skill.kind === 'status' && skill.status) {
     const id = skill.status.id;
     pool = pool.filter((u) => !hasStatus(u, id));

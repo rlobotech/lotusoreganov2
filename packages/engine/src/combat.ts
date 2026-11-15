@@ -39,7 +39,12 @@ import {
   canTrample,
   effectiveStat,
   hitChanceBetween,
+  defenseMult,
+  isFeared,
+  isFrozen,
+  isHarmful,
   isHidden,
+  lifeStealPct,
   pctMult,
 } from './stats.ts';
 import {
@@ -231,6 +236,22 @@ export function runCombat(input: CombatInput): CombatResult {
     }
   }
 
+  // Passive auras: every unit of the team (the one with the aura too) has the status all fight.
+  for (const u of units) {
+    for (const def of u.def.auras ?? []) {
+      for (const ally of units) {
+        if (ally.team !== u.team || ally.statuses.some((s) => s.def.id === def.id)) continue;
+        ally.statuses.push({
+          def: { ...def, permanent: true },
+          remaining: Infinity,
+          amount: 0,
+          source: u.id,
+        });
+        events.push({ t: 'status', unit: ally.id, status: def.id, on: true });
+      }
+    }
+  }
+
   // The opening effects of gear: a status the wearer starts the fight with.
   for (const u of units) {
     for (const e of u.def.effects ?? []) {
@@ -267,7 +288,7 @@ export function runCombat(input: CombatInput): CombatResult {
   ) {
     if (!target.alive) return;
     const amount =
-      def.kind === 'dot' || def.kind === 'hot'
+      def.kind === 'dot' || def.kind === 'hot' || def.kind === 'shield'
         ? Math.max(
             1,
             Math.round(
@@ -309,6 +330,22 @@ export function runCombat(input: CombatInput): CombatResult {
 
   const roll = (min: number, max: number) => min + rng.next() * (max - min);
 
+  /** Takes a status off a unit and logs it. */
+  function removeStatus(u: UnitState, st: UnitState['statuses'][number]) {
+    const i = u.statuses.indexOf(st);
+    if (i < 0) return;
+    u.statuses.splice(i, 1);
+    events.push({ t: 'status', unit: u.id, status: st.def.id, on: false });
+  }
+
+  /** Heals `u` by up to `amount` (never above its maximum), logged under `skill`. */
+  function healBy(u: UnitState, amount: number, skill: string) {
+    const gain = Math.min(Math.round(amount), u.base.maxHp - u.hp);
+    if (gain <= 0 || !u.alive) return;
+    u.hp += gain;
+    events.push({ t: 'heal', target: u.id, source: u.id, skill, amount: gain, hp: u.hp });
+  }
+
   /** Applies one part of a hit and returns false when the target died of it. */
   function deal(
     target: UnitState,
@@ -321,7 +358,23 @@ export function runCombat(input: CombatInput): CombatResult {
     flags: { extra?: boolean; offhand?: boolean; ricochet?: boolean; ambush?: boolean } = {},
   ): boolean {
     const resist = resistOf(target, type);
-    const amount = Math.max(1, Math.round(raw * (1 - resist)));
+    // A frozen unit shatters: the hit is stronger and the freeze is gone.
+    const frozen = !flags.extra && isFrozen(target);
+    if (frozen) {
+      for (const st of [...target.statuses]) if (st.def.kind === 'freeze') removeStatus(target, st);
+    }
+    const mult = defenseMult(target) * (frozen ? SCALING.shatterMultiplier : 1);
+    let amount = Math.max(1, Math.round(raw * mult * (1 - resist)));
+    // Shields take the damage first.
+    let absorbed = 0;
+    for (const st of [...target.statuses]) {
+      if (st.def.kind !== 'shield' || amount <= 0) continue;
+      const take = Math.min(amount, st.amount);
+      st.amount -= take;
+      amount -= take;
+      absorbed += take;
+      if (st.amount <= 0) removeStatus(target, st);
+    }
     target.hp = Math.max(0, target.hp - amount);
     events.push({
       t: 'damage',
@@ -338,8 +391,16 @@ export function runCombat(input: CombatInput): CombatResult {
       ...(flags.offhand ? { offhand: true as const } : {}),
       ...(flags.ricochet ? { ricochet: true as const } : {}),
       ...(flags.ambush ? { ambush: true as const } : {}),
+      ...(absorbed > 0 ? { absorbed } : {}),
+      ...(frozen ? { shatter: true as const } : {}),
     });
     if (skill.source === 'weapon' && !flags.extra) itemEffects(target, caster, skill, amount, type);
+    // Life steal from the skill itself and from the caster's statuses.
+    const steal = (skill.lifeSteal ?? 0) + lifeStealPct(caster, skill.source);
+    if (steal > 0 && amount > 0 && caster !== target) {
+      healBy(caster, (amount * steal) / 100, 'lifesteal');
+    }
+    if (!flags.extra) thornsBack(target, caster, amount, type);
     if (target.hp === 0) {
       kill(target);
       return false;
@@ -398,6 +459,29 @@ export function runCombat(input: CombatInput): CombatResult {
         resist: Math.round(resist * 100),
       });
     }
+  }
+
+  /** Thorns statuses: a unit hit from the next tile sends a share back (it never kills). */
+  function thornsBack(target: UnitState, caster: UnitState, amount: number, type: DamageType) {
+    if (caster === target || !caster.alive || caster.hp <= 1 || distance(target, caster) > 1)
+      return;
+    let pct = 0;
+    for (const st of target.statuses) if (st.def.kind === 'thorns') pct += st.def.pct;
+    if (pct <= 0 || amount <= 0) return;
+    const resist = resistOf(caster, type);
+    const back = Math.max(1, Math.round(((amount * pct) / 100) * (1 - resist)));
+    caster.hp = Math.max(1, caster.hp - back);
+    events.push({
+      t: 'damage',
+      target: caster.id,
+      source: target.id,
+      skill: 'thorns',
+      amount: back,
+      crit: false,
+      hp: caster.hp,
+      type,
+      resist: Math.round(resist * 100),
+    });
   }
 
   /** How many of each kind a unit has called up in this fight (to give every summon its own id). */
@@ -538,6 +622,9 @@ export function runCombat(input: CombatInput): CombatResult {
           amount,
           hp: target.hp,
         });
+      }
+      if (skill.cleanse && target.alive) {
+        for (const st of [...target.statuses]) if (isHarmful(st.def)) removeStatus(target, st);
       }
       if (skill.status && target.alive && rng.chance(skill.statusChance ?? 100)) {
         applyStatus(target, caster, skill.status, skill);
@@ -740,7 +827,12 @@ export function runCombat(input: CombatInput): CombatResult {
     const crit = rng.chance(caster.base.crit);
     const critMult = crit ? SCALING.critMultiplier : 1;
     const ambushMult = o.ambush ? SCALING.ambushMultiplier : 1;
-    const dmgMult = attrBonus * pctMult(caster, 'damage') * critMult * ambushMult * (o.mult ?? 1);
+    const low =
+      skill.execute && (target.hp / target.base.maxHp) * 100 < skill.execute.belowPct
+        ? skill.execute.mult
+        : 1;
+    const dmgMult =
+      attrBonus * pctMult(caster, 'damage') * critMult * ambushMult * (o.mult ?? 1) * low;
     let base: number;
     let type: DamageType;
     if (skill.source === 'weapon') {
@@ -885,18 +977,27 @@ export function runCombat(input: CombatInput): CombatResult {
     events.push({ t: 'turn', unit: unit.id });
     // Stun is counted in skipped turns (not rounds), so a stun applied after the target
     // already acted this round still costs it its next turn.
-    const stun = unit.statuses.find((s) => s.def.kind === 'stun');
+    // A freeze is counted the same way.
+    const stun = unit.statuses.find((s) => s.def.kind === 'stun' || s.def.kind === 'freeze');
     if (stun) {
-      events.push({ t: 'skip', unit: unit.id, reason: 'stun' });
+      events.push({
+        t: 'skip',
+        unit: unit.id,
+        reason: stun.def.kind === 'freeze' ? 'freeze' : 'stun',
+      });
       stun.remaining -= 1;
-      if (stun.remaining <= 0) {
-        unit.statuses.splice(unit.statuses.indexOf(stun), 1);
-        events.push({ t: 'status', unit: unit.id, status: stun.def.id, on: false });
-      }
+      if (stun.remaining <= 0) removeStatus(unit, stun);
       return;
     }
     unit.noProvoke = false;
     unit.movesLeft = effectiveStat(unit, 'move');
+    // A scared unit only runs away from its enemies.
+    if (isFeared(unit)) {
+      events.push({ t: 'skip', unit: unit.id, reason: 'fear' });
+      const path = unit.movesLeft > 0 ? planRetreat(grid, units, unit, unit.movesLeft) : null;
+      if (path) walk(unit, path, { retreat: true });
+      return;
+    }
     // Free skills do not use the action, so a unit can chain a few of them before its real action.
     for (let step = 0; step < 4 && unit.alive; step++) {
       const plan = planTurn(grid, units, skills, unit);
@@ -974,7 +1075,7 @@ export function runCombat(input: CombatInput): CombatResult {
       }
       if (!u.alive) continue;
       for (const s of [...u.statuses]) {
-        if (s.def.kind === 'stun' || s.def.permanent) continue;
+        if (s.def.kind === 'stun' || s.def.kind === 'freeze' || s.def.permanent) continue;
         s.remaining -= 1;
         if (s.remaining <= 0) {
           u.statuses.splice(u.statuses.indexOf(s), 1);

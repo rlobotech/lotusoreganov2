@@ -114,6 +114,24 @@ export const STATUS_INFO: Record<
     glyph: '◈',
   },
   fortify: { name: 'Fortify', effect: 'Harder to hit for a few rounds.', glyph: '◈' },
+  knockdown: { name: 'Knockdown', effect: 'Loses its next turn.', glyph: '⤓', bad: true },
+  freeze: {
+    name: 'Freeze',
+    effect: 'Cannot act. The next hit breaks the ice and does more damage.',
+    glyph: '❄',
+    bad: true,
+  },
+  slow: { name: 'Slow', effect: 'Moves fewer tiles.', glyph: '≈', bad: true },
+  root: { name: 'Root', effect: 'Cannot move.', glyph: '⌇', bad: true },
+  blind: { name: 'Blind', effect: 'Misses much more often.', glyph: '◐', bad: true },
+  fear: { name: 'Fear', effect: 'Runs away and does nothing else.', glyph: '!', bad: true },
+  silence: { name: 'Silence', effect: 'Cannot cast spells.', glyph: '∅', bad: true },
+  taunt: { name: 'Taunt', effect: 'Must attack whoever taunted it.', glyph: '⚑', bad: true },
+  wet: { name: 'Wet', effect: 'Lightning stuns it, cold freezes it.', glyph: '≋', bad: true },
+  chilled: { name: 'Chilled', effect: 'Water freezes it.', glyph: '❅', bad: true },
+  shield: { name: 'Shield', effect: 'Absorbs damage until it breaks.', glyph: '⛨' },
+  thorns: { name: 'Thorns', effect: 'Hurts whoever hits it from the next tile.', glyph: '✣' },
+  lifesteal: { name: 'Life Steal', effect: 'Heals for part of the damage it deals.', glyph: '♥' },
 };
 
 /** The same names for places that only need the name. */

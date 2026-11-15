@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: planned, not started. Names are proposals: rename any of them before or after.
+Status: phase 1 (statuses and stats) done, not deployed. Phases 2-9 not started. Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.

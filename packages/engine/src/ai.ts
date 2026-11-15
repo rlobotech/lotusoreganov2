@@ -13,7 +13,7 @@ import {
   type Reach,
 } from './grid.ts';
 import { manaCostMult } from './scaling.ts';
-import { canBeMoved, canTrample, isHidden, isStunned } from './stats.ts';
+import { canBeMoved, canTrample, isHidden, isSilenced, isStunned, tauntedBy } from './stats.ts';
 import { allowedTargets, aims, pickAims, selfOk, sideTarget, type Aim } from './gambit.ts';
 import {
   WAIT,
@@ -212,6 +212,7 @@ export function planTurn(
   };
 
   const usable = (s: SkillDef) =>
+    !(s.source === 'spell' && isSilenced(unit)) &&
     unit.mana >= skillCost(unit, s) &&
     (unit.cooldowns[s.id] ?? 0) === 0 &&
     holdsWeaponFor(unit, s) &&
@@ -355,7 +356,12 @@ export function planTurn(
     if (!skill || !unit.def.skills.includes(skill.id) || !usable(skill)) continue;
     const kind = rule.target ?? sideTarget(skill);
     if (!allowedTargets(skill).includes(kind)) continue;
-    const list = pickAims(units, unit, aims(grid, units, unit, skill, kind), rule.conditions, kind);
+    let list = pickAims(units, unit, aims(grid, units, unit, skill, kind), rule.conditions, kind);
+    // Taunted: a row aimed at an enemy goes for the taunter when it can pick it.
+    const taunter = kind === 'enemy' ? tauntedBy(unit) : null;
+    if (taunter && list.some((a) => a.unit?.id === taunter)) {
+      list = list.filter((a) => a.unit?.id === taunter);
+    }
     for (const aim of list) {
       const plan = build(skill, aim, rule);
       if (plan) return plan;

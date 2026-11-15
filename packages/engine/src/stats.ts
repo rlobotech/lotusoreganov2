@@ -1,5 +1,5 @@
 import { hitChance, SCALING } from './scaling.ts';
-import type { StatName, UnitState } from './types.ts';
+import type { StatName, StatusDef, UnitState } from './types.ts';
 
 export { derive } from './scaling.ts';
 
@@ -50,7 +50,9 @@ export function hasStatus(u: UnitState, id: string): boolean {
   return u.statuses.some((s) => s.def.id === id);
 }
 
-export const isStunned = (u: UnitState): boolean => u.statuses.some((s) => s.def.kind === 'stun');
+/** Cannot react or act: stunned, frozen or running scared. */
+export const isStunned = (u: UnitState): boolean =>
+  u.statuses.some((s) => s.def.kind === 'stun' || s.def.kind === 'freeze' || s.def.kind === 'fear');
 
 /** Whether someone else can move the unit (a trample, a push, a pull): alive and not Immobile. */
 export const canBeMoved = (u: UnitState): boolean =>
@@ -62,3 +64,60 @@ export const canTrample = (u: UnitState): boolean =>
 
 /** A hidden unit cannot be targeted by enemies and provokes no opportunity attacks. */
 export const isHidden = (u: UnitState): boolean => u.statuses.some((s) => s.def.kind === 'stealth');
+
+/** Multiplier on the damage a unit takes, from its `defense` modifiers: -10 takes 10% less. */
+export function defenseMult(u: UnitState): number {
+  return Math.max(0.1, 1 + modSum(u, 'defense') / 100);
+}
+
+/** Skips its turns like a stun, until hit. */
+export const isFrozen = (u: UnitState): boolean => u.statuses.some((s) => s.def.kind === 'freeze');
+
+/** Only walks away on its turn. */
+export const isFeared = (u: UnitState): boolean => u.statuses.some((s) => s.def.kind === 'fear');
+
+/** Cannot cast spells. */
+export const isSilenced = (u: UnitState): boolean =>
+  u.statuses.some((s) => s.def.kind === 'silence');
+
+/** The id of the unit that taunted `u` most recently, or null. */
+export function tauntedBy(u: UnitState): string | null {
+  for (let i = u.statuses.length - 1; i >= 0; i--) {
+    const s = u.statuses[i]!;
+    if (s.def.kind === 'taunt') return s.source;
+  }
+  return null;
+}
+
+/** The life steal percent a unit has for a weapon skill or a spell, from its statuses. */
+export function lifeStealPct(u: UnitState, source: 'weapon' | 'spell'): number {
+  let pct = 0;
+  for (const s of u.statuses) {
+    if (s.def.kind === 'lifesteal' && (!s.def.by || s.def.by === source)) pct += s.def.pct;
+  }
+  return pct;
+}
+
+/**
+ * Whether a status hurts the one who has it (what a cleanse removes): damage over time, losing
+ * turns, fear, silence, taunt, marks and stat modifiers for the worse. Whole-fight statuses stay.
+ */
+export function isHarmful(def: StatusDef): boolean {
+  if (def.permanent) return false;
+  switch (def.kind) {
+    case 'dot':
+    case 'stun':
+    case 'freeze':
+    case 'fear':
+    case 'silence':
+    case 'taunt':
+    case 'mark':
+      return true;
+    case 'mod':
+      return def.stat === 'defense' ? def.amount > 0 : def.amount < 0;
+    default:
+      return false;
+  }
+}
+
+export const hasHarmful = (u: UnitState): boolean => u.statuses.some((s) => isHarmful(s.def));

@@ -57,7 +57,8 @@ export type Resistances = Partial<Record<DamageType, number>>;
 // ---------- derived stats ----------
 
 /** Stats a status can change. damage, accuracy and evasion are percentages; speed and move are flat. */
-export type StatName = 'damage' | 'accuracy' | 'evasion' | 'speed' | 'move';
+/** `defense` is the percent of damage taken (+20 takes 20% more, -10 takes 10% less). */
+export type StatName = 'damage' | 'accuracy' | 'evasion' | 'speed' | 'move' | 'defense';
 
 export interface Derived {
   maxHp: number;
@@ -104,7 +105,23 @@ type StatusKind =
    * Immobile: the unit cannot be moved by anyone else (trampled aside, pushed, pulled). It can still
    * walk and act on its own turn.
    */
-  | { id: string; kind: 'immobile'; duration: number };
+  | { id: string; kind: 'immobile'; duration: number }
+  /** Cannot act, counted in turns like a stun; the first damage taken breaks it and is stronger (shatter). */
+  | { id: string; kind: 'freeze'; duration: number }
+  /** On its turn the unit only walks away from whoever scared it. */
+  | { id: string; kind: 'fear'; duration: number }
+  /** No spells (weapon skills still work). */
+  | { id: string; kind: 'silence'; duration: number }
+  /** The unit's rows that aim at an enemy must pick whoever taunted it, when they can. */
+  | { id: string; kind: 'taunt'; duration: number }
+  /** Absorbs damage: `power` sets how much (like a heal); it breaks when used up. */
+  | { id: string; kind: 'shield'; duration: number; power: number }
+  /** A unit that hits it from the next tile takes `pct` percent back (it never kills). */
+  | { id: string; kind: 'thorns'; duration: number; pct: number }
+  /** Heals the unit for `pct` percent of the damage it deals with weapon skills, spells, or both. */
+  | { id: string; kind: 'lifesteal'; duration: number; pct: number; by?: 'weapon' | 'spell' }
+  /** No effect on its own: a mark that other effects read (wet, chilled; see the combos). */
+  | { id: string; kind: 'mark'; duration: number };
 
 /**
  * A special effect of a piece of gear (rare and epic drops carry one). A unit gets the effects of
@@ -217,6 +234,12 @@ export interface SkillDef {
   unlock?: { level: number; skill?: string; uses?: number };
   /** Cannot be learned by training, only from a book. */
   bookOnly?: boolean;
+  /** Heals the caster for this percent of the damage the skill deals. */
+  lifeSteal?: number;
+  /** Removes the harmful statuses of each target (see `isHarmful`). */
+  cleanse?: boolean;
+  /** Against a target under `belowPct` percent health the damage is multiplied by `mult`. */
+  execute?: { belowPct: number; mult: number };
 }
 
 /** How a rule picks among the valid targets (the first one wins). */
@@ -392,6 +415,8 @@ export interface UnitDef {
   size?: number;
   /** Statuses the unit has for the whole fight (logged when it starts). */
   statuses?: StatusDef[];
+  /** Statuses every unit of its team (itself too) has for the whole fight, from a passive aura. */
+  auras?: StatusDef[];
   /** The weapon behind weapon skills. Default: a plain weapon of the unit's level that smashes. */
   weapon?: WeaponDef;
   /** The kind of weapon held, for skills that need one. Units without a kind hold none. */
@@ -541,10 +566,14 @@ export type CombatEvent =
       ambush?: true;
       /** Extra damage from the weapon (a second, separately resisted part of the same hit). */
       extra?: boolean;
+      /** Damage a shield took instead of the target (not counted in `amount`). */
+      absorbed?: number;
+      /** The hit broke a freeze and was stronger for it. */
+      shatter?: true;
     }
   | { t: 'heal'; target: string; source: string; skill: string; amount: number; hp: number }
   | { t: 'status'; unit: string; status: string; on: boolean }
-  | { t: 'skip'; unit: string; reason: 'stun' | 'wait' }
+  | { t: 'skip'; unit: string; reason: 'stun' | 'wait' | 'freeze' | 'fear' }
   | { t: 'death'; unit: string }
   | { t: 'end'; outcome: Outcome; rounds: number };
 
