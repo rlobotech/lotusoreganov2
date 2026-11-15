@@ -87,6 +87,9 @@ A leaderboard is planned. There is one game mode; hardcore was removed, so a par
 
 Combat AI works like Final Fantasy XII: the player chooses which skill has priority under which conditions. Example: priority 1, cast heal on a nearby ally with 50% health or less; priority 2, cast a lesser heal on an ally with 80% health or less; priority 3, use skill X to buff the ally with the highest maximum health; priority 4, melee attack on a close enemy; and so on. There will be many actions, conditions and targets to choose from. In the game: each hero has a list of up to 20 rows (skill or weapon attack or wait, target, up to 5 conditions, optional moves before and after), edited in the AI tab; the hero does the first row that can be done, and nothing if none can.
 
+- **Conditions** (58 in all): about the hero and the fight (HP, mana, statuses, enemies next to me, enemies or allies left, round X or later/earlier, one of us has fallen, X of us under half HP, standing on harmful ground, in a form, hidden, fewer than X summons out, hit since my last turn), filters on the target (HP, statuses, distance, how many an area hits, is a summon, is big, fights from afar or up close, casts spells, has a harmful or helpful effect, is wet/chilled/burning, stands on a kind of ground, is next to one of us, hit me last, is weak to this skill) and rankings (closest, farthest, lowest HP, lowest HP %, highest HP, strongest, hits hardest, least armor, least resistance to this skill, most of its side around it, hits the most targets).
+- **Timing** of a row: "wait first X rounds" (the row is not used before round X+1) and "then every X rounds at most" (at least X rounds between two uses, on top of the skill's cooldown). A cooldown-1 skill set to every 4 is used at most every 4 rounds by that row.
+
 ### Skills
 
 - Players have skills and can put any of them in their AI priority list.

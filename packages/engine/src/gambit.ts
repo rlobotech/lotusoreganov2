@@ -1,5 +1,5 @@
 import { adjacent, distance, type Box } from './grid.ts';
-import { formOf, hasHarmful, hasStatus, isHidden } from './stats.ts';
+import { formOf, hasHarmful, hasStatus, isHidden, pctMult } from './stats.ts';
 import {
   WEAPON_ATTACK,
   type AiCondition,
@@ -21,7 +21,7 @@ export type ConditionScope =
   /** Ranks the possible targets (required: only the best ones are kept). */
   | 'rank';
 
-export type ConditionValue = 'percent' | 'count' | 'distance' | 'status';
+export type ConditionValue = 'percent' | 'count' | 'distance' | 'status' | 'ground';
 
 export interface ConditionDef {
   kind: string;
@@ -52,6 +52,13 @@ export const CONDITIONS: readonly ConditionDef[] = [
   { kind: 'least_armor', label: 'Least armor', scope: 'rank', targets: UNITS },
   { kind: 'most_crowded', label: 'Most of its side around it', scope: 'rank', targets: UNITS },
   { kind: 'most_targets', label: 'Hits the most targets', scope: 'rank', targets: ['ground'] },
+  { kind: 'highest_damage', label: 'Hits hardest', scope: 'rank', targets: UNITS },
+  {
+    kind: 'lowest_resist',
+    label: 'Least resistance to this skill',
+    scope: 'rank',
+    targets: UNITS,
+  },
   // The target: filters
   {
     kind: 'hp_below',
@@ -123,7 +130,96 @@ export const CONDITIONS: readonly ConditionDef[] = [
     initial: 2,
     max: 12,
   },
+  { kind: 'is_summon', label: 'Target is a summon', scope: 'filter', targets: UNITS },
+  { kind: 'not_summon', label: 'Target is not a summon', scope: 'filter', targets: UNITS },
+  { kind: 'is_big', label: 'Target is big (2x2)', scope: 'filter', targets: UNITS },
+  { kind: 'is_ranged', label: 'Target fights from afar', scope: 'filter', targets: UNITS },
+  { kind: 'is_melee', label: 'Target fights up close', scope: 'filter', targets: UNITS },
+  { kind: 'is_caster', label: 'Target casts spells', scope: 'filter', targets: UNITS },
+  {
+    kind: 'has_harmful',
+    label: 'Target has a harmful effect',
+    scope: 'filter',
+    targets: UNITS,
+  },
+  {
+    kind: 'has_helpful',
+    label: 'Target has a helpful effect',
+    scope: 'filter',
+    targets: UNITS,
+  },
+  { kind: 'is_wet', label: 'Target is wet', scope: 'filter', targets: UNITS },
+  { kind: 'is_chilled', label: 'Target is chilled', scope: 'filter', targets: UNITS },
+  { kind: 'is_burning', label: 'Target is burning', scope: 'filter', targets: UNITS },
+  {
+    kind: 'on_ground',
+    label: 'Target stands on',
+    scope: 'filter',
+    targets: UNITS,
+    value: 'ground',
+  },
+  {
+    kind: 'next_to_my_ally',
+    label: 'Target is next to one of us',
+    scope: 'filter',
+    targets: UNITS,
+  },
+  { kind: 'attacked_me', label: 'Target hit me last', scope: 'filter', targets: UNITS },
+  {
+    kind: 'weak_to_skill',
+    label: 'Target is weak to this skill',
+    scope: 'filter',
+    targets: UNITS,
+  },
   // The unit and the battlefield
+  {
+    kind: 'round_at_least',
+    label: 'Round X or later',
+    scope: 'self',
+    targets: ALL,
+    value: 'count',
+    initial: 2,
+    max: 50,
+  },
+  {
+    kind: 'round_at_most',
+    label: 'Round X or earlier',
+    scope: 'self',
+    targets: ALL,
+    value: 'count',
+    initial: 2,
+    max: 50,
+  },
+  { kind: 'ally_fallen', label: 'One of us has fallen', scope: 'self', targets: ALL },
+  {
+    kind: 'allies_hurt',
+    label: 'At least X of us under half HP',
+    scope: 'self',
+    targets: ALL,
+    value: 'count',
+    initial: 2,
+    max: 12,
+  },
+  {
+    kind: 'on_harmful_ground',
+    label: 'I stand on harmful ground',
+    scope: 'self',
+    targets: ALL,
+  },
+  { kind: 'in_form', label: 'I am in a form', scope: 'self', targets: ALL },
+  { kind: 'not_in_form', label: 'I am not in a form', scope: 'self', targets: ALL },
+  { kind: 'self_hidden', label: 'I am hidden', scope: 'self', targets: ALL },
+  { kind: 'self_not_hidden', label: 'I am not hidden', scope: 'self', targets: ALL },
+  {
+    kind: 'summons_below',
+    label: 'Fewer than X of my summons out',
+    scope: 'self',
+    targets: ALL,
+    value: 'count',
+    initial: 1,
+    max: 6,
+  },
+  { kind: 'hit_last_turn', label: 'I was hit since my last turn', scope: 'self', targets: ALL },
   {
     kind: 'self_hp_below',
     label: 'My HP below',
@@ -339,10 +435,55 @@ function selfHolds(units: readonly UnitState[], unit: UnitState, c: AiCondition)
       return (
         units.filter((u) => u.alive && u !== unit && u.team === unit.team).length >= num(c.value)
       );
+    case 'round_at_least':
+      return (unit.round ?? 1) >= num(c.value);
+    case 'round_at_most':
+      return (unit.round ?? 1) <= num(c.value);
+    case 'ally_fallen':
+      return units.some((u) => !u.alive && u.team === unit.team && !u.owner);
+    case 'allies_hurt':
+      return (
+        units.filter((u) => u.alive && u.team === unit.team && hpPct(u) < 50).length >= num(c.value)
+      );
+    case 'on_harmful_ground':
+      return !!unit.onHazard;
+    case 'in_form':
+      return !!formOf(unit);
+    case 'not_in_form':
+      return !formOf(unit);
+    case 'self_hidden':
+      return isHidden(unit);
+    case 'self_not_hidden':
+      return !isHidden(unit);
+    case 'summons_below':
+      return units.filter((u) => u.alive && u.owner === unit.id).length < num(c.value);
+    case 'hit_last_turn':
+      return !!unit.hitSinceTurn;
     default:
       return true;
   }
 }
+
+/** A status that helps the one who has it (a buff), for "has a helpful effect". */
+function isHelpful(s: UnitState['statuses'][number]): boolean {
+  if (s.def.permanent) return false;
+  switch (s.def.kind) {
+    case 'hot':
+    case 'shield':
+    case 'stealth':
+    case 'lifesteal':
+    case 'thorns':
+      return true;
+    case 'mod':
+      return s.def.stat === 'defense' ? s.def.amount < 0 : s.def.amount > 0;
+    default:
+      return false;
+  }
+}
+
+/** The damage type a skill deals (a weapon skill without one: the user's weapon). */
+const skillType = (unit: UnitState, skill?: SkillDef) =>
+  skill?.damageType ?? (skill?.source === 'weapon' ? unit.weapon.type : undefined);
 
 /** The conditions about the unit all hold (those not required are only wishes and never stop a row). */
 export function selfOk(
@@ -411,9 +552,49 @@ export function aims(
   return out;
 }
 
-function filterHolds(unit: UnitState, a: Aim, c: AiCondition): boolean {
+function filterHolds(
+  units: readonly UnitState[],
+  unit: UnitState,
+  a: Aim,
+  c: AiCondition,
+  skill?: SkillDef,
+): boolean {
   const u = a.unit;
   switch (c.kind) {
+    case 'is_summon':
+      return !!u?.owner;
+    case 'not_summon':
+      return !!u && !u.owner;
+    case 'is_big':
+      return !!u && u.size > 1;
+    case 'is_ranged':
+      return !!u && (u.reach ?? 1) > 1;
+    case 'is_melee':
+      return !!u && (u.reach ?? 1) <= 1;
+    case 'is_caster':
+      return !!u?.casts;
+    case 'has_harmful':
+      return !!u && hasHarmful(u);
+    case 'has_helpful':
+      return !!u && u.statuses.some(isHelpful);
+    case 'is_wet':
+      return !!u && hasStatus(u, 'wet');
+    case 'is_chilled':
+      return !!u && hasStatus(u, 'chilled');
+    case 'is_burning':
+      return !!u && hasStatus(u, 'burn');
+    case 'on_ground':
+      return !!u && u.ground === String(c.value);
+    case 'next_to_my_ally':
+      return (
+        !!u && units.some((o) => o.alive && o !== unit && o.team === unit.team && adjacent(o, u))
+      );
+    case 'attacked_me':
+      return !!u && unit.lastAttacker === u.id;
+    case 'weak_to_skill': {
+      const type = skillType(unit, skill);
+      return !!u && !!type && (u.resist[type] ?? 0) < 0;
+    }
     case 'hp_below':
       return !!u && hpPct(u) < num(c.value);
     case 'hp_above':
@@ -440,9 +621,21 @@ function filterHolds(unit: UnitState, a: Aim, c: AiCondition): boolean {
 }
 
 /** The number to rank by (lower is better). */
-function rankKey(units: readonly UnitState[], unit: UnitState, a: Aim, kind: string): number {
+function rankKey(
+  units: readonly UnitState[],
+  unit: UnitState,
+  a: Aim,
+  kind: string,
+  skill?: SkillDef,
+): number {
   const u = a.unit;
   switch (kind) {
+    case 'highest_damage':
+      return u ? -((u.weapon.min + u.weapon.max) / 2) * pctMult(u, 'damage') : 0;
+    case 'lowest_resist': {
+      const type = skillType(unit, skill);
+      return u && type ? (u.resist[type] ?? 0) : 0;
+    }
     case 'closest':
       return distance(unit, a.box);
     case 'farthest':
@@ -480,6 +673,7 @@ export function pickAims(
   list: Aim[],
   conditions: readonly AiCondition[] | undefined,
   kind: AiTarget,
+  skill?: SkillDef,
 ): Aim[] {
   let pool = list;
   const keys: Array<(a: Aim) => number> = [];
@@ -487,10 +681,10 @@ export function pickAims(
     const def = conditionDef(c.kind);
     if (!def || def.scope === 'self' || !def.targets.includes(kind)) continue;
     if (def.scope === 'filter') {
-      if (isRequired(c)) pool = pool.filter((a) => filterHolds(unit, a, c));
-      else keys.push((a) => (filterHolds(unit, a, c) ? 0 : 1));
+      if (isRequired(c)) pool = pool.filter((a) => filterHolds(units, unit, a, c, skill));
+      else keys.push((a) => (filterHolds(units, unit, a, c, skill) ? 0 : 1));
     } else {
-      const key = (a: Aim) => rankKey(units, unit, a, c.kind);
+      const key = (a: Aim) => rankKey(units, unit, a, c.kind, skill);
       if (isRequired(c) && pool.length > 0) {
         const best = Math.min(...pool.map(key));
         pool = pool.filter((a) => key(a) === best);

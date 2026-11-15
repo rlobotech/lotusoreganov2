@@ -11,6 +11,7 @@ import {
   swapDrafts,
   swapped,
   targetsOf,
+  timingText,
   withSkill,
   withTarget,
 } from '../src/lib/manage/aiView.ts';
@@ -105,5 +106,14 @@ describe('carried skills, weapon tip and moves in words', () => {
       { when: 'After', text: 'Get away from enemies' },
     ]);
     expect(moveChips({ skill: 'x' })).toEqual([]);
+  });
+});
+
+describe('row timing text', () => {
+  it('says from which round and how often', () => {
+    expect(timingText({})).toBe('');
+    expect(timingText({ wait: 2 })).toBe('From round 3');
+    expect(timingText({ every: 4 })).toBe('Every 4 rounds at most');
+    expect(timingText({ wait: 1, every: 3 })).toBe('From round 2 · every 3 rounds at most');
   });
 });

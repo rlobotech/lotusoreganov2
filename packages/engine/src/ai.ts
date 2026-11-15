@@ -380,8 +380,13 @@ export function planTurn(
     }
   }
 
-  for (const rule of unit.def.ai) {
+  const round = unit.round ?? 1;
+  for (const [index, rule] of unit.def.ai.entries()) {
     if (rule.on === false || !selfOk(units, unit, rule.conditions)) continue;
+    // Its timing: not in the first `wait` rounds, and `every` rounds apart at least.
+    if (rule.wait && round <= rule.wait) continue;
+    const last = unit.rowUsed?.[index];
+    if (rule.every && last !== undefined && round - last < rule.every) continue;
     // Waiting is a row too: when its conditions hold, the turn ends there.
     if (rule.skill === WAIT) return { kind: 'wait' };
     const named = rule.skill === WEAPON_ATTACK ? basicAttack(unit, skills) : skills[rule.skill];
@@ -393,7 +398,14 @@ export function planTurn(
     if (!skill || !unit.def.skills.includes(skill.id) || !usable(skill)) continue;
     const kind = rule.target ?? sideTarget(skill);
     if (!allowedTargets(skill).includes(kind)) continue;
-    let list = pickAims(units, unit, aims(grid, units, unit, skill, kind), rule.conditions, kind);
+    let list = pickAims(
+      units,
+      unit,
+      aims(grid, units, unit, skill, kind),
+      rule.conditions,
+      kind,
+      skill,
+    );
     // Taunted: a row aimed at an enemy goes for the taunter when it can pick it.
     const taunter = kind === 'enemy' ? tauntedBy(unit) : null;
     if (taunter && list.some((a) => a.unit?.id === taunter)) {

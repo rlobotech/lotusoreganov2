@@ -400,6 +400,10 @@ export interface AIRule {
   before?: RuleMove;
   /** A walk with the movement left once the skill is done. */
   after?: RuleMove;
+  /** The row does nothing in the first `wait` rounds (it can be used from round wait + 1). */
+  wait?: number;
+  /** At least this many rounds between two uses of the row (on top of the skill's cooldown). */
+  every?: number;
 }
 
 /** The rules of the first AI: one order, a filter, conditions, one move. Still how data may be written. */
@@ -714,4 +718,17 @@ export interface UnitState {
   noProvoke?: boolean;
   /** A dead unit's corpse stays on its tile for this many more rounds (summons leave none). */
   corpse?: number;
+  /** The round being played (set when the unit's turn starts). */
+  round?: number;
+  /** The round each of its AI rows (by index) was last used in. */
+  rowUsed?: Record<number, number>;
+  /** It took damage since its last turn, and from whom last. */
+  hitSinceTurn?: boolean;
+  lastAttacker?: string;
+  /** The ground under it (refreshed when turns start), and whether that ground hurts its side. */
+  ground?: SurfaceKind | null;
+  onHazard?: boolean;
+  /** How far its damage skills reach (1: melee), and whether it casts spells. */
+  reach?: number;
+  casts?: boolean;
 }

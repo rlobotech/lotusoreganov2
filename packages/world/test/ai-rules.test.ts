@@ -223,3 +223,22 @@ describe('the AI follows the carried skills', () => {
     expect(m.aiAutoAdd).toBe(false);
   });
 });
+
+describe('row timing and the new conditions', () => {
+  it('a row keeps its wait and gap, within 0 to 20 rounds', () => {
+    expect(validateAiRules([{ skill: 'weapon_attack', wait: 2, every: 4 }], [])).toBeNull();
+    expect(validateAiRules([{ skill: 'weapon_attack', every: 25 }], [])).toMatch(/0 to 20/);
+    expect(validateAiRules([{ skill: 'weapon_attack', wait: -1 }], [])).toMatch(/0 to 20/);
+  });
+
+  it('checks the values of the new conditions', () => {
+    const row = (kind: string, value?: number | string) => [
+      { skill: 'weapon_attack', conditions: [{ kind, ...(value !== undefined ? { value } : {}) }] },
+    ];
+    expect(validateAiRules(row('round_at_least', 30), [])).toBeNull();
+    expect(validateAiRules(row('round_at_least', 60), [])).toMatch(/1 to 50/);
+    expect(validateAiRules(row('on_ground', 'water'), [])).toBeNull();
+    expect(validateAiRules(row('on_ground', 'lava'), [])).toMatch(/needs a ground/);
+    expect(validateAiRules(row('is_caster'), [])).toBeNull();
+  });
+});

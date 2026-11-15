@@ -273,6 +273,8 @@ export function runCombat(input: CombatInput): CombatResult {
     })),
   });
 
+  for (const u of units) profile(u);
+
   // Statuses a unit has for the whole fight start with it and are logged like any other.
   for (const u of units) {
     for (const def of u.def.statuses ?? []) {
@@ -431,6 +433,20 @@ export function runCombat(input: CombatInput): CombatResult {
   }
 
   const roll = (min: number, max: number) => min + rng.next() * (max - min);
+
+  /** How far a unit's damage skills reach and whether it casts spells (for the AI's conditions). */
+  function profile(u: UnitState) {
+    let reach = 1;
+    let casts = false;
+    for (const id of u.def.skills) {
+      const s = skills[id];
+      if (!s) continue;
+      if (s.kind === 'damage') reach = Math.max(reach, s.range);
+      if (s.source === 'spell' && (s.kind === 'damage' || s.kind === 'heal')) casts = true;
+    }
+    u.reach = reach;
+    u.casts = casts;
+  }
 
   /** Takes a status off a unit and logs it. */
   function removeStatus(u: UnitState, st: UnitState['statuses'][number]) {
@@ -740,6 +756,10 @@ export function runCombat(input: CombatInput): CombatResult {
       if (st.amount <= 0) removeStatus(target, st);
     }
     target.hp = Math.max(0, target.hp - amount);
+    if (caster !== target) {
+      target.hitSinceTurn = true;
+      target.lastAttacker = caster.id;
+    }
     events.push({
       t: 'damage',
       target: target.id,
@@ -904,6 +924,7 @@ export function runCombat(input: CombatInput): CombatResult {
         : {}),
     };
     const unit = unitState(unitDef, tile.x, tile.y);
+    profile(unit);
     unit.owner = caster.id;
     unit.group = def.group;
     units.push(unit);
@@ -1542,6 +1563,16 @@ export function runCombat(input: CombatInput): CombatResult {
 
   function takeTurn(unit: UnitState) {
     events.push({ t: 'turn', unit: unit.id });
+    unit.round = round;
+    // The ground under everyone, for the conditions that read it.
+    for (const u of units) {
+      if (!u.alive) continue;
+      const sf = tilesUnder(u)
+        .map((i) => surfaces.get(i))
+        .find((x) => !!x);
+      u.ground = sf?.kind ?? null;
+      u.onHazard = !!sf && harmfulTo(sf, u.team);
+    }
     // Stun is counted in skipped turns (not rounds), so a stun applied after the target
     // already acted this round still costs it its next turn.
     // A freeze is counted the same way.
@@ -1576,6 +1607,10 @@ export function runCombat(input: CombatInput): CombatResult {
       if (plan.path.length > 0 && !walk(unit, plan.path)) return;
       if (plan.kind === 'approach') return;
       useSkill(unit, plan.skill, plan.target, false, plan.ground);
+      if (plan.rule) {
+        const index = unit.def.ai.indexOf(plan.rule);
+        if (index >= 0) (unit.rowUsed ??= {})[index] = round;
+      }
       if (!unit.alive) return;
       if (plan.skill.free) continue;
       // A retreat skill gets clear for free; otherwise the row's own move uses the movement left.
@@ -1686,6 +1721,7 @@ export function runCombat(input: CombatInput): CombatResult {
     for (const unit of order) {
       if (!unit.alive) continue;
       takeTurn(unit);
+      unit.hitSinceTurn = false;
       // Standing on ground at the end of its turn.
       if (unit.alive && surfaces.size > 0) touch(unit);
       outcome = currentOutcome();

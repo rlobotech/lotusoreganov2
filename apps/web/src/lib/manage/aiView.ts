@@ -11,6 +11,7 @@ import {
   type ConditionCatalogEntry,
   type ConditionScopeName,
   type SkillInfo,
+  GROUND_CHOICES,
 } from '@game/shared';
 import { STATUS_INFO, statusInfo } from '../labels.ts';
 
@@ -36,7 +37,9 @@ export function conditionText(c: AiConditionInfo): string {
       ? `${c.value}%`
       : def.value === 'status'
         ? statusInfo(String(c.value)).name
-        : String(c.value);
+        : def.value === 'ground'
+          ? (GROUND_CHOICES.find((g) => g.id === c.value)?.name ?? String(c.value))
+          : String(c.value);
   return def.label.includes(' X ') || def.label.endsWith(' X')
     ? def.label.replace(/\bX\b/, value)
     : `${def.label} ${value}`;
@@ -139,7 +142,9 @@ export const SCOPE_LABELS: Record<ConditionScopeName, string> = {
 export function blankCondition(kind: string): AiConditionInfo {
   const def = CATALOG.get(kind);
   if (!def?.value) return { kind };
-  return { kind, value: def.value === 'status' ? 'poison' : (def.initial ?? 1) };
+  if (def.value === 'status') return { kind, value: 'poison' };
+  if (def.value === 'ground') return { kind, value: 'burning' };
+  return { kind, value: def.initial ?? 1 };
 }
 
 /** A row with another skill: everything but the switch starts over, aimed at the first kind the skill allows. */
@@ -238,9 +243,22 @@ export function moveText(mv: AiMoveInfo): string {
 }
 
 /** The moves of a row for the edit view: "Before: ...", "After: ...". */
-export function moveChips(row: AiRuleInfo): Array<{ when: 'Before' | 'After'; text: string }> {
-  const out: Array<{ when: 'Before' | 'After'; text: string }> = [];
+export function moveChips(
+  row: AiRuleInfo,
+): Array<{ when: 'Before' | 'After' | 'Timing'; text: string }> {
+  const out: Array<{ when: 'Before' | 'After' | 'Timing'; text: string }> = [];
   if (row.before) out.push({ when: 'Before', text: moveText(row.before) });
   if (row.after) out.push({ when: 'After', text: moveText(row.after) });
+  const timing = timingText(row);
+  if (timing) out.push({ when: 'Timing', text: timing });
   return out;
+}
+
+/** "From round 3 · every 4 rounds", or '' when the row has no timing of its own. */
+export function timingText(row: Pick<AiRuleInfo, 'wait' | 'every'>): string {
+  const parts: string[] = [];
+  if (row.wait) parts.push(`from round ${row.wait + 1}`);
+  if (row.every) parts.push(`every ${row.every} rounds at most`);
+  const text = parts.join(' · ');
+  return text ? text[0]!.toUpperCase() + text.slice(1) : '';
 }

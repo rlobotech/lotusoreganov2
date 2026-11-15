@@ -421,6 +421,11 @@ const isWhole = (v: unknown, min: number, max: number) =>
   typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 
 /** Returns a message if one condition is not acceptable, or null. */
+/** The kinds of ground a condition can name. */
+const GROUNDS = new Set(['burning', 'poison', 'ice', 'water', 'holy', 'vines', 'smoke', 'trap']);
+/** The longest wait before a row's first use, and gap between its uses, in rounds. */
+export const MAX_ROW_ROUNDS = 20;
+
 function conditionProblem(c: unknown, kind: AiTarget): string | null {
   if (!c || typeof c !== 'object') return 'a condition is not valid';
   const { kind: k, value, required } = c as AiCondition;
@@ -432,7 +437,10 @@ function conditionProblem(c: unknown, kind: AiTarget): string | null {
   if (required !== undefined && typeof required !== 'boolean') return 'bad condition';
   if (def.value === 'status' && !isName(value)) return `"${def.label}" needs a status`;
   if (def.value === 'percent' && !isWhole(value, 0, 100)) return `"${def.label}": 0 to 100`;
-  if (def.value === 'count' && !isWhole(value, 1, 12)) return `"${def.label}": 1 to 12`;
+  if (def.value === 'count' && !isWhole(value, 1, def.max ?? 12)) {
+    return `"${def.label}": 1 to ${def.max ?? 12}`;
+  }
+  if (def.value === 'ground' && !GROUNDS.has(String(value))) return `"${def.label}" needs a ground`;
   if (def.value === 'distance' && !isWhole(value, 0, 30)) return `"${def.label}": 0 to 30 tiles`;
   return null;
 }
@@ -483,6 +491,11 @@ export function validateAiRules(rules: unknown, carried: readonly string[]): str
         if (problem) return `${at}: ${problem}`;
       }
     }
+    for (const key of ['wait', 'every'] as const) {
+      if (row[key] !== undefined && !isWhole(row[key], 0, MAX_ROW_ROUNDS)) {
+        return `${at}: ${key === 'wait' ? 'the wait' : 'the gap'} is 0 to ${MAX_ROW_ROUNDS} rounds`;
+      }
+    }
     for (const key of ['before', 'after'] as const) {
       if (row[key] === undefined) continue;
       if (row.skill === WAIT) return `${at}: waiting does not move`;
@@ -505,6 +518,8 @@ function cleanRule(r: AIRule): AIRule {
       ...(c.required === false ? { required: false } : {}),
     }));
   }
+  if (r.wait) out.wait = r.wait;
+  if (r.every) out.every = r.every;
   for (const key of ['before', 'after'] as const) {
     const mv = r[key];
     if (!mv) continue;

@@ -2,6 +2,8 @@
   import {
     CONDITION_CATALOG,
     MAX_AI_CONDITIONS,
+    GROUND_CHOICES,
+    MAX_ROW_ROUNDS,
     MOVE_CATALOG,
     WAIT_ID,
     WEAPON_ATTACK_ID,
@@ -113,6 +115,15 @@
   }
 
   const whole = (e: Event) => Math.round(Number((e.currentTarget as HTMLInputElement).value) || 0);
+
+  /** Sets the row's wait or gap (0 removes it). */
+  function setTiming(key: 'wait' | 'every', value: number) {
+    const next = { ...row };
+    const v = Math.max(0, Math.min(MAX_ROW_ROUNDS, value));
+    if (v > 0) next[key] = v;
+    else delete next[key];
+    row = next;
+  }
 </script>
 
 <div class="editor">
@@ -176,12 +187,14 @@
         <span class="ctext">
           {#if def?.value}
             {def.label.replace(/ ?\bX\b ?/, ' ').trim()}
-            {#if def.value === 'status'}
+            {#if def.value === 'status' || def.value === 'ground'}
               <select
                 value={String(c.value)}
                 onchange={(e) => setCondition(i, { value: e.currentTarget.value })}
               >
-                {#each STATUS_CHOICES as s (s.id)}<option value={s.id}>{s.name}</option>{/each}
+                {#each def.value === 'ground' ? GROUND_CHOICES : STATUS_CHOICES as s (s.id)}<option
+                    value={s.id}>{s.name}</option
+                  >{/each}
               </select>
             {:else}
               <input
@@ -272,6 +285,31 @@
           {/if}
         </div>
       {/each}
+    </section>
+    <section>
+      <h5>Timing <span class="muted">optional</span></h5>
+      <label class="move">
+        <span class="when wide">Wait first</span>
+        <input
+          type="number"
+          min="0"
+          max={MAX_ROW_ROUNDS}
+          value={row.wait ?? 0}
+          onchange={(e) => setTiming('wait', whole(e))}
+        />
+        rounds
+      </label>
+      <label class="move">
+        <span class="when wide">Then every</span>
+        <input
+          type="number"
+          min="0"
+          max={MAX_ROW_ROUNDS}
+          value={row.every ?? 0}
+          onchange={(e) => setTiming('every', whole(e))}
+        />
+        rounds at most
+      </label>
     </section>
   {/if}
 </div>
@@ -436,6 +474,12 @@
   .when {
     width: 44px;
     color: var(--muted);
+  }
+  .when.wide {
+    width: 70px;
+  }
+  .move input[type='number'] {
+    width: 56px;
   }
   .move select {
     max-width: 190px;
