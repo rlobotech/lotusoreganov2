@@ -129,8 +129,8 @@ Palette:
 | `magma_hound` | Magma Hound | Quadruped | 32 | In game |
 | `giant_spider` | Giant Spider | Custom | 32 | Proposed |
 | `giant_rat` | Giant Rat | Quadruped | 32 | Proposed |
-| `boar` | Wild Boar | Quadruped | 32 | Proposed |
-| `bear` | Cave Bear | Quadruped | 32 | Proposed |
+| `wild_boar` | Wild Boar | Quadruped | 32 | Proposed |
+| `cave_bear` | Cave Bear | Quadruped | 32 | Proposed |
 | `sand_scorpion` | Sand Scorpion | Custom | 32 | In game |
 
 ### Wolf (`wolf`)
@@ -211,7 +211,7 @@ Palette:
 #19171c #423a3b #7a6a5e #b6ada6 #79555c #e8a0a0 #f2cbcb #756d44 #e0d070 #eee5b0 #2a2427 #4a3e36 #9b9590
 ```
 
-### Wild Boar (`boar`)
+### Wild Boar (`wild_boar`)
 
 Type: **Quadruped** · Size: **32x32**
 
@@ -224,7 +224,7 @@ Palette:
 #1c1214 #4a2a21 #8a4a2a #bf9b8a #221719 #3a241a #938781 #7d7974 #f0e8d0 #f7f2e5 #59392a #a8683c #cfac94
 ```
 
-### Cave Bear (`bear`)
+### Cave Bear (`cave_bear`)
 
 Type: **Quadruped** · Size: **32x32**
 
