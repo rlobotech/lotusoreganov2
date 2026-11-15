@@ -256,7 +256,7 @@
         {/if}
       </li>
     {:else}
-      <li class="muted small empty">No rows: this hero does nothing in a fight.</li>
+      <li class="muted small empty">No rows.</li>
     {/each}
     {#if editing}
       <li class="addrow">

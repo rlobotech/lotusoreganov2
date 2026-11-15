@@ -182,9 +182,7 @@ Class level {g.level}. What this hero has learned of this class."
                 {/each}
               </div>
             {:else}
-              <p class="muted small empty">
-                No skills to carry yet. Read a class book in the Inventory.
-              </p>
+              <p class="muted small empty">No skills yet.</p>
             {/each}
           </div>
         </section>

@@ -118,7 +118,6 @@
 
 <div class="inv">
   <div class="top">
-    <span></span>
     <TeamStrip {members} selected={memberId} onselect={show} />
     <div class="side">
       <button
@@ -287,16 +286,28 @@
     gap: 10px;
   }
   /* The hero strip in the middle, the view button on the right. */
+  /* The strip is as wide as in the other tabs; the button sits at its right end. */
   .top {
     flex: none;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 10px;
+    position: relative;
   }
   .side {
-    display: flex;
-    justify-content: flex-end;
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  @media (max-width: 760px) {
+    .top {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .side {
+      position: static;
+      transform: none;
+      align-self: flex-end;
+    }
   }
   .view {
     position: relative;

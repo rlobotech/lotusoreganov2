@@ -58,10 +58,6 @@
 <section class="formation" aria-label="Formation">
   <div class="head">
     <span class="title">Formation</span>
-    <span class="muted small">
-      Where the heroes start a fight. Drag a hero to another tile, or click a hero and then a tile.
-      Dropping on a hero swaps them.
-    </span>
     <button
       type="button"
       class="small"

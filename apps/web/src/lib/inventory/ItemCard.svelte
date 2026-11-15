@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ItemInfo } from '@game/shared';
   import type { Snippet } from 'svelte';
-  import { caravanEffect } from '../caravanText.ts';
+  import { caravanFacts } from '../caravanText.ts';
   import { ATTR_LABELS, ATTRS, cap } from '../labels.ts';
   import { session } from '../session.svelte.ts';
   import ItemIcon from './ItemIcon.svelte';
@@ -51,7 +51,7 @@
   const color = $derived(RARITY_COLORS[item.rarity]);
   /** What a caravan accessory does at its tier. */
   const caravan = $derived(
-    item.caravan && session.party ? caravanEffect(item.caravan, session.party.caravanTiers) : '',
+    item.caravan && session.party ? caravanFacts(item.caravan, session.party.caravanTiers) : [],
   );
 </script>
 
@@ -110,10 +110,12 @@
     </section>
   {/if}
 
-  {#if caravan}
+  {#if caravan.length}
     <section>
       <div class="sub">Caravan · Tier {item.caravan?.tier}</div>
-      <div class="effect">{cap(caravan)}.</div>
+      {#each caravan as f, i (i)}
+        <div class="row"><span class="muted">{f.label}</span><span class="up">{f.value}</span></div>
+      {/each}
     </section>
   {/if}
 

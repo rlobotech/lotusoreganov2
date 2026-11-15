@@ -157,7 +157,9 @@
         {#if party.hunt}
           <div class="row">
             <span>
-              Hunting {party.hunt.tiles.length === 1 ? 'on one hex' : `on ${party.hunt.tiles.length} hexes`}
+              Hunting {party.hunt.tiles.length === 1
+                ? 'on one hex'
+                : `on ${party.hunt.tiles.length} hexes`}
             </span>
             <button
               class="small-btn"
@@ -169,15 +171,9 @@
           </div>
           {#if party.defeatsHere >= 2}
             <div class="bad small">
-              Defeated {party.defeatsHere} times here. This area may be too strong: pick another.
+              Defeated {party.defeatsHere} times here.
             </div>
           {/if}
-        {/if}
-        {#if !party.destination && !party.hunt}
-          <div class="muted small">
-            Working on its quests, or hunting on its own. Tap the map to send it somewhere or to pick
-            a hunting area.
-          </div>
         {/if}
       </div>
 
@@ -197,10 +193,7 @@
             {/each}
           </div>
         {:else}
-          <div class="muted small">
-            No active quests. Quests give gold, experience and items, and open the way to new
-            regions.
-          </div>
+          <div class="muted small">No active quests.</div>
         {/each}
       </div>
 

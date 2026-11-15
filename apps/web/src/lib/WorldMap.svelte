@@ -24,8 +24,9 @@
   const MAX_AREA = 10;
   const same = (a: Hex, b: Hex) => a.col === b.col && a.row === b.row;
   const siteAt = (h: Hex) =>
-    [...world.sites, ...(party?.questSites ?? [])].find((x) => x.col === h.col && x.row === h.row) ??
-    null;
+    [...world.sites, ...(party?.questSites ?? [])].find(
+      (x) => x.col === h.col && x.row === h.row,
+    ) ?? null;
   /** Whether every picked hex still touches the others. */
   function connected(hexes: Hex[]): boolean {
     if (hexes.length <= 1) return true;
@@ -143,7 +144,9 @@
     areaZones.some((z) => !!z.unlockedBy && !(party?.cleared ?? []).includes(z.unlockedBy)),
   );
   const hunting = $derived(
-    !!party?.hunt && picked.length > 0 && picked.every((h) => party!.hunt!.tiles.some((t) => same(t, h))),
+    !!party?.hunt &&
+      picked.length > 0 &&
+      picked.every((h) => party!.hunt!.tiles.some((t) => same(t, h))),
   );
   const zone = $derived(
     index >= 0 ? (world.zones.find((z) => z.id === world.zoneOf[index]) ?? null) : null,
@@ -250,11 +253,9 @@
       </div>
       <div class="muted">
         {areaZones.map((z) => z.name).join(', ')} · level
-        {Math.min(...areaZones.map((z) => z.minLevel))}-{Math.max(...areaZones.map((z) => z.maxLevel))}
-      </div>
-      <div class="muted small">
-        The party walks a loop through the hexes and fights on the way. Tap a hex to add or remove
-        it (up to {MAX_AREA}, touching each other).
+        {Math.min(...areaZones.map((z) => z.minLevel))}-{Math.max(
+          ...areaZones.map((z) => z.maxLevel),
+        )}
       </div>
       {#if areaLocked}
         <div class="bad">Not accessible: a region here is closed until its guardian falls.</div>
@@ -308,8 +309,9 @@
             <div class="muted">The party is hunting here.</div>
             <button onclick={stopHunting}>Stop hunting</button>
           {:else}
-            <button class="primary" disabled={!accessible || !route} onclick={hunt}>Hunt here</button>
-            <div class="muted small">Tap touching hexes to hunt on an area (up to {MAX_AREA}).</div>
+            <button class="primary" disabled={!accessible || !route} onclick={hunt}
+              >Hunt here</button
+            >
           {/if}
         {/if}
       {/if}
@@ -376,9 +378,6 @@
   .muted {
     color: var(--muted);
     font-size: 13px;
-  }
-  .small {
-    font-size: 12px;
   }
   .bad {
     color: var(--red);

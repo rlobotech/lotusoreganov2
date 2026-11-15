@@ -1,8 +1,7 @@
 <script lang="ts">
   import type { PartySummary } from '@game/shared';
-  import { caravanEffect } from '../caravanText.ts';
   import CaravanSprite from './CaravanSprite.svelte';
-  import { CARAVAN_SLOTS, petBusy, petStatus } from './caravanView.ts';
+  import { CARAVAN_SLOTS, petStatus } from './caravanView.ts';
   import ItemSlot from './ItemSlot.svelte';
 
   /** The party's caravan: four slots, each an item square beside the picture of what is worn. */
@@ -20,15 +19,10 @@
 <section class="caravan" aria-label="Caravan">
   <div class="head">
     <span class="title">Caravan</span>
-    <span class="muted small">
-      Shared by the whole party. Drag an accessory from the shared bag onto its slot; drag it back
-      to take it off.
-    </span>
   </div>
   <div class="slots">
     {#each CARAVAN_SLOTS as s (s.kind)}
       {@const it = party.caravan[s.kind] ?? null}
-      {@const busy = s.kind === 'pet' && !!it && petBusy(party.pet)}
       <div class="slot">
         <div class="pair">
           <div class="side">
@@ -46,13 +40,9 @@
             {s.label}
             {#if it?.caravan}<span class="tier">Tier {it.caravan.tier}</span>{/if}
           </div>
-          <div class="muted small">
-            {it?.caravan ? caravanEffect(it.caravan, party.caravanTiers) : `Empty: ${s.hint}`}
-          </div>
           {#if s.kind === 'pet' && it}
             {@const status = petStatus(party.pet, now)}
             {#if status}<div class="pet small">{status}</div>{/if}
-            {#if busy}<div class="muted small">Busy: it cannot be taken off now.</div>{/if}
           {/if}
         </div>
       </div>

@@ -1,13 +1,12 @@
 <script lang="ts">
   import type { CityInfo, ItemInfo, PetShopInfo, QuestInfo, ShopEntry } from '@game/shared';
   import { api, ApiError } from '../api.ts';
-  import { caravanEffect } from '../caravanText.ts';
+  import ItemHover, { ItemHoverState } from '../inventory/ItemHover.svelte';
   import ItemIcon from '../inventory/ItemIcon.svelte';
-  import { gearLines } from '../inventory/itemUi.ts';
-  import { cap, fmtBonuses, SLOT_LABELS } from '../labels.ts';
   import { manage, session } from '../session.svelte.ts';
 
   const party = $derived(session.party!);
+  const hovered = new ItemHoverState();
   const pet = $derived(party.pet);
 
   /** Near a city: trade directly. Far away: the carrier pet shops in the nearest city for you. */
@@ -113,20 +112,6 @@
   }
   const asItem = (s: ShopEntry): ItemInfo => ({ ...s, favorite: false }) as ItemInfo;
 
-  function tip(i: ItemInfo | ShopEntry, price?: number): string {
-    const lines = [`${i.name} (level ${i.itemLevel})`];
-    if (i.caravan) lines.push(caravanEffect(i.caravan, party.caravanTiers));
-    if ('slot' in i && i.slot) lines.push(SLOT_LABELS[i.slot]);
-    lines.push(...gearLines(i));
-    const b = fmtBonuses(i.bonuses);
-    if (b) lines.push(b);
-    if ('teachesClass' in i && i.teachesClass) {
-      lines.push(`Opens the ${cap(i.teachesClass)} skill tree (row 1)`);
-    }
-    lines.push(price !== undefined ? `${price} gold` : `worth ${i.value} gold`);
-    return lines.join('\n');
-  }
-
   async function run(call: Parameters<typeof manage>[0]) {
     error = await manage(call);
     if (!error) {
@@ -161,11 +146,10 @@
   }
 </script>
 
+<ItemHover state={hovered} />
+
 {#if !near && !pet.equipped}
-  <div class="card muted">
-    The party is far from every city. Trading needs the party close to a city, or a carrier pet
-    equipped in the caravan (Inventory, Caravan button) to shop for you.
-  </div>
+  <div class="card muted">No city nearby and no carrier.</div>
 {:else}
   <div class="head">
     <h3>
@@ -176,15 +160,7 @@
     >
   </div>
   {#if near && city}
-    <div class="muted small">
-      The shop's rotating stock changes at the next level-up or in {left(city.rotatesAt)}.
-    </div>
-  {/if}
-  {#if !near}
-    <div class="muted small">
-      The party is far away. Pick what to sell and what to buy, then send the carrier: it sells for
-      {Math.round(rate * 100)}% of the price and brings the goods back.
-    </div>
+    <div class="muted small">New stock in {left(city.rotatesAt)}</div>
   {/if}
   {#if error}<p class="bad">{error}</p>{/if}
 
@@ -198,7 +174,7 @@
       </div>
       <div class="muted small">
         {pet.trip.phase === 'out' ? `Reaches the city in ${left(pet.trip.arriveAt)} · ` : ''}Back in
-        {left(pet.trip.endsAt)}. Trading is closed until it returns.
+        {left(pet.trip.endsAt)}
       </div>
     </div>
   {:else}
@@ -213,7 +189,7 @@
               class="cell"
               class:sel={offered[it.id]}
               class:fav={it.favorite}
-              title={tip(it)}
+              use:hovered.hover={it}
               aria-pressed={!!offered[it.id]}
               aria-label="{it.name}, worth {priceOf(it)} gold"
               onclick={() => toggle(it)}
@@ -223,9 +199,6 @@
           {:else}
             <div class="muted small">Nothing to sell.</div>
           {/each}
-        </div>
-        <div class="muted tiny">
-          Click to offer. Favorites are kept. The money is shared evenly.
         </div>
       </section>
 
@@ -266,7 +239,7 @@
               class="cell"
               class:sel={wanted[s.id]}
               class:acc={!!s.caravan}
-              title={tip(s, s.price)}
+              use:hovered.hover={asItem(s)}
               aria-label="{s.name}, {s.price} gold"
               onclick={() => add(s, 1)}
             >
@@ -276,9 +249,6 @@
             </button>
           {/each}
         </div>
-        <div class="muted tiny">
-          Click to add to your demand. Caravan accessories are marked in gold.
-        </div>
       </section>
     </div>
 
@@ -286,10 +256,7 @@
       <section class="card" aria-label="Quests">
         <div class="label">Quests for the carrier</div>
         {#if doneQuests.length > 0}
-          <div class="small good">
-            It hands in {doneQuests.length} finished {doneQuests.length === 1 ? 'quest' : 'quests'} at
-            the city (if the items fit in its bag). The rewards arrive when it is back.
-          </div>
+          <div class="small good">Hands in {doneQuests.length} finished</div>
         {/if}
         {#each questBoard as q (q.id)}
           <label class="small check">
@@ -303,9 +270,6 @@
               : 'Loading...'}
           </div>
         {/each}
-        {#if pickedQuests.length > 0}
-          <div class="muted small">They start when the carrier is back.</div>
-        {/if}
       </section>
     {/if}
 
@@ -323,8 +287,7 @@
     </div>
     {#if !affordable}<p class="bad small">Not enough gold for that.</p>{/if}
     <p class="small" class:bad={cart.length >= room} class:muted={cart.length < room}>
-      Room in the shared bag: {Math.max(0, room - cart.length)} more
-      {room - cart.length === 1 ? 'thing' : 'things'}.
+      Bag room: {Math.max(0, room - cart.length)}
     </p>
     {#if cart.length > room}<p class="bad small">Not enough room in the shared bag.</p>{/if}
   {/if}
