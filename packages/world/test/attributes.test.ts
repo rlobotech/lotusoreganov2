@@ -34,15 +34,15 @@ function party(level = 1) {
 }
 
 describe('the attribute rules', () => {
-  it('start every hero at 10 and 110 health, 100 mana', () => {
+  it('start every hero at 1 and 101 health, 100 mana', () => {
     const p = party();
     for (const m of p.members) {
       // without gear: the starting kit gives a few points of its own
       m.equipment = {};
-      expect(memberAttributes(m, 1)).toEqual({ str: 10, dex: 10, int: 10, vit: 10, energy: 10 });
+      expect(memberAttributes(m, 1)).toEqual({ str: 1, dex: 1, int: 1, vit: 1, energy: 1 });
       const d = memberDerived(m, 1);
       expect(d).toMatchObject({
-        maxHp: 110,
+        maxHp: 101,
         maxMana: 100,
         evasion: 5,
         crit: 5,
@@ -52,7 +52,7 @@ describe('the attribute rules', () => {
     }
   });
 
-  it('count 10 + points spent + gear, and the hero unit follows the hero model', () => {
+  it('count 1 + points spent + gear, and the hero unit follows the hero model', () => {
     const p = party();
     const m = p.members[0]!;
     m.equipment = {};
@@ -70,8 +70,8 @@ describe('the attribute rules', () => {
     };
     m.equipment.ring = ring;
     const b = memberBreakdown(m, 1);
-    expect(b.total.str).toBe(10 + 7 + 3);
-    expect(b.total.energy).toBe(12);
+    expect(b.total.str).toBe(1 + 7 + 3);
+    expect(b.total.energy).toBe(3);
     const unit = memberUnit(p, m);
     expect(unit.model).toBe('hero');
     expect(unit.move).toBe(3);
@@ -97,10 +97,10 @@ describe('the attribute rules', () => {
     m.autoAlloc = false;
     m.points = 200;
     expect(allocatePoints(p, m.id, { str: MAX_ATTRIBUTE - BASE_ATTRIBUTE })).toEqual({ ok: true });
-    expect(m.alloc.str).toBe(90);
+    expect(m.alloc.str).toBe(99);
     const r = allocatePoints(p, m.id, { str: 1 });
     expect(r.ok).toBe(false);
-    expect(m.alloc.str).toBe(90);
+    expect(m.alloc.str).toBe(99);
     expect(allocatePoints(p, m.id, { dex: 5 })).toEqual({ ok: true });
     // resetting gives the points back
     resetPoints(p, m.id);
@@ -113,7 +113,7 @@ describe('the attribute rules', () => {
     for (const k of ATTRS) m.alloc[k] = MAX_ATTRIBUTE - BASE_ATTRIBUTE;
     grantPoints(m, 5);
     expect(m.points).toBe(5);
-    for (const k of ATTRS) expect(m.alloc[k]).toBe(90);
+    for (const k of ATTRS) expect(m.alloc[k]).toBe(99);
   });
 });
 

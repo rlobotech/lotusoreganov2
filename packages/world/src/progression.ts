@@ -51,7 +51,7 @@ export function levelGains(level: number): { health: number; physical: number; m
 }
 
 /** Every attribute of every hero starts here, and a hero can place points up to MAX_ATTRIBUTE. */
-export const BASE_ATTRIBUTE = 10;
+export const BASE_ATTRIBUTE = 1;
 export const MAX_ATTRIBUTE = 100;
 
 /**

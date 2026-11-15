@@ -788,7 +788,7 @@ describe('the numbers behind the Attributes tab', () => {
     expect(m.derived.manaRegen).toBe(Math.round(100 * 0.005 * m.attributes.total.energy));
     expect(m.combat.gains).toEqual({ health: 200, physical: 10, magical: 10 });
     expect(m.combat).toHaveProperty('offWeapon');
-    expect(BASE_ATTRIBUTE).toBe(10);
+    expect(BASE_ATTRIBUTE).toBe(1);
     expect(MAX_ATTRIBUTE).toBe(100);
     expect(MAX_ATTRIBUTE).toBe(WORLD_MAX_ATTRIBUTE);
     expect(BASE_ATTRIBUTE).toBe(WORLD_BASE_ATTRIBUTE);
@@ -796,7 +796,7 @@ describe('the numbers behind the Attributes tab', () => {
 });
 
 describe('parties saved before the attribute rules', () => {
-  it('get every attribute back to 10 and the points their level earns, once', async () => {
+  it('get every attribute back to the base (1) and the points their level earns, once', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);
     await patch(id, (s) => {
@@ -811,7 +811,7 @@ describe('parties saved before the attribute rules', () => {
     const first = (await getMe(cookie)).json().party.members[0];
     expect(first.attributes.alloc).toEqual({ str: 0, dex: 0, int: 0, vit: 0, energy: 0 });
     expect(first.points).toBe(4);
-    expect(first.attributes.base).toEqual({ str: 10, dex: 10, int: 10, vit: 10, energy: 10 });
+    expect(first.attributes.base).toEqual({ str: 1, dex: 1, int: 1, vit: 1, energy: 1 });
     // placing points and loading again does not reset them
     await call(cookie, 'POST', `/parties/${id}/members/m1/allocate`, { alloc: { str: 2 } });
     const again = (await getMe(cookie)).json().party.members[0];

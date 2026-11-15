@@ -216,7 +216,7 @@ export function resistTip(label: string, r: { points: number; pct: number } | un
 export const SECTION_TIPS = {
   main: 'Main\nHealth, mana and what the weapons deal.\nHover any line for how it is worked out.',
   attributes:
-    'Attributes\nEvery hero starts at 10 in each, and each level gives 1 point to place.\nHover an attribute for what it gives.',
+    'Attributes\nEvery hero starts at 1 in each, and each level gives 1 point to place.\nHover an attribute for what it gives.',
   combat: 'Combat\nThe numbers that decide hits, order and movement.',
   classSkills: 'Class skills\nHow far each class tree has grown for this hero.',
   resistances: 'Resistances\nHow much damage of each type worn armor takes off.',

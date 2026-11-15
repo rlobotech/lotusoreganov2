@@ -666,8 +666,15 @@ for (const [id, h] of Object.entries(HUGE)) {
  * plain attribute growth of monsters does; the curve flattens near level 100.
  */
 export const MONSTER_POWER = 1.5;
+/**
+ * Heroes start with 1 in every attribute: the first monsters are eased to match, fully at level 1 and
+ * not at all from level 12 on.
+ */
+export const EARLY_EASE = 0.2;
+const early = (level: number): number => 1 - EARLY_EASE * Math.max(0, (12 - level) / 11);
+
 export const monsterPower = (level: number): number =>
-  MONSTER_POWER + -0.35 * (1 - Math.exp(-level / 25));
+  (MONSTER_POWER + -0.35 * (1 - Math.exp(-level / 25))) * early(level);
 
 export function monsterAttributes(t: MonsterTemplate, level: number): Attributes {
   const at = (k: keyof Attributes) =>

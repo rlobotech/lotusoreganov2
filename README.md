@@ -122,13 +122,13 @@ Combat AI works like Final Fantasy XII: the player chooses which skill has prior
 
 A character has attributes, equipment, skills and a combat AI. Every hero of every class and race follows the same rules (classes differ only by their skills; race passives come later):
 
-- **Attributes** start at **10** for everyone, and the whole value counts. Each level gives **1 point** to place (up to **100** in one attribute, not counting gear; auto-spend follows the class's usual pattern). Gear adds to the totals.
+- **Attributes** start at **1** for everyone, and the whole value counts. Each level gives **1 point** to place (up to **100** in one attribute, not counting gear; auto-spend follows the class's usual pattern). Gear adds to the totals.
   - **Strength:** +1% damage per point with sword, axe, mace and hammer.
   - **Dexterity:** +1% damage per point with bow and dagger.
   - **Intelligence:** +1% damage per point for spells, a staff's attack and healing.
   - **Vitality:** +1% health per point.
   - **Energy:** each point regenerates 0.5% of max mana at the end of every round.
-- **Health:** 100 at level 1 plus **20 per level**, times the Vitality bonus (a new hero has 110).
+- **Health:** 100 at level 1 plus **20 per level**, times the Vitality bonus (a new hero has 101).
 - **Damage by level:** every level above 1 adds **+1 physical** damage to each weapon hit and **+1 magical** damage to a spell's base (and to healing), before the percent bonuses and the skill's power. A weapon of 10 to 15 hits for 11 to 16 at level 2.
 - **Mana:** 100 for everyone (gear can add more); it does not grow with level. Skills cost their listed mana.
 - **Fixed for every hero:** evasion 5%, critical chance 5%, move 3, initiative 10, no resistances (gear and statuses change them). A hit lands with 100% minus the target's evasion (between 5% and 95%).

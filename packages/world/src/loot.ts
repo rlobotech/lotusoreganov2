@@ -252,7 +252,7 @@ function effectOptions(slot: Slot, rarity: 'rare' | 'epic'): ItemEffect[] {
 export function makeGear(base: ItemBase, itemLevel: number, rarity: Rarity, rng?: Rng): GearStats {
   const gear: GearStats = {};
   if (base.requires) {
-    // Attributes start at 10 and a hero earns one point per level, so the highest requirement (item level 100) is 25.
+    // Attributes start at 1 and a hero earns one point per level, so the highest requirement (item level 100) is 25.
     const need = Math.floor(itemLevel * 0.25);
     if (need > 0) gear.requires = { [base.requires]: need };
   }

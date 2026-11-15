@@ -105,6 +105,9 @@ describe('summons in a fight', () => {
     p.level = 20;
     m.skillLevels.necromancy_mastery = 8;
     m.alloc.int += 80; // enough mana to call all of them
+    // Skeletons take shares of the caster's attributes: some Vitality and Strength so they last.
+    m.alloc.vit += 60;
+    m.alloc.str += 40;
     const monsters = [
       monsterUnit(MONSTERS.ice_golem!, 'e1', 5),
       monsterUnit(MONSTERS.ice_golem!, 'e2', 5),

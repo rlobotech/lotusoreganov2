@@ -135,11 +135,11 @@ describe('progression', () => {
     expect(fights).toBeLessThan(3500);
   });
 
-  it('every hero starts with 10 in every attribute, whatever the race and class, and levels give points instead', () => {
+  it('every hero starts with 1 in every attribute, whatever the race and class, and levels give points instead', () => {
     for (const cls of Object.keys(CLASSES) as Array<keyof typeof CLASSES>) {
       for (const race of ['human', 'elf', 'dwarf', 'orc'] as const) {
         const a = memberAttributes({ race, cls }, 1);
-        expect(a).toEqual({ str: 10, dex: 10, int: 10, vit: 10, energy: 10 });
+        expect(a).toEqual({ str: 1, dex: 1, int: 1, vit: 1, energy: 1 });
         // the level alone changes nothing: points are placed by the player
         expect(memberAttributes({ race, cls }, 50)).toEqual(a);
       }

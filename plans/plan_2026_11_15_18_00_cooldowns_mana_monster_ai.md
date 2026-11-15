@@ -1,6 +1,6 @@
 # Cooldowns, mana, attributes from 1, monster AI and more AI conditions
 
-Status: phase 1 (cooldowns) done, not deployed. Monsters and summons that fought only with skills got a plain fallback that is always ready: a shot (archers), a bolt (casters) or the weapon attack.
+Status: phases 1 (cooldowns) and 2 (attributes from 1) done, not deployed. Monsters up to level 11 are eased (EARLY_EASE 0.2 in monsters.ts, gone by level 12). Monsters and summons that fought only with skills got a plain fallback that is always ready: a shot (archers), a bolt (casters) or the weapon attack.
 
 ## Decisions (from the chat)
 - **Cooldown N** = after the skill is used, it is not ready for the next N turns of its user (cooldown 1:

@@ -19,8 +19,8 @@ export const raceSchema = z.enum(RACES);
 export const classSchema = z.enum(CLASS_IDS);
 
 /** A party has 4 or 5 heroes (the game is balanced for those sizes) and an account has 2 save slots. */
-/** Every attribute of every hero starts at 10, and the points a player places can take it up to 100. */
-export const BASE_ATTRIBUTE = 10;
+/** Every attribute of every hero starts at 1, and the points a player places can take it up to 100. */
+export const BASE_ATTRIBUTE = 1;
 export const MAX_ATTRIBUTE = 100;
 /**
  * Skill rules the Spellbook shows (the world package holds the same numbers and a test keeps them equal):
