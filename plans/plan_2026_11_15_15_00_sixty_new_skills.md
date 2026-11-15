@@ -1,6 +1,6 @@
 # 60 new skills across the classes
 
-Status: phases 1-4 (statuses, movement and shapes, ground and combos, forms) done, not deployed. Phases 5-9 not started. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
+Status: phases 1-5 (statuses, movement and shapes, ground and combos, forms, tree rules and places) done, not deployed. Phases 6-9 not started. The places of the 60 skills (row, column, arrows) are `PLANNED_TREE` in packages/world/src/skill-tree.ts. Form art goes in sprites/enemies/<race>_druid_bear_se.png (or bear_se.png for every race). Names are proposals: rename any of them before or after.
 
 ## Decisions (from the chat)
 - **60 new skills in total**, more for the thin trees, so every class ends with 10 to 13 skills.
@@ -164,7 +164,7 @@ Row = tree row (class level = (row - 1) x 5). Type: A active, P passive.
 ### Warlock (+7)
 | Row | Name | Type | What it does |
 |---|---|---|---|
-| 2 | Curse of Weakness | A | Enemy deals -20% damage for 3 rounds. |
+| 3 | Curse of Weakness | A | Enemy deals -20% damage for 3 rounds. |
 | 4 | Drain Life | A | Line of 4 (dark): heals the warlock for half the damage. |
 | 6 | Summon Voidwalker | A | Calls a sturdy demon that taunts. |
 | 8 | Howl of Terror | A | Enemies within 2 tiles are feared for 1 turn. Cooldown 5. |

@@ -70,3 +70,25 @@ export function initials(name: string): string {
   if (words.length >= 2) return (words[0]![0]! + words[1]![0]!).toUpperCase();
   return name.slice(0, 2).toUpperCase();
 }
+
+/**
+ * Where each row of a tree starts and how tall it is: a row with skills is `cellH` tall, an empty
+ * row only `gapH` (a thin gap with its level). `total` is the height of the whole tree.
+ */
+export function rowTops(
+  layout: Pick<TreeLayout, 'rows' | 'cells'>,
+  cellH: number,
+  gapH: number,
+): { tops: number[]; heights: number[]; total: number } {
+  const filled = new Set(layout.cells.map((c) => c.row));
+  const tops: number[] = [];
+  const heights: number[] = [];
+  let y = 0;
+  for (let r = 0; r < layout.rows; r++) {
+    tops.push(y);
+    const h = filled.has(r) ? cellH : gapH;
+    heights.push(h);
+    y += h;
+  }
+  return { tops, heights, total: y };
+}

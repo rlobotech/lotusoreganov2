@@ -1,6 +1,12 @@
 import type { MemberInfo, SkillInfo } from '@game/shared';
 import { describe, expect, it } from 'vitest';
-import { iconState, initials, rowLevels, treeLayout } from '../src/lib/manage/skillTree.ts';
+import {
+  iconState,
+  initials,
+  rowLevels,
+  rowTops,
+  treeLayout,
+} from '../src/lib/manage/skillTree.ts';
 
 const sk = (
   id: string,
@@ -80,5 +86,16 @@ describe('icons', () => {
     expect(initials('Fire Bolt')).toBe('FB');
     expect(initials('Slash')).toBe('SL');
     expect(initials('Sword One Hand Mastery')).toBe('SO');
+  });
+});
+
+describe('empty rows', () => {
+  it('are thin gaps: only rows with skills are full height', () => {
+    const layout = { rows: 4, cells: [{ row: 0 }, { row: 3 }] as never };
+    expect(rowTops(layout, 60, 10)).toEqual({
+      tops: [0, 60, 70, 80],
+      heights: [60, 10, 10, 60],
+      total: 140,
+    });
   });
 });

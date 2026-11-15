@@ -34,6 +34,7 @@ import {
   startersOf,
   treeProblems,
   type TreeNode,
+  PLANNED_TREE,
 } from '../src/skill-tree.ts';
 import { SKILLS } from '../src/skills.ts';
 import type { ClassId } from '../src/types.ts';
@@ -541,11 +542,11 @@ describe('the rows of a class tree', () => {
     }
   });
 
-  it('accept a clean tree and refuse a fourth skill in a row, an empty row and a shared place', () => {
+  it('accept a clean tree (empty rows too) and refuse a fourth skill in a row and a shared place', () => {
     const ok = [at('a', 1, 0), at('b', 1, 1), at('c', 1, 2), at('d', 2, 0)];
     expect(treeProblems(full(ok))).toEqual([]);
     expect(treeProblems(full([...ok, at('e', 1, 3)])).join()).toMatch(/column 3/);
-    expect(treeProblems(full([at('a', 1, 0), at('d', 3, 0)])).join()).toMatch(/row 2 has 0/);
+    expect(treeProblems(full([at('a', 1, 0), at('d', 3, 0)]))).toEqual([]);
     expect(treeProblems(full([at('a', 1, 0), at('b', 1, 0)])).join()).toMatch(/share a place/);
   });
 
@@ -582,5 +583,14 @@ describe('the rows of a class tree', () => {
       at('c', 2, 1, { requires: { skills: { b: 1 } } }),
     ];
     expect(treeProblems(full(sideways)).join()).toMatch(/must come from a row above/);
+  });
+});
+
+describe('the 60 planned skills', () => {
+  it('fit in the trees with the skills there now: places, rows and arrows', () => {
+    expect(Object.keys(PLANNED_TREE)).toHaveLength(60);
+    expect(Object.keys(PLANNED_TREE).filter((id) => SKILL_TREE[id])).toEqual([]);
+    expect(treeProblems({ ...SKILL_TREE, ...PLANNED_TREE })).toEqual([]);
+    expect(Math.max(...Object.values(PLANNED_TREE).map((n) => n.row))).toBe(17);
   });
 });

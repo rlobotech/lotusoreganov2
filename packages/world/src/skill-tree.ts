@@ -315,6 +315,173 @@ const NODES: TreeNode[] = [
 
 export const SKILL_TREE: Record<string, TreeNode> = Object.fromEntries(NODES.map((n) => [n.id, n]));
 
+/**
+ * The 60 new skills of plans/plan_2026_11_15_15_00_sixty_new_skills.md, placed in their trees. They
+ * are not in the game yet: each one moves into `NODES` when its combat definition exists (phases 6
+ * and 7). Kept here so the places and arrows are checked against the tree rules already.
+ */
+const passive = (
+  id: string,
+  name: string,
+  home: ClassId,
+  row: number,
+  col: number,
+  trainedBy: MasteryTraining,
+): TreeNode =>
+  node(id, name, home, row, col, {
+    passive: true,
+    trainedBy,
+    measure: trainedBy.by === 'skills' ? 'uses' : 'damage',
+  });
+const PLANNED_NODES: TreeNode[] = [
+  // ---- Warrior ----
+  node('shield_charge', 'Shield Charge', 'warrior', 6, 0, { measure: 'damage' }),
+  node('taunting_shout', 'Taunting Shout', 'warrior', 9, 1),
+  passive('iron_skin', 'Iron Skin', 'warrior', 12, 1, { by: 'shield' }),
+  node('bladestorm', 'Bladestorm', 'warrior', 17, 2, {
+    measure: 'damage',
+    requires: { skills: { whirlwind: 5 } },
+  }),
+  // ---- Barbarian ----
+  node('ground_slam', 'Ground Slam', 'barbarian', 4, 1, { measure: 'damage' }),
+  node('grappling_chain', 'Grappling Chain', 'barbarian', 6, 0, { measure: 'damage' }),
+  node('leap_slam', 'Leap Slam', 'barbarian', 8, 2, {
+    measure: 'damage',
+    requires: { skills: { rend: 3 } },
+  }),
+  passive('frenzy', 'Frenzy', 'barbarian', 10, 1, { by: 'weapon', kinds: ['axe'] }),
+  node('bloodlust', 'Bloodlust', 'barbarian', 13, 0),
+  node('berserk', 'Berserk', 'barbarian', 17, 1, { requires: { skills: { frenzy: 5 } } }),
+  // ---- Paladin ----
+  node('holy_shield', 'Holy Shield', 'paladin', 4, 0),
+  node('challenge', 'Challenge', 'paladin', 6, 2, {
+    measure: 'damage',
+    requires: { skills: { stun_bash: 3 } },
+  }),
+  passive('aura_of_devotion', 'Aura of Devotion', 'paladin', 9, 1, {
+    by: 'skills',
+    ids: ['holy_shield', 'lay_on_hands'],
+  }),
+  node('consecrate', 'Consecrate', 'paladin', 12, 0),
+  node('hammer_of_heaven', 'Hammer of Heaven', 'paladin', 17, 2, {
+    measure: 'damage',
+    requires: { skills: { challenge: 5 } },
+  }),
+  // ---- Priest ----
+  node('renew', 'Renew', 'priest', 3, 1, { measure: 'healing' }),
+  node('purify', 'Purify', 'priest', 5, 2),
+  node('silence', 'Silence', 'priest', 8, 0),
+  passive('inner_light', 'Inner Light', 'priest', 12, 1, {
+    by: 'skills',
+    ids: ['heal', 'big_heal', 'renew'],
+  }),
+  node('sanctuary', 'Sanctuary', 'priest', 17, 1, { requires: { skills: { inner_light: 5 } } }),
+  // ---- Mage ----
+  node('firewall', 'Firewall', 'mage', 4, 0, {
+    measure: 'damage',
+    requires: { skills: { fireball: 3 } },
+  }),
+  node('frost_nova', 'Frost Nova', 'mage', 6, 1, { measure: 'damage' }),
+  node('blink', 'Blink', 'mage', 8, 2),
+  passive('arcane_mind', 'Arcane Mind', 'mage', 11, 2, { by: 'elemental' }),
+  node('meteor', 'Meteor', 'mage', 14, 0, {
+    measure: 'damage',
+    requires: { skills: { firewall: 5 } },
+  }),
+  node('blizzard', 'Blizzard', 'mage', 17, 1, {
+    measure: 'damage',
+    requires: { skills: { frost_nova: 5 } },
+  }),
+  // ---- Warlock ----
+  node('curse_of_weakness', 'Curse of Weakness', 'warlock', 3, 0),
+  node('drain_life', 'Drain Life', 'warlock', 4, 2, {
+    measure: 'damage',
+    requires: { skills: { shadow_bolt: 3 } },
+  }),
+  node('summon_voidwalker', 'Summon Voidwalker', 'warlock', 6, 1, {
+    requires: { skills: { summon_imp: 3 } },
+  }),
+  node('howl_of_terror', 'Howl of Terror', 'warlock', 8, 0),
+  passive('soul_link', 'Soul Link', 'warlock', 10, 2, {
+    by: 'skills',
+    ids: ['shadow_bolt', 'drain_life'],
+  }),
+  node('rain_of_fire', 'Rain of Fire', 'warlock', 13, 0, { measure: 'damage' }),
+  node('summon_infernal', 'Summon Infernal', 'warlock', 17, 1, {
+    requires: { skills: { summon_voidwalker: 5 } },
+  }),
+  // ---- Necromancer ----
+  node('bone_spear', 'Bone Spear', 'necromancer', 2, 0, { measure: 'damage' }),
+  node('bone_armor', 'Bone Armor', 'necromancer', 4, 1),
+  node('corpse_explosion', 'Corpse Explosion', 'necromancer', 6, 0, {
+    measure: 'damage',
+    requires: { skills: { bone_spear: 3 } },
+  }),
+  node('raise_archers', 'Raise Archers', 'necromancer', 8, 2, {
+    requires: { skills: { summon_skeleton: 3 } },
+  }),
+  passive('death_pact', 'Death Pact', 'necromancer', 10, 1, {
+    by: 'skills',
+    ids: ['summon_skeleton', 'raise_archers'],
+  }),
+  node('plague_cloud', 'Plague Cloud', 'necromancer', 13, 0, { measure: 'damage' }),
+  node('army_of_the_dead', 'Army of the Dead', 'necromancer', 17, 2, {
+    requires: { skills: { raise_archers: 5 } },
+  }),
+  // ---- Shaman ----
+  node('chain_heal', 'Chain Heal', 'shaman', 4, 0, { measure: 'healing' }),
+  node('rain_call', 'Rain Call', 'shaman', 6, 1),
+  node('totem_of_wrath', 'Totem of Wrath', 'shaman', 8, 0),
+  passive('elemental_focus', 'Elemental Focus', 'shaman', 10, 1, { by: 'elemental' }),
+  node('thunderstorm', 'Thunderstorm', 'shaman', 13, 2, {
+    measure: 'damage',
+    requires: { skills: { chain_lightning: 3 } },
+  }),
+  node('avatar_of_storms', 'Avatar of Storms', 'shaman', 17, 1, {
+    requires: { skills: { elemental_focus: 5 } },
+  }),
+  // ---- Druid ----
+  node('regrowth', 'Regrowth', 'druid', 3, 2, { measure: 'healing' }),
+  node('entangling_vines', 'Entangling Vines', 'druid', 4, 0),
+  node('bear_form', 'Bear Form', 'druid', 6, 1),
+  node('wolf_form', 'Wolf Form', 'druid', 9, 1, { requires: { skills: { bear_form: 3 } } }),
+  passive('barkskin', 'Barkskin', 'druid', 11, 0, {
+    by: 'skills',
+    ids: ['fortify', 'bear_form', 'wolf_form'],
+  }),
+  node('earthquake', 'Earthquake', 'druid', 14, 0, {
+    measure: 'damage',
+    requires: { skills: { stone_spike: 5 } },
+  }),
+  node('tranquility', 'Tranquility', 'druid', 17, 2, {
+    measure: 'healing',
+    requires: { skills: { regrowth: 5 } },
+  }),
+  // ---- Ranger ----
+  node('bear_trap', 'Bear Trap', 'ranger', 5, 2),
+  node('piercing_shot', 'Piercing Shot', 'ranger', 8, 0, {
+    measure: 'damage',
+    requires: { skills: { volley: 3 } },
+  }),
+  passive('eagle_eye', 'Eagle Eye', 'ranger', 12, 1, { by: 'weapon', kinds: ['bow'] }),
+  node('explosive_arrow', 'Explosive Arrow', 'ranger', 17, 2, {
+    measure: 'damage',
+    requires: { skills: { bear_trap: 5 } },
+  }),
+  // ---- Rogue ----
+  node('smoke_bomb', 'Smoke Bomb', 'rogue', 6, 2, { requires: { skills: { shadow_step: 3 } } }),
+  passive('evasion', 'Evasion', 'rogue', 10, 0, { by: 'weapon', kinds: ['dagger'] }),
+  node('assassinate', 'Assassinate', 'rogue', 17, 1, {
+    measure: 'damage',
+    requires: { skills: { throat_cut: 5 } },
+  }),
+];
+
+/** The new skills by id, as they will sit once they are in the game (not part of SKILL_TREE yet). */
+export const PLANNED_TREE: Record<string, TreeNode> = Object.fromEntries(
+  PLANNED_NODES.map((n) => [n.id, n]),
+);
+
 /** A starting skill is in row 1: it comes with the class (a hero's own) or with the class book. */
 export const isStarter = (n: Pick<TreeNode, 'row'>): boolean => n.row === 1;
 
@@ -430,7 +597,7 @@ export function treeProblems(tree: Record<string, TreeNode> = SKILL_TREE): strin
     return true;
   };
   for (const id of Object.keys(tree)) if (!visit(id)) out.push(`${id}: requirements loop`);
-  // The shape of every class tree: no empty row, 1 to 3 per row, one skill per place, arrows clear.
+  // The shape of every class tree: at most 3 per row (a row may be empty), one skill per place, arrows clear.
   for (const cls of CLASS_IDS) {
     const nodes = skillsOfClass(cls, tree);
     if (nodes.length === 0) {
@@ -440,8 +607,8 @@ export function treeProblems(tree: Record<string, TreeNode> = SKILL_TREE): strin
     const rows = Math.max(...nodes.map((n) => n.row));
     for (let row = 1; row <= rows; row++) {
       const here = nodes.filter((n) => n.row === row);
-      if (here.length < 1 || here.length > MAX_PER_ROW) {
-        out.push(`${cls}: row ${row} has ${here.length} skills (1 to ${MAX_PER_ROW})`);
+      if (here.length > MAX_PER_ROW) {
+        out.push(`${cls}: row ${row} has ${here.length} skills (at most ${MAX_PER_ROW})`);
       }
       if (new Set(here.map((n) => n.col)).size !== here.length) {
         out.push(`${cls}: two skills share a place in row ${row}`);

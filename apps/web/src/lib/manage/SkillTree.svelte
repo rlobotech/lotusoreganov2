@@ -2,7 +2,7 @@
   import type { MemberInfo, SkillInfo } from '@game/shared';
   import { CLASS_COLORS, classLabel, orderedClassTabs, stepTab } from './classTabs.ts';
   import { cardAttr, SPELLBOOK_TIPS, skillTip } from './skillTips.ts';
-  import { iconState, initials, rowLevels, treeLayout } from './skillTree.ts';
+  import { iconState, initials, rowLevels, rowTops, treeLayout } from './skillTree.ts';
 
   let {
     member,
@@ -22,14 +22,17 @@
   const CELL_H = 62;
   const ICON = 42;
   const LABEL = 26;
+  /** An empty row is only a thin gap. */
+  const GAP_H = 14;
 
   const tabs = $derived(orderedClassTabs(member.classSkills, member.cls));
   const current = $derived(tabs.find((t) => t.id === cls) ?? tabs[0]);
   const layout = $derived(treeLayout(catalog, current?.id ?? ''));
   const color = $derived(CLASS_COLORS[current?.id ?? ''] ?? 'var(--gold)');
+  const rowsAt = $derived(rowTops(layout, CELL_H, GAP_H));
   const place = (row: number, col: number) => ({
     x: col * CELL_W + CELL_W / 2,
-    y: row * CELL_H + CELL_H / 2,
+    y: (rowsAt.tops[row] ?? 0) + CELL_H / 2,
   });
   const cellOf = (id: string) => layout.cells.find((c) => c.skill.id === id);
 
@@ -97,12 +100,13 @@
     </div>
 
     <div class="scroll">
-      <div class="canvas" style:height="{layout.rows * CELL_H}px">
+      <div class="canvas" style:height="{rowsAt.total}px">
         {#each rowLevels(layout.rows) as lv, i (i)}
           <div
             class="rowlabel"
-            style:top="{i * CELL_H}px"
-            style:height="{CELL_H}px"
+            class:gap={rowsAt.heights[i] !== CELL_H}
+            style:top="{rowsAt.tops[i]}px"
+            style:height="{rowsAt.heights[i]}px"
             data-tip="Row {i + 1}
 Opens at {classLabel(current.id)} class skill level {lv}."
           >
@@ -110,7 +114,7 @@ Opens at {classLabel(current.id)} class skill level {lv}."
           </div>
         {/each}
         <div class="field" style:left="{LABEL}px" style:width="{3 * CELL_W}px">
-          <svg width={3 * CELL_W} height={layout.rows * CELL_H} aria-hidden="true">
+          <svg width={3 * CELL_W} height={rowsAt.total} aria-hidden="true">
             <defs>
               <marker
                 id="head-{member.id}"
@@ -144,7 +148,7 @@ Opens at {classLabel(current.id)} class skill level {lv}."
               class="icon {st}"
               class:passive={c.skill.passive}
               style:left="{c.col * CELL_W + (CELL_W - ICON) / 2}px"
-              style:top="{c.row * CELL_H + (CELL_H - ICON) / 2}px"
+              style:top="{(rowsAt.tops[c.row] ?? 0) + (CELL_H - ICON) / 2}px"
               style:width="{ICON}px"
               style:height="{ICON}px"
               data-tip={skillTip(c.skill, member)}
@@ -226,6 +230,11 @@ Opens at {classLabel(current.id)} class skill level {lv}."
     font-size: 10px;
     color: var(--muted);
     border-top: 1px dashed #ffffff10;
+  }
+  /* A row with no skill: a thin gap with its level, smaller. */
+  .rowlabel.gap {
+    font-size: 8px;
+    opacity: 0.6;
   }
   .field {
     position: absolute;
