@@ -569,6 +569,29 @@ describe('points and combat AI', () => {
     const reset = await call(cookie, 'POST', `${url}/reset`);
     expect(reset.json().party.members[0].ai[0].skill).toBe('sword_slash');
   });
+
+  it('moves heroes in the formation, refuses bad tiles, and resets to the line', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    const url = `/parties/${id}/formation`;
+    const fresh = await call(cookie, 'GET', `/parties/${id}`);
+    expect(fresh.json().party.formationDefault).toBe(true);
+
+    const moved = await call(cookie, 'PUT', url, { spots: [{ memberId: 'm2', col: 1, row: 3 }] });
+    expect(moved.statusCode).toBe(200);
+    expect(moved.json().party.formation.m2).toEqual({ col: 1, row: 3 });
+    expect(moved.json().party.formationDefault).toBe(false);
+
+    const clash = await call(cookie, 'PUT', url, { spots: [{ memberId: 'm1', col: 1, row: 3 }] });
+    expect(clash.statusCode).toBe(400);
+    expect(
+      (await call(cookie, 'PUT', url, { spots: [{ memberId: 'm1', col: 2, row: 0 }] })).statusCode,
+    ).toBe(400);
+
+    const reset = await call(cookie, 'DELETE', url);
+    expect(reset.json().party.formationDefault).toBe(true);
+    expect((await stateOf(id)).formation).toBeUndefined();
+  });
 });
 
 describe('destination and quests', () => {

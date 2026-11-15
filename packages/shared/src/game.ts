@@ -77,6 +77,18 @@ const idStr = z.string().min(1).max(80);
 
 export const equipSchema = z.object({ memberId: idStr, itemId: idStr });
 export const caravanEquipSchema = z.object({ itemId: idStr });
+/** Where heroes start a fight: col 0 is the front, 1 the back; rows 0 to 4. Heroes left out keep their tile. */
+export const formationSchema = z.object({
+  spots: z
+    .array(
+      z.object({
+        memberId: idStr,
+        col: z.number().int().min(0).max(1),
+        row: z.number().int().min(0).max(4),
+      }),
+    )
+    .max(10),
+});
 export const caravanUnequipSchema = z.object({ kind: z.enum(['mount', 'pet', 'bag', 'tent']) });
 export const petSendSchema = z.object({
   itemIds: z.array(idStr).max(40),

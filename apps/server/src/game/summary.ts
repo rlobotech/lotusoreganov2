@@ -52,6 +52,8 @@ import {
   type PartyState,
   type QuestDef,
   type WorldDef,
+  formationOf,
+  isDefaultFormation,
 } from '@game/world';
 
 function objectiveLabel(def: QuestDef['objectives'][number], world: WorldDef): string {
@@ -257,6 +259,8 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
       petSpeed: [...PET_SPEED],
     },
     pet: petInfo(state, world),
+    formation: formationOf(state),
+    formationDefault: isDefaultFormation(state),
     destination: state.destination
       ? {
           siteId: state.destination.siteId,

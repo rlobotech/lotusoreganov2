@@ -101,6 +101,10 @@ export const api = {
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/equip`, { memberId, itemId }),
   equipCaravan: (partyId: string, itemId: string) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/caravan/equip`, { itemId }),
+  setFormation: (partyId: string, spots: Array<{ memberId: string; col: number; row: number }>) =>
+    request<{ party: PartySummary }>('PUT', `/parties/${partyId}/formation`, { spots }),
+  resetFormation: (partyId: string) =>
+    request<{ party: PartySummary }>('DELETE', `/parties/${partyId}/formation`),
   unequipCaravan: (partyId: string, kind: CaravanKindName) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/caravan/unequip`, { kind }),
   petShop: (partyId: string) => request<PetShopInfo>('GET', `/parties/${partyId}/pet/shop`),

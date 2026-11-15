@@ -13,6 +13,7 @@ import { mountSpeed, tentHealing } from './caravan-data.ts';
 import { deliverPetGoods, recallPet, settlePet, type PetEmit } from './caravan.ts';
 import { createRng, runCombat, weaponRange, type Rng, type UnitDef } from '@game/engine';
 import { ARENAS } from './arenas.ts';
+import { formationOf, isDefaultFormation, spawnTile } from './formation.ts';
 import {
   findPath,
   hexDistance,
@@ -260,6 +261,8 @@ function skillMods(m: Member): Record<string, { power: number; rounds: number }>
 
 export function memberUnit(p: PartyState, m: Member): UnitDef {
   const gear = memberGear(m);
+  // The default line places heroes on the arena spawns as always; a set formation names the tiles.
+  const spot = isDefaultFormation(p) ? undefined : formationOf(p)[m.id];
   return {
     id: m.id,
     name: m.name,
@@ -267,6 +270,7 @@ export function memberUnit(p: PartyState, m: Member): UnitDef {
     level: p.level,
     attributes: memberAttributes(m, p.level),
     model: 'hero',
+    ...(spot ? { spawn: spawnTile(spot) } : {}),
     move: 3,
     ...(Object.keys(gear.bonus).length ? { bonus: gear.bonus } : {}),
     skills: unitSkills(m),

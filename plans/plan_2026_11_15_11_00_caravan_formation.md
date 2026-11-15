@@ -1,6 +1,6 @@
 # Caravan in the Inventory, and the party formation
 
-Status: phase 1 (caravan in the Inventory) done, not deployed. Phases 2-3 (formation) not started.
+Status: phases 1 (caravan in the Inventory) and 2 (formation rules and API) done, not deployed. Phase 3 (formation view) not started.
 
 ## Decisions (from the chat)
 - The Caravan tab is removed. The caravan lives in the Inventory tab as a second view of the hero area.

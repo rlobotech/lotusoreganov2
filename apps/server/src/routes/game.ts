@@ -9,6 +9,7 @@ import {
   createPartySchema,
   MAX_SLOTS,
   caravanEquipSchema,
+  formationSchema,
   caravanUnequipSchema,
   equipSchema,
   carrySchema,
@@ -48,6 +49,8 @@ import {
   leaveTown,
   normalizeParty,
   equipCaravan,
+  resetFormation,
+  setFormation,
   equipMemberSkill,
   learnFromBook,
   unequipMemberSkill,
@@ -428,6 +431,17 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
   app.post('/parties/:id/equip', { preHandler: auth }, async (req) => {
     const { memberId, itemId } = equipSchema.parse(req.body);
     return act(req, (s) => equipItem(s, memberId, itemId, req.user!.id));
+  });
+
+  // ---- formation ----
+
+  app.put('/parties/:id/formation', { preHandler: auth }, async (req) => {
+    const { spots } = formationSchema.parse(req.body);
+    return act(req, (s) => setFormation(s, spots));
+  });
+
+  app.delete('/parties/:id/formation', { preHandler: auth }, async (req) => {
+    return act(req, (s) => resetFormation(s));
   });
 
   // ---- caravan ----

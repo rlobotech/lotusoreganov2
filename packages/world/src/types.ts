@@ -401,6 +401,11 @@ export interface PartyState {
   caravan?: Partial<Record<CaravanKind, Item>>;
   /** The carrier pet's trip and the goods it is holding. */
   pet?: PetState;
+  /**
+   * Where each hero starts a fight (col 0 front, 1 back; row 0 to 4), by member id. Missing: every
+   * hero in the front column in party order (see formation.ts).
+   */
+  formation?: Record<string, { col: number; row: number }>;
   /** Quest rewards that did not fit yet. They move to the shared bag as soon as there is room. */
   pendingItems?: Item[];
   /** The place the player sent the party to (a city or a dungeon): it goes first, before quests. */

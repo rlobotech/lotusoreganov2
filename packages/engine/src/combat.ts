@@ -137,8 +137,18 @@ function spawnUnits(input: CombatInput): UnitState[] {
     }
     place.set(def, spot);
   }
+  // Units with a start tile of their own (the formation) stand there first, when it is free.
   for (const def of input.units) {
-    if ((def.size ?? 1) > 1) continue;
+    if ((def.size ?? 1) > 1 || !def.spawn) continue;
+    const { x, y } = def.spawn;
+    if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) continue;
+    const i = tileIndex(grid, x, y);
+    if (grid.blocked[i] || taken.has(i)) continue;
+    taken.add(i);
+    place.set(def, { x, y });
+  }
+  for (const def of input.units) {
+    if ((def.size ?? 1) > 1 || place.has(def)) continue;
     let spot = arena.spawns[def.team][used[def.team]++];
     // A spawn tile under a big unit is skipped.
     while (

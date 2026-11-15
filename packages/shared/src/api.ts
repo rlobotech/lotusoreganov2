@@ -346,6 +346,10 @@ export interface PartySummary {
     petSpeed: number[];
   };
   pet: PetInfo;
+  /** Where every hero starts a fight (col 0 front, 1 back; row 0 to 4), by member id. */
+  formation: Record<string, { col: number; row: number }>;
+  /** True while nobody has moved a hero: everyone in the front column, party order. */
+  formationDefault: boolean;
   /** Set while the party is on a city or right next to it: it can trade there. */
   city: { id: string; name: string } | null;
   /** The party is waiting in town and can be sent on its way. */
