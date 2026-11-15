@@ -68,7 +68,7 @@ export interface CaravanItemInfo {
 
 export interface ItemInfo extends GearInfo {
   id: string;
-  /** A caravan accessory: it is equipped in the Caravan tab, not worn by a character. */
+  /** A caravan accessory: it is equipped in the caravan (Inventory tab), not worn by a character. */
   caravan?: CaravanItemInfo;
   /** A class book: the class whose tree it opens (row 1 is learned on reading). */
   teachesClass?: string;

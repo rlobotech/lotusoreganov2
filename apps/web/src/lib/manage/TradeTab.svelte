@@ -164,7 +164,7 @@
 {#if !near && !pet.equipped}
   <div class="card muted">
     The party is far from every city. Trading needs the party close to a city, or a carrier pet
-    equipped in the Caravan tab to shop for you.
+    equipped in the caravan (Inventory, Caravan button) to shop for you.
   </div>
 {:else}
   <div class="head">
@@ -287,8 +287,8 @@
         <div class="label">Quests for the carrier</div>
         {#if doneQuests.length > 0}
           <div class="small good">
-            It hands in {doneQuests.length} finished {doneQuests.length === 1 ? 'quest' : 'quests'} at the
-            city (if the items fit in its bag). The rewards arrive when it is back.
+            It hands in {doneQuests.length} finished {doneQuests.length === 1 ? 'quest' : 'quests'} at
+            the city (if the items fit in its bag). The rewards arrive when it is back.
           </div>
         {/if}
         {#each questBoard as q (q.id)}

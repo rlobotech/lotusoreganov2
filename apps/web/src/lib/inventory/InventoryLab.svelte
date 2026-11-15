@@ -72,7 +72,7 @@
   const dnd = new InventoryDnd({
     // The lab has no skill books: a drop on a hero to read one is not a move.
     move: (item, _from, to) => {
-      if (to.kind !== 'read') run(moveItem(party, item.id, to, cfg));
+      if (to.kind !== 'read' && to.kind !== 'caravan') run(moveItem(party, item.id, to, cfg));
     },
     worn: (memberId, slot) =>
       party.members.find((m) => m.id === memberId)?.equipment[slot as SlotName] as

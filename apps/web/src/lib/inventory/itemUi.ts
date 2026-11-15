@@ -1,4 +1,5 @@
 import type {
+  CaravanKindName,
   DamageRange,
   DamageTypeName,
   GearInfo,
@@ -14,13 +15,16 @@ export type DropTarget =
   | { kind: 'personal'; memberId: string }
   | { kind: 'equip'; memberId: string; slot?: SlotName }
   /** A class book dropped on a hero: that hero reads it. */
-  | { kind: 'read'; memberId: string };
+  | { kind: 'read'; memberId: string }
+  /** A caravan accessory dropped on its slot of the caravan. */
+  | { kind: 'caravan'; slot: CaravanKindName };
 
 /** Where an item currently is (an equip place always knows its slot). */
 export type ItemPlace =
   | { kind: 'bag' }
   | { kind: 'personal'; memberId: string }
-  | { kind: 'equip'; memberId: string; slot: SlotName };
+  | { kind: 'equip'; memberId: string; slot: SlotName }
+  | { kind: 'caravan'; slot: CaravanKindName };
 
 export const RARITY_COLORS: Record<ItemInfo['rarity'], string> = {
   common: '#8a8494',
@@ -114,9 +118,13 @@ export const DAMAGE_COLORS: Record<DamageTypeName, string> = {
 
 /** Can this item be dropped on that target? (Bags take anything, slots only their own kind.) */
 export function canDrop(
-  item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands' | 'teachesClass'>>,
+  item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands' | 'teachesClass' | 'caravan'>>,
   target: DropTarget,
+  from?: ItemPlace,
 ): boolean {
+  // An accessory of the caravan only goes back to the shared bag.
+  if (from?.kind === 'caravan') return target.kind === 'bag';
+  if (target.kind === 'caravan') return item.caravan?.kind === target.slot;
   if (target.kind === 'read') return !!item.teachesClass;
   if (target.kind !== 'equip') return true;
   if (!item.slot) return false;
@@ -136,6 +144,7 @@ export function canSwapHands(
 /** Is dropping the item where it already is? Such drops do nothing. */
 export function samePlace(from: ItemPlace, to: DropTarget): boolean {
   if (from.kind === 'bag') return to.kind === 'bag';
+  if (from.kind === 'caravan') return to.kind === 'caravan' && to.slot === from.slot;
   if (from.kind === 'personal') return to.kind === 'personal' && to.memberId === from.memberId;
   return to.kind === 'equip' && to.memberId === from.memberId;
 }
@@ -150,6 +159,7 @@ export function decodeTarget(raw: string | null | undefined): DropTarget | null 
   try {
     const t = JSON.parse(raw) as DropTarget;
     if (t.kind === 'bag') return t;
+    if (t.kind === 'caravan' && typeof t.slot === 'string') return t;
     if (
       (t.kind === 'personal' || t.kind === 'equip' || t.kind === 'read') &&
       typeof t.memberId === 'string'

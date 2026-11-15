@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ItemInfo } from '@game/shared';
   import type { Snippet } from 'svelte';
+  import { caravanEffect } from '../caravanText.ts';
   import { ATTR_LABELS, ATTRS, cap } from '../labels.ts';
   import { session } from '../session.svelte.ts';
   import ItemIcon from './ItemIcon.svelte';
@@ -48,6 +49,10 @@
     ...(item.weapon && item.kind === 'bow' ? ['Ranged'] : []),
   ]);
   const color = $derived(RARITY_COLORS[item.rarity]);
+  /** What a caravan accessory does at its tier. */
+  const caravan = $derived(
+    item.caravan && session.party ? caravanEffect(item.caravan, session.party.caravanTiers) : '',
+  );
 </script>
 
 <div class="card-item" style:--rarity={color}>
@@ -102,6 +107,13 @@
           <span class={r.value > 0 ? 'up' : 'down'}>{r.value > 0 ? '+' : ''}{r.value}</span>
         </div>
       {/each}
+    </section>
+  {/if}
+
+  {#if caravan}
+    <section>
+      <div class="sub">Caravan · Tier {item.caravan?.tier}</div>
+      <div class="effect">{cap(caravan)}.</div>
     </section>
   {/if}
 

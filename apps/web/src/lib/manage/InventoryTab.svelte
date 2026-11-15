@@ -2,6 +2,8 @@
   import type { ItemInfo, MemberInfo, SlotName } from '@game/shared';
   import { api } from '../api.ts';
   import BagGrid from '../inventory/BagGrid.svelte';
+  import CaravanView from '../inventory/CaravanView.svelte';
+  import { petBusy } from '../inventory/caravanView.ts';
   import CharacterPanel from '../inventory/CharacterPanel.svelte';
   import { newSkillNames, readProblem } from '../inventory/books.ts';
   import { InventoryDnd, provideDnd, type Held } from '../inventory/dnd.svelte.ts';
@@ -44,18 +46,27 @@
     if (!error) notice = `${hero.name} learned ${gained.join(', ') || item.name}.`;
   }
 
-  const move = (item: ItemInfo, to: DropTarget) =>
-    to.kind === 'read' ? read(item, to.memberId) : run(() => api.moveItem(party.id, item.id, to));
+  /** Drops: a book on a hero is read, an accessory on its caravan slot is worn, one taken off the caravan goes to the bag. */
+  const move = (item: ItemInfo, to: DropTarget, from?: ItemPlace) => {
+    if (to.kind === 'read') return read(item, to.memberId);
+    if (to.kind === 'caravan') return run(() => api.equipCaravan(party.id, item.id));
+    if (from?.kind === 'caravan') return run(() => api.unequipCaravan(party.id, from.slot));
+    return run(() => api.moveItem(party.id, item.id, to));
+  };
   const owns = (id: string) => party.members.find((m) => m.id === id)?.mine ?? false;
 
   const dnd = new InventoryDnd({
-    move: (item, _from, to) => void move(item, to),
+    move: (item, from, to) => void move(item, to, from),
     owns,
     worn: (memberId, slot) =>
       party.members.find((m) => m.id === memberId)?.equipment[slot as SlotName],
     // Double or right click: wear it, or send a worn item back to the bags.
     quick: (item, from) => {
-      if (from.kind === 'equip') {
+      if (from.kind === 'caravan') {
+        void move(item, { kind: 'bag' }, from);
+      } else if (item.caravan && from.kind === 'bag') {
+        void move(item, { kind: 'caravan', slot: item.caravan.kind });
+      } else if (from.kind === 'equip') {
         const bagFull = party.bag.length >= party.bagSize;
         void move(item, bagFull ? { kind: 'personal', memberId: from.memberId } : { kind: 'bag' });
       } else if (item.slot && focus?.mine) {
@@ -69,7 +80,28 @@
   const wornFor = (item: ItemInfo) =>
     focus ? wornInSameSlot(item, focus.equipment).map((w) => ({ item: w, by: focus.name })) : [];
 
-  const ownerOf = (from: ItemPlace) => (from.kind === 'bag' ? null : from.memberId);
+  const ownerOf = (from: ItemPlace) =>
+    from.kind === 'bag' || from.kind === 'caravan' ? null : from.memberId;
+
+  /** The hero cards or the caravan in the middle; remembered in this browser. */
+  const VIEW_KEY = 'lotus.inventoryView';
+  let view = $state<'heroes' | 'caravan'>(
+    (() => {
+      try {
+        return localStorage.getItem(VIEW_KEY) === 'caravan' ? 'caravan' : 'heroes';
+      } catch {
+        return 'heroes';
+      }
+    })(),
+  );
+  function toggleView() {
+    view = view === 'caravan' ? 'heroes' : 'caravan';
+    try {
+      localStorage.setItem(VIEW_KEY, view);
+    } catch {
+      /* not kept */
+    }
+  }
 
   /** Selects a hero, or unselects it when it is already the selected one. */
   function show(id: string) {
@@ -85,22 +117,42 @@
 </script>
 
 <div class="inv">
-  <TeamStrip {members} selected={memberId} onselect={show} />
+  <div class="top">
+    <span></span>
+    <TeamStrip {members} selected={memberId} onselect={show} />
+    <div class="side">
+      <button
+        type="button"
+        class="view"
+        class:on={view === 'caravan'}
+        aria-pressed={view === 'caravan'}
+        title={view === 'caravan' ? 'Back to the heroes' : 'Show the caravan'}
+        onclick={toggleView}
+      >
+        {view === 'caravan' ? 'Heroes' : 'Caravan'}
+        {#if party.pet.trip}<span class="pet-dot" title="The pet is out on a trip"></span>{/if}
+      </button>
+    </div>
+  </div>
   {#if error}<p class="bad">{error}</p>{/if}
   {#if notice}<p class="ok">{notice}</p>{/if}
 
-  <div class="panels" bind:this={panels}>
-    {#each members as m (m.id)}
-      <CharacterPanel
-        member={m}
-        personalSize={party.personalBagSize}
-        level={party.level}
-        active={m.id === memberId}
-        onsendgold={(who) => (sending = who)}
-        onpick={(who) => show(who.id)}
-      />
-    {/each}
-  </div>
+  {#if view === 'caravan'}
+    <CaravanView {party} />
+  {:else}
+    <div class="panels" bind:this={panels}>
+      {#each members as m (m.id)}
+        <CharacterPanel
+          member={m}
+          personalSize={party.personalBagSize}
+          level={party.level}
+          active={m.id === memberId}
+          onsendgold={(who) => (sending = who)}
+          onpick={(who) => show(who.id)}
+        />
+      {/each}
+    </div>
+  {/if}
 
   <section class="shared">
     <div class="bar-row">
@@ -135,7 +187,32 @@
 <ItemPopover worn={wornFor}>
   {#snippet actions(held: Held, close: () => void)}
     {@const owner = ownerOf(held.from)}
-    {#if owner !== null && !owns(owner)}
+    {#if held.item.caravan}
+      {@const kind = held.item.caravan.kind}
+      {@const busy = kind === 'pet' && petBusy(party.pet)}
+      {#if held.from.kind === 'caravan'}
+        <button
+          disabled={busy}
+          title={busy ? 'The pet is busy' : 'Put it in the shared bag'}
+          onclick={() => {
+            void move(held.item, { kind: 'bag' }, held.from);
+            close();
+          }}>Take off</button
+        >
+      {:else if held.from.kind === 'bag'}
+        <button
+          disabled={busy}
+          title={busy ? 'The pet is busy' : `Wear it in the ${kind} slot of the caravan`}
+          onclick={() => {
+            void move(held.item, { kind: 'caravan', slot: kind });
+            close();
+          }}>Equip in caravan</button
+        >
+      {/if}
+    {/if}
+    {#if held.from.kind === 'caravan'}
+      <!-- Only Take off for a worn accessory. -->
+    {:else if owner !== null && !owns(owner)}
       <span class="muted small">Belongs to another player.</span>
     {:else}
       {#if held.item.teachesClass}
@@ -208,6 +285,36 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
+  }
+  /* The hero strip in the middle, the view button on the right. */
+  .top {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .side {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .view {
+    position: relative;
+    min-width: 96px;
+  }
+  .view.on {
+    color: var(--gold);
+    border-color: #6a5a2a;
+  }
+  .pet-dot {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #5ab0f0;
+    box-shadow: 0 0 0 2px var(--bg);
   }
   .panels {
     flex: none;

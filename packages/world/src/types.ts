@@ -231,7 +231,7 @@ export interface Item extends GearStats {
   stats?: HeroBonus;
   /** A class book: reading it teaches the first row of this class tree and uses the book up. */
   teachesClass?: ClassId;
-  /** A caravan accessory. It lives in a shared bag slot until equipped in the Caravan tab. */
+  /** A caravan accessory. It lives in a shared bag slot until equipped in the caravan (Inventory tab). */
   caravan?: CaravanInfo;
 }
 

@@ -29,7 +29,7 @@
   const cells = $derived(Math.max(capacity, items.length));
   const valid = $derived(
     !!dnd.dragging &&
-      dnd.canDropOn(dnd.dragging.item, place) &&
+      dnd.canDropOn(dnd.dragging.item, place, dnd.dragging.from) &&
       !samePlace(dnd.dragging.from, place),
   );
   const hot = $derived(valid && !!dnd.over && encodeTarget(dnd.over) === encodeTarget(place));

@@ -57,9 +57,10 @@ export class InventoryDnd {
     this.selected = h;
   }
 
-  /** Can the viewer move things in or out of this place? The shared bag is open to everyone. */
+  /** Can the viewer move things in or out of this place? The shared bag and the caravan are open to everyone. */
   owns(place: ItemPlace | DropTarget): boolean {
-    return place.kind === 'bag' || (this.#handlers.owns?.(place.memberId) ?? true);
+    if (place.kind === 'bag' || place.kind === 'caravan') return true;
+    return this.#handlers.owns?.(place.memberId) ?? true;
   }
 
   /** Is this a worn item being dropped on another slot of the same character? */
@@ -80,11 +81,11 @@ export class InventoryDnd {
 
   /** A valid place to drop the item being dragged: right slot, and the viewer's own. */
   canDropOn(
-    item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands' | 'teachesClass'>>,
+    item: Pick<ItemInfo, 'slot'> & Partial<Pick<ItemInfo, 'hands' | 'teachesClass' | 'caravan'>>,
     target: DropTarget,
     from?: ItemPlace,
   ): boolean {
-    if (!canDrop(item, target) || !this.owns(target)) return false;
+    if (!canDrop(item, target, from) || !this.owns(target)) return false;
     if (from) {
       const held = { item, from } as Held;
       if (this.#betweenSlots(held, target)) return this.#canSwap(held, target);

@@ -104,13 +104,15 @@
   </div>
 {:else}
   <div class="card muted small">
-    {loaded ? "No quests taken. Take one in a city." : "Loading..."}
+    {loaded ? 'No quests taken. Take one in a city.' : 'Loading...'}
   </div>
 {/each}
 
 {#if waiting.length}
   <div class="card">
-    <div class="small">{waiting.length} finished {waiting.length === 1 ? 'quest' : 'quests'} to hand in.</div>
+    <div class="small">
+      {waiting.length} finished {waiting.length === 1 ? 'quest' : 'quests'} to hand in.
+    </div>
     {#if city}
       <button class="primary" onclick={() => run(() => api.handInQuests(party.id))}>
         Hand in at {city.name}
