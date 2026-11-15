@@ -1,6 +1,6 @@
 # Cities tab (quests + city) and UI clean-up
 
-Status: phase 1 (clean-up) done, not deployed. Phases 2-3 (Cities tab) not started. The Quests and City tabs keep their text until phase 3 replaces them.
+Status: phases 1 (clean-up) and 2 (city list API) done, not deployed. Phase 3 (Cities tab) not started. The Quests and City tabs keep their text until phase 3 replaces them.
 
 ## Decisions (from the chat)
 - Quests and City become one tab, **Cities**: cities on the left, quests on the right.

@@ -264,6 +264,24 @@ export interface QuestObjectiveInfo {
   done: boolean;
 }
 
+/** One city in the Cities tab. */
+export interface CityListEntry {
+  id: string;
+  name: string;
+  /** The party is in or beside it: its quest board and shop are open. */
+  here: boolean;
+  visited: boolean;
+  /** Teleport price from where the party is; null when not visited or `here`. */
+  teleportCost: number | null;
+  quests: { available: number; active: number; locked: number; completed: number };
+}
+
+export interface CityListInfo {
+  cities: CityListEntry[];
+  /** Teleports can be made now (the party waits in a city). */
+  canTeleport: boolean;
+}
+
 export interface QuestInfo {
   id: string;
   name: string;

@@ -49,6 +49,7 @@ import {
   leaveTown,
   normalizeParty,
   equipCaravan,
+  cityList,
   resetFormation,
   setFormation,
   equipMemberSkill,
@@ -398,6 +399,11 @@ export async function gameRoutes(app: FastifyInstance, { pool, world, cfg }: Dep
   // ---- quests ----
 
   const questParam = z.object({ id: z.uuid(), questId: z.string().min(1).max(60) });
+
+  app.get('/parties/:id/cities', { preHandler: auth }, async (req) => {
+    const { state } = await ownedParty(req);
+    return cityList(state, world, cfg);
+  });
 
   app.get('/parties/:id/quests', { preHandler: auth }, async (req) => {
     const { state } = await ownedParty(req);

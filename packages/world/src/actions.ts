@@ -841,6 +841,54 @@ export interface TeleportOption {
   cost: number;
 }
 
+/** One city of the world for the Cities tab. */
+export interface CityEntry {
+  id: string;
+  name: string;
+  /** The party is in or beside it: its quest board and shop are open. */
+  here: boolean;
+  visited: boolean;
+  /** What a teleport there costs, measured from where the party is; null when it is not visited or is `here`. */
+  teleportCost: number | null;
+  /** Its quests by status for this party. */
+  quests: { available: number; active: number; locked: number; completed: number };
+}
+
+/**
+ * Every city with what the Cities tab shows; `canTeleport` says whether a teleport can be made now
+ * (only while the party waits in a city).
+ */
+export function cityList(
+  p: PartyState,
+  world: WorldDef,
+  cfg: SimConfig,
+): { cities: CityEntry[]; canTeleport: boolean } {
+  const near = tradeCity(p, world);
+  const cities = Object.values(world.sites)
+    .filter((s) => s.kind === 'city')
+    .map((site): CityEntry => {
+      const here = near?.id === site.id;
+      const visited = p.visited.includes(site.id);
+      const quests = { available: 0, active: 0, locked: 0, completed: 0 };
+      for (const q of Object.values(world.quests)) {
+        if (q.giver === site.id) quests[questAvailability(p, world, q).status] += 1;
+      }
+      return {
+        id: site.id,
+        name: site.name,
+        here,
+        visited,
+        teleportCost:
+          visited && !here
+            ? cfg.teleportBaseCost + cfg.teleportCostPerHex * hexDistance(p.pos, site)
+            : null,
+        quests,
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { cities, canTeleport: !!usableCity(p, world) };
+}
+
 export function teleportOptions(p: PartyState, world: WorldDef, cfg: SimConfig): TeleportOption[] {
   const here = usableCity(p, world);
   if (!here) return [];

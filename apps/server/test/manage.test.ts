@@ -570,6 +570,17 @@ describe('points and combat AI', () => {
     expect(reset.json().party.members[0].ai[0].skill).toBe('sword_slash');
   });
 
+  it('lists the cities with the one the party is in', async () => {
+    const cookie = await signUp();
+    const id = await newParty(cookie);
+    const res = await call(cookie, 'GET', `/parties/${id}/cities`);
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.canTeleport).toBe(true);
+    expect(body.cities.filter((c: { here: boolean }) => c.here)).toHaveLength(1);
+    expect(body.cities[0]).toHaveProperty('quests.available');
+  });
+
   it('moves heroes in the formation, refuses bad tiles, and resets to the line', async () => {
     const cookie = await signUp();
     const id = await newParty(cookie);

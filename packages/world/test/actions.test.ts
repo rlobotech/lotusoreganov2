@@ -17,6 +17,7 @@ import {
   sortBag,
   teleport,
   teleportOptions,
+  cityList,
   unequipItem,
   usableCity,
   validateAiRules,
@@ -392,6 +393,32 @@ describe('town, city and teleport', () => {
 
     p.pos = { col: 0, row: 0 };
     expect(teleport(p, W, cfg, 'oakhaven', 2000)).toMatchObject({ code: 'not_in_city' });
+  });
+
+  it('lists every city: here, visited, teleport cost from where the party is, and its quests', () => {
+    const p = party();
+    const first = cityList(p, W, cfg);
+    expect(first.canTeleport).toBe(true);
+    const cities = Object.values(W.sites).filter((s) => s.kind === 'city');
+    expect(first.cities).toHaveLength(cities.length);
+    const oak = first.cities.find((c) => c.id === 'oakhaven')!;
+    expect(oak).toMatchObject({ here: true, visited: true, teleportCost: null });
+    const stone = first.cities.find((c) => c.id === 'stonebridge')!;
+    expect(stone).toMatchObject({ here: false, visited: false, teleportCost: null });
+    const given = Object.values(W.quests).filter((q) => q.giver === 'oakhaven').length;
+    const q = oak.quests;
+    expect(q.available + q.active + q.locked + q.completed).toBe(given);
+
+    p.visited.push('stonebridge');
+    const cost = teleportOptions(p, W, cfg).find((o) => o.siteId === 'stonebridge')!.cost;
+    expect(cityList(p, W, cfg).cities.find((c) => c.id === 'stonebridge')!.teleportCost).toBe(cost);
+
+    // Away from a city: the cost is still shown, but no teleport can be made.
+    p.pos = { col: 0, row: 0 };
+    const away = cityList(p, W, cfg);
+    expect(away.canTeleport).toBe(false);
+    expect(away.cities.every((c) => !c.here)).toBe(true);
+    expect(away.cities.find((c) => c.id === 'oakhaven')!.teleportCost).toBeGreaterThan(0);
   });
 });
 

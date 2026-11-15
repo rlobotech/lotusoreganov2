@@ -2,6 +2,7 @@ import type {
   AiRuleInfo,
   AttrMap,
   CaravanKindName,
+  CityListInfo,
   CityInfo,
   FeedPage,
   LoginInput,
@@ -181,6 +182,7 @@ export const api = {
     }),
   buy: (partyId: string, stockId: string) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/city/buy`, { stockId }),
+  cities: (partyId: string) => request<CityListInfo>('GET', `/parties/${partyId}/cities`),
   teleport: (partyId: string, siteId: string) =>
     request<{ party: PartySummary }>('POST', `/parties/${partyId}/city/teleport`, { siteId }),
   leaveTown: (partyId: string) =>
