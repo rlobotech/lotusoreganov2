@@ -71,6 +71,47 @@ const TRAP_TEXT: Record<string, string> = {
 export const TRAP_SHARE = 0.2;
 const CURSE_SHARE = 0.12;
 
+/**
+ * Puts hidden rooms in a dungeon's fights: the boss room always has one (two of its court break in
+ * when the boss drops below half its health), and every other dungeon has one in its second fight
+ * (one or two of the first pack break in after two deaths). Monsters bigger than a tile never wait
+ * in a room. Done once (a dungeon that has ambushes is left as it is).
+ */
+export function withAmbushes(
+  def: DungeonDef,
+  key: string,
+  sizeOf: (t: string) => number,
+): DungeonDef {
+  if (def.stages.some((s) => s.ambush)) return def;
+  const fights = def.stages
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => (s.kind ?? 'fight') === 'fight');
+  const small = (st: StageDef) => st.encounter.monsters.filter((m) => sizeOf(m.template) <= 1);
+  const stages = def.stages.map((s) => ({ ...s }));
+  const boss = fights.filter(({ s }) => s.boss).at(-1);
+  if (boss) {
+    const court = small(boss.s);
+    const pick = court[court.length - 1];
+    if (pick) {
+      stages[boss.i]!.ambush = {
+        trigger: { kind: 'hp_below', pct: 50 },
+        monsters: [{ template: pick.template, min: 1, max: 1 }],
+      };
+    }
+  }
+  const second = fights.filter(({ s }) => !s.boss)[1];
+  if (second && hash(key) % 2 === 0) {
+    const pick = small(second.s)[0];
+    if (pick) {
+      stages[second.i]!.ambush = {
+        trigger: { kind: 'deaths', count: 2 },
+        monsters: [{ template: pick.template, min: 1, max: 1 }],
+      };
+    }
+  }
+  return { ...def, stages };
+}
+
 /** The rooms of a dungeon as the client shows them (the corridor view and its room strip). */
 export function roomList(def: DungeonDef): Array<{ name: string; kind: RoomKind; boss: boolean }> {
   return def.stages.map((s) => ({ name: s.name, kind: s.kind ?? 'fight', boss: !!s.boss }));

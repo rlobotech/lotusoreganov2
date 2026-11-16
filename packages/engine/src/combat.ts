@@ -119,15 +119,40 @@ function bigSpawn(
   return null;
 }
 
-function spawnUnits(input: CombatInput): UnitState[] {
+/** The arena with its hidden rooms closed: their floor and doors are walls. */
+function closedArena(arena: CombatInput['arena']): CombatInput['arena'] {
+  if (!arena.rooms?.length) return arena;
+  const walls = arena.rooms.flatMap((r) => [...r.tiles, ...r.door]);
+  return { ...arena, blocked: [...arena.blocked, ...walls] };
+}
+
+/**
+ * Places every unit. Units that wait in a hidden room stand on its tiles (in order) and are given
+ * back apart: they are not in the fight until the room opens.
+ */
+function spawnUnits(input: CombatInput, grid: Grid): { units: UnitState[]; waiting: UnitState[] } {
   const { arena } = input;
   const taken = new Set<number>();
   const used = { party: 0, enemy: 0 };
   const ids = new Set<string>();
-  const grid = makeGrid(arena);
   const place = new Map<UnitDef, { x: number; y: number }>();
+  const waitingDefs = input.units.filter((d) => d.room);
+  const fighting = input.units.filter((d) => !d.room);
+  const inRooms = new Set<number>();
 
-  for (const def of input.units) {
+  for (const def of waitingDefs) {
+    if (ids.has(def.id)) throw new Error(`Duplicate unit id: ${def.id}`);
+    ids.add(def.id);
+    const room = arena.rooms?.find((r) => r.id === def.room);
+    if (!room) throw new Error(`Arena ${arena.id} has no room ${def.room} for ${def.id}`);
+    if ((def.size ?? 1) > 1) throw new Error(`${def.id} is too big to wait in a room`);
+    const tile = room.tiles.find((t) => !inRooms.has(tileIndex(grid, t.x, t.y)));
+    if (!tile) throw new Error(`Room ${room.id} has no free tile for ${def.id}`);
+    inRooms.add(tileIndex(grid, tile.x, tile.y));
+    place.set(def, tile);
+  }
+
+  for (const def of fighting) {
     if (ids.has(def.id)) throw new Error(`Duplicate unit id: ${def.id}`);
     ids.add(def.id);
     const size = def.size ?? 1;
@@ -135,7 +160,7 @@ function spawnUnits(input: CombatInput): UnitState[] {
   }
   // Bigger units first (in the order they were given), then the single tiles take the spawns that are
   // left. A fight of single tiles places every unit exactly as it always did.
-  const bigFirst = [...input.units]
+  const bigFirst = [...fighting]
     .filter((d) => (d.size ?? 1) > 1)
     .sort((a, b) => (b.size ?? 1) - (a.size ?? 1));
   for (const def of bigFirst) {
@@ -148,7 +173,7 @@ function spawnUnits(input: CombatInput): UnitState[] {
     place.set(def, spot);
   }
   // Units with a start tile of their own (the formation) stand there first, when it is free.
-  for (const def of input.units) {
+  for (const def of fighting) {
     if ((def.size ?? 1) > 1 || !def.spawn) continue;
     const { x, y } = def.spawn;
     if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) continue;
@@ -157,7 +182,7 @@ function spawnUnits(input: CombatInput): UnitState[] {
     taken.add(i);
     place.set(def, { x, y });
   }
-  for (const def of input.units) {
+  for (const def of fighting) {
     if ((def.size ?? 1) > 1 || place.has(def)) continue;
     let spot = arena.spawns[def.team][used[def.team]++];
     // A spawn tile under a big unit is skipped.
@@ -177,10 +202,11 @@ function spawnUnits(input: CombatInput): UnitState[] {
     taken.add(i);
     place.set(def, spot);
   }
-  return input.units.map((def) => {
+  const build = (def: UnitDef) => {
     const spot = place.get(def)!;
     return unitState(def, spot.x, spot.y);
-  });
+  };
+  return { units: fighting.map(build), waiting: waitingDefs.map(build) };
 }
 
 /**
@@ -240,10 +266,13 @@ const KNOCKDOWN: StatusDef = { id: 'knockdown', kind: 'stun', duration: 1 };
 
 export function runCombat(input: CombatInput): CombatResult {
   const rng: Rng = createRng(input.seed);
-  const grid = makeGrid(input.arena);
-  const units = spawnUnits(input);
+  const grid = makeGrid(closedArena(input.arena));
+  const { units, waiting } = spawnUnits(input, grid);
   const events: CombatEvent[] = [];
   const skills = input.skills;
+  /** Hidden rooms still closed, and how many enemies have died (for their triggers). */
+  const closed = new Set((input.arena.rooms ?? []).map((r) => r.id));
+  let enemyDeaths = 0;
 
   events.push({
     t: 'start',
@@ -255,8 +284,21 @@ export function runCombat(input: CombatInput): CombatResult {
       width: input.arena.width,
       height: input.arena.height,
       blocked: input.arena.blocked.map((p) => ({ x: p.x, y: p.y })),
+      ...(input.arena.rooms?.length
+        ? {
+            rooms: input.arena.rooms.map((r) => ({
+              id: r.id,
+              tiles: r.tiles.map((p) => ({ x: p.x, y: p.y })),
+              door: r.door.map((p) => ({ x: p.x, y: p.y })),
+            })),
+          }
+        : {}),
     },
-    units: units.map((u) => ({
+    units: units.map(snapshot),
+  });
+
+  function snapshot(u: UnitState) {
+    return {
       id: u.id,
       name: u.def.name,
       team: u.team,
@@ -270,8 +312,42 @@ export function runCombat(input: CombatInput): CombatResult {
       mana: u.mana,
       maxMana: u.base.maxMana,
       ...snapshotSkills(u.def.skills, skills),
-    })),
-  });
+    };
+  }
+
+  // The enemy whose health an hp_below trigger watches: the one with the most health at the start.
+  const strongest = units
+    .filter((u) => u.team === 'enemy' && !u.owner)
+    .reduce<UnitState | null>((a, b) => (!a || b.base.maxHp > a.base.maxHp ? b : a), null);
+
+  /** Opens a hidden room: its walls go, and the units inside join the fight. */
+  function openRoom(id: string) {
+    const room = input.arena.rooms?.find((r) => r.id === id);
+    if (!room || !closed.has(id)) return;
+    closed.delete(id);
+    for (const p of [...room.tiles, ...room.door]) grid.blocked[tileIndex(grid, p.x, p.y)] = 0;
+    const coming = waiting.filter((u) => u.def.room === id);
+    for (const u of coming) {
+      profile(u);
+      units.push(u);
+    }
+    events.push({ t: 'room_open', room: id, units: coming.map(snapshot) });
+  }
+
+  /** Opens every closed room whose trigger has fired. */
+  function checkRooms(round: number) {
+    for (const id of [...closed]) {
+      const t = input.roomTriggers?.[id];
+      if (!t) continue;
+      const fire =
+        (t.kind === 'deaths' && enemyDeaths >= t.count) ||
+        (t.kind === 'round' && round >= t.n) ||
+        (t.kind === 'hp_below' &&
+          !!strongest &&
+          (!strongest.alive || (strongest.hp / strongest.base.maxHp) * 100 < t.pct));
+      if (fire) openRoom(id);
+    }
+  }
 
   for (const u of units) profile(u);
 
@@ -319,12 +395,21 @@ export function runCombat(input: CombatInput): CombatResult {
 
   function currentOutcome(): Outcome | null {
     if (!alive('party')) return 'defeat';
-    if (!alive('enemy')) return 'victory';
+    if (!alive('enemy')) {
+      // Enemies still waiting behind a wall: the room opens and the fight goes on.
+      const rooms = [...closed].filter((id) =>
+        waiting.some((w) => w.def.room === id && w.team === 'enemy'),
+      );
+      if (rooms.length === 0) return 'victory';
+      for (const id of rooms) openRoom(id);
+      return null;
+    }
     return null;
   }
 
   function kill(u: UnitState) {
     u.alive = false;
+    if (u.team === 'enemy' && !u.owner) enemyDeaths += 1;
     // Anyone but a summon leaves a corpse for a few rounds.
     if (!u.owner) u.corpse = CORPSE_ROUNDS;
     events.push({ t: 'death', unit: u.id });
@@ -1707,6 +1792,7 @@ export function runCombat(input: CombatInput): CombatResult {
   let round = 0;
   while (outcome === null && round < MAX_ROUNDS) {
     round += 1;
+    if (closed.size > 0) checkRooms(round);
     for (const u of units) u.reaction = true;
     const order = units
       .filter((u) => u.alive)
@@ -1727,6 +1813,7 @@ export function runCombat(input: CombatInput): CombatResult {
       unit.hitSinceTurn = false;
       // Standing on ground at the end of its turn.
       if (unit.alive && surfaces.size > 0) touch(unit);
+      if (closed.size > 0) checkRooms(round);
       outcome = currentOutcome();
       if (outcome) break;
     }

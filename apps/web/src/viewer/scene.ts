@@ -1,4 +1,4 @@
-import type { CombatEvent, SurfaceKind } from '@game/engine';
+import type { CombatEvent, Point, SurfaceKind } from '@game/engine';
 import {
   Application,
   Container,
@@ -133,6 +133,8 @@ export class Scene {
   private time = 0;
   /** True while the replay hides its UI: the health bars and status pips over units go too. */
   private barsHidden = false;
+  /** The walls of each hidden room (its tiles and door), shown while it is closed. */
+  private roomWalls = new Map<string, Graphics[]>();
 
   private constructor(app: Application, host: HTMLElement, opts: SceneOptions) {
     this.app = app;
@@ -208,9 +210,63 @@ export class Scene {
     // Room above the arena for the tallest sprite (a huge unit is 64 pixels high).
     const tallest = Math.max(1, ...first.order.map((id) => first.units[id]!.size));
     await this.buildArena(first.arena.width, first.arena.height, first.arena.blocked, tallest);
+    this.buildRoomWalls(first.arena.rooms ?? []);
     for (const id of first.order) await this.buildUnit(first.units[id]!, first.order.indexOf(id));
     this.select(null);
     this.fit();
+  }
+
+  /** Dark brick walls over each hidden room's tiles and door; they crumble when it opens. */
+  private buildRoomWalls(rooms: Array<{ id: string; tiles: Point[]; door: Point[] }>) {
+    for (const list of this.roomWalls.values()) for (const g of list) g.destroy();
+    this.roomWalls.clear();
+    const hw = TILE_W / 2;
+    const hh = TILE_H / 2;
+    for (const r of rooms) {
+      const list: Graphics[] = [];
+      for (const t of [...r.tiles, ...r.door]) {
+        const door = r.door.some((d) => d.x === t.x && d.y === t.y);
+        const c = gridToScreen(t.x, t.y);
+        const hgt = door ? 18 : 14;
+        const wall = new Graphics();
+        wall
+          .poly([c.x - hw, c.y - hgt, c.x, c.y + hh - hgt, c.x, c.y + hh, c.x - hw, c.y])
+          .fill(door ? 0x5a3a20 : 0x4a3a3a);
+        wall
+          .poly([c.x + hw, c.y - hgt, c.x, c.y + hh - hgt, c.x, c.y + hh, c.x + hw, c.y])
+          .fill(door ? 0x3a2414 : 0x352a2a);
+        wall
+          .poly([
+            c.x,
+            c.y - hh - hgt,
+            c.x + hw,
+            c.y - hgt,
+            c.x,
+            c.y + hh - hgt,
+            c.x - hw,
+            c.y - hgt,
+          ])
+          .fill(door ? 0x7a5a30 : 0x6a5a58)
+          .stroke({ width: 1, color: 0x22181a });
+        // A door has iron bands; a wall has a line of mortar.
+        if (door) {
+          wall.rect(c.x - 6, c.y - hgt + 2, 12, 2).fill(0x2a2a2a);
+          wall.rect(c.x - 6, c.y - hgt + 8, 12, 2).fill(0x2a2a2a);
+        } else {
+          wall
+            .moveTo(c.x - hw, c.y - hgt / 2)
+            .lineTo(c.x, c.y + hh - hgt / 2)
+            .stroke({
+              width: 1,
+              color: 0x2a2020,
+            });
+        }
+        wall.zIndex = c.y + 1;
+        this.world.addChild(wall);
+        list.push(wall);
+      }
+      this.roomWalls.set(r.id, list);
+    }
   }
 
   /** Hides or shows the health bars and status pips over every unit. */
@@ -511,6 +567,24 @@ export class Scene {
     fx.clear();
     this.drawGround(st.surfaces);
 
+    // Hidden rooms: walls while closed; while one breaks open the ground shakes and the wall fades.
+    const opening = ev?.t === 'room_open' ? ev.room : null;
+    for (const [id, walls] of this.roomWalls) {
+      const closed = st.closedRooms.includes(id);
+      const breaking = opening === id && p < 0.4;
+      for (const w of walls) {
+        w.visible = closed || breaking;
+        w.alpha = breaking ? 1 - p / 0.4 : 1;
+      }
+    }
+    if (opening && p < 0.5) {
+      const k = (1 - p / 0.5) * 3;
+      this.world.position.set(
+        Math.round(this.camera.x + Math.sin(this.time / 25) * k),
+        Math.round(this.camera.y + Math.cos(this.time / 31) * k * 0.6),
+      );
+    }
+
     for (const id of st.order) {
       const u = st.units[id]!;
       const node = this.nodes.get(id);
@@ -796,6 +870,19 @@ export class Scene {
         fx.circle(from.x, from.y + 6, 6 + p * 14).stroke({ width: 1.5, color, alpha: 1 - p });
       } else {
         fx.circle(to.x, to.y, 3 + p * 8).stroke({ width: 1.5, color, alpha: 1 - p });
+      }
+    }
+
+    // A hidden room breaks open: dust over its door and tiles, and the newcomers step out.
+    if (ev.t === 'room_open') {
+      const room = this.pb?.states[0]?.arena.rooms?.find((r) => r.id === ev.room);
+      for (const t of room ? [...room.door, ...room.tiles] : []) {
+        const at = footCentre(t.x, t.y, 1);
+        this.dust(at.x, at.y, Math.min(1, p * 1.6));
+      }
+      for (const u of ev.units) {
+        const at = footCentre(u.x, u.y, u.size ?? 1);
+        fx.circle(at.x, at.y, 4 + p * 14).stroke({ width: 2, color: 0xff7050, alpha: 1 - p });
       }
     }
 

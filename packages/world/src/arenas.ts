@@ -37,3 +37,38 @@ export const ARENAS: Record<string, ArenaDef> = {
   dunes: makeArena('dunes', 13, 8, pillars([5, 2], [6, 5], [8, 3], [9, 6])),
   spire: makeArena('spire', 12, 9, pillars([4, 2], [4, 6], [7, 2], [7, 6], [5, 4], [6, 4])),
 };
+
+/** How many columns a hidden room adds on the party's side of an arena. */
+export const ROOM_SHIFT = 3;
+
+/**
+ * The same arena with a walled room behind the party: three columns are added on the left, two of
+ * them rock with a room of six tiles in the middle rows, the third a wall with a door in the middle.
+ * Everything else moves three columns right. The room is `vault` (see `HiddenRoom`).
+ */
+export function withHiddenRoom(a: ArenaDef): ArenaDef {
+  const s = ROOM_SHIFT;
+  const mid = Math.floor(a.height / 2);
+  const rows = [mid, mid - 1, mid + 1];
+  const shift = (p: Point): Point => ({ x: p.x + s, y: p.y });
+  const walls: Point[] = [];
+  for (let y = 0; y < a.height; y++) {
+    if (y !== mid) walls.push({ x: 2, y });
+    if (!rows.includes(y)) walls.push({ x: 0, y }, { x: 1, y });
+  }
+  return {
+    id: a.id,
+    width: a.width + s,
+    height: a.height,
+    blocked: [...walls, ...a.blocked.map(shift)],
+    spawns: { party: a.spawns.party.map(shift), enemy: a.spawns.enemy.map(shift) },
+    rooms: [
+      {
+        id: 'vault',
+        // Nearest the door first.
+        tiles: [...rows.map((y) => ({ x: 1, y })), ...rows.map((y) => ({ x: 0, y }))],
+        door: [{ x: 2, y: mid }],
+      },
+    ],
+  };
+}

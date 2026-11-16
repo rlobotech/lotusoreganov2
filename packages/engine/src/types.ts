@@ -467,6 +467,8 @@ export interface UnitDef {
    * blocked; otherwise the unit takes the next arena spawn like a unit without one.
    */
   spawn?: Point;
+  /** Waits inside this hidden room of the arena until it opens (not in the fight before that). */
+  room?: string;
   /** A multiplier on the unit's health and on all the damage and healing it does (default 1). Summons use it as their difficulty knob. */
   power?: number;
   /** Flat bonuses from gear for a 'hero': extra mana, evasion %, critical %, initiative, accuracy % and move. */
@@ -520,13 +522,39 @@ export interface ArenaDef {
   height: number;
   blocked: Point[];
   spawns: { party: Point[]; enemy: Point[] };
+  /** Walled rooms, closed at the start, where units can wait to join the fight (see `UnitDef.room`). */
+  rooms?: HiddenRoom[];
 }
+
+/**
+ * A hidden room: its floor tiles and its door are walls while it is closed. When it opens (its
+ * trigger in `CombatInput.roomTriggers` fires, or the last enemy outside falls), the walls go and
+ * the units waiting inside join the fight from the next round.
+ */
+export interface HiddenRoom {
+  id: string;
+  /** Where the waiting units stand (in this order). */
+  tiles: Point[];
+  /** The tiles that open into the arena. */
+  door: Point[];
+}
+
+/**
+ * When a hidden room opens: after `count` enemies have died, when the strongest enemy (the most
+ * health at the start) falls below `pct` percent of its health, or at the start of round `n`.
+ */
+export type RoomTrigger =
+  | { kind: 'deaths'; count: number }
+  | { kind: 'hp_below'; pct: number }
+  | { kind: 'round'; n: number };
 
 export interface CombatInput {
   seed: number;
   arena: ArenaDef;
   units: UnitDef[];
   skills: Record<string, SkillDef>;
+  /** When each hidden room of the arena opens (a room without one opens only when it must). */
+  roomTriggers?: Record<string, RoomTrigger>;
 }
 
 // ---------- event log ----------
@@ -556,9 +584,18 @@ export type CombatEvent =
       formatVersion: number;
       engineVersion: string;
       seed: number;
-      arena: { id: string; width: number; height: number; blocked: Point[] };
+      arena: {
+        id: string;
+        width: number;
+        height: number;
+        blocked: Point[];
+        /** Hidden rooms, closed: their tiles and doors are walls until they open. */
+        rooms?: Array<{ id: string; tiles: Point[]; door: Point[] }>;
+      };
       units: UnitSnapshot[];
     }
+  /** A hidden room opens: its walls go and the units inside join the fight (they act from the next round). */
+  | { t: 'room_open'; room: string; units: UnitSnapshot[] }
   /** `mana` is every living unit's mana at the start of the round (after regeneration). */
   | { t: 'round'; n: number; order: string[]; mana?: Record<string, number> }
   | { t: 'turn'; unit: string }

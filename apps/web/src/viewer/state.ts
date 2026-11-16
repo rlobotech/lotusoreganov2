@@ -32,7 +32,15 @@ export interface UnitView {
 }
 
 export interface ViewState {
-  arena: { id: string; width: number; height: number; blocked: Point[] };
+  arena: {
+    id: string;
+    width: number;
+    height: number;
+    blocked: Point[];
+    rooms?: Array<{ id: string; tiles: Point[]; door: Point[] }>;
+  };
+  /** Hidden rooms still closed (walled up). */
+  closedRooms: string[];
   units: Record<string, UnitView>;
   /** Stable unit order (same as the start event). */
   order: string[];
@@ -57,6 +65,8 @@ export const DURATION = {
   status: 250,
   skip: 350,
   summon: 700,
+  /** A hidden room's wall breaks open and the units inside come out. */
+  roomOpen: 1100,
   teleport: 500,
   surface: 300,
   corpse: 400,
@@ -95,6 +105,8 @@ export function eventDuration(e: CombatEvent): number {
       return DURATION.skip;
     case 'summon':
       return DURATION.summon;
+    case 'room_open':
+      return DURATION.roomOpen;
     case 'death':
       return DURATION.death;
     case 'surface':
@@ -159,10 +171,39 @@ export function initialState(
       faceLeft: e.team === 'enemy',
     };
   }
+  // Units waiting in hidden rooms are built now too, hidden until their room opens.
+  const waiting = (events ?? []).flatMap((e) => (e.t === 'room_open' ? e.units : []));
+  for (const u of waiting) {
+    units[u.id] = {
+      id: u.id,
+      name: u.name,
+      team: u.team,
+      sprite: u.sprite,
+      level: u.level,
+      x: u.x,
+      y: u.y,
+      size: u.size ?? 1,
+      hp: u.hp,
+      maxHp: u.maxHp,
+      mana: u.mana,
+      maxMana: u.maxMana,
+      alive: true,
+      statuses: [],
+      ...(u.skills ? { skills: u.skills } : {}),
+      cooldowns: {},
+      hidden: true,
+      faceLeft: u.team === 'enemy',
+    };
+  }
   return {
     arena: start.arena,
+    closedRooms: (start.arena.rooms ?? []).map((r) => r.id),
     units,
-    order: [...start.units.map((u) => u.id), ...later.map((e) => e.unit)],
+    order: [
+      ...start.units.map((u) => u.id),
+      ...later.map((e) => e.unit),
+      ...waiting.map((u) => u.id),
+    ],
     round: 0,
     turnOrder: [],
     active: null,
@@ -253,6 +294,19 @@ export function applyEvent(s: ViewState, e: CombatEvent): ViewState {
       next.turnOrder = [...next.turnOrder.filter((id) => id !== e.unit), e.unit];
       // It faces the way its side does: parties right, enemies left.
       u.faceLeft = e.team === 'enemy';
+      break;
+    }
+    case 'room_open': {
+      next.closedRooms = next.closedRooms.filter((id) => id !== e.room);
+      for (const s of e.units) {
+        const u = unit(s.id);
+        u.hidden = false;
+        u.alive = true;
+        u.x = s.x;
+        u.y = s.y;
+        u.hp = s.hp;
+        u.mana = s.mana;
+      }
       break;
     }
     case 'death':

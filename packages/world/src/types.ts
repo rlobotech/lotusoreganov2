@@ -9,6 +9,7 @@ import type {
   Resistances,
   WeaponDef,
   WeaponKind,
+  RoomTrigger,
 } from '@game/engine';
 
 // ---------- world content ----------
@@ -98,6 +99,11 @@ export interface StageDef {
   kind?: RoomKind;
   /** The fight of a fight room; a curio's mimic fights with it too. */
   encounter: EncounterDef;
+  /**
+   * Monsters waiting in a hidden room behind the party, who break in when the trigger fires (or when
+   * the last monster in sight falls). Fight rooms only.
+   */
+  ambush?: { trigger: RoomTrigger; monsters: MonsterSpawn[] };
   /** Added to the dungeon's level for this stage. */
   levelOffset: number;
   boss?: boolean;

@@ -12,7 +12,7 @@ import { trainFromFight, learnUnlocked } from './learning.ts';
 import { mountSpeed, tentHealing } from './caravan-data.ts';
 import { deliverPetGoods, recallPet, settlePet, type PetEmit } from './caravan.ts';
 import { createRng, runCombat, weaponRange, type Rng, type UnitDef } from '@game/engine';
-import { ARENAS } from './arenas.ts';
+import { ARENAS, ROOM_SHIFT, withHiddenRoom } from './arenas.ts';
 import { formationOf, isDefaultFormation, spawnTile } from './formation.ts';
 import { addBonus, passiveEffects } from './passives.ts';
 import {
@@ -73,6 +73,7 @@ import type {
   MemberTemplate,
   PartyState,
   QuestDef,
+  StageDef,
   QuestProgress,
   ReplayOut,
   SimConfig,
@@ -698,12 +699,16 @@ interface FightSpec {
   xpMult: number;
   /** Multiplies how many monsters each spawn brings (wild fights: the region difficulty). */
   difficulty?: number;
+  /** Monsters waiting in a hidden room behind the party (dungeon fights). */
+  ambush?: StageDef['ambush'];
 }
 
 /** The region difficulty rules. */
 export const DIFFICULTY = { start: 1, win: 0.05, loss: 0.1, min: 0.7, max: 2 } as const;
 /** The most monsters a fight can have at x1.0, and at any difficulty. */
 const BASE_ENEMIES = 6;
+/** How many levels below the fight the monsters of a hidden room are. */
+const AMBUSH_LEVELS_DOWN = 2;
 const MAX_ENEMIES = 10;
 
 /** The difficulty after a won or lost fight (kept to two decimals so steps never drift). */
@@ -769,13 +774,47 @@ function startFight(ctx: Ctx, f: FightSpec) {
   const kills: Record<string, number> = {};
   for (const t of templates) kills[t] = (kills[t] ?? 0) + 1;
 
-  const arena = ARENAS[f.encounter.arena];
-  if (!arena) throw new Error(`Unknown arena ${f.encounter.arena}`);
+  const plain = ARENAS[f.encounter.arena];
+  if (!plain) throw new Error(`Unknown arena ${f.encounter.arena}`);
+  // An ambush: the arena gets a room behind the party, and its monsters wait inside.
+  const arena = f.ambush ? withHiddenRoom(plain) : plain;
+  let heroes = p.members.map((m) => memberUnit(p, m));
+  if (f.ambush) {
+    heroes = heroes.map((u) =>
+      u.spawn ? { ...u, spawn: { x: u.spawn.x + ROOM_SHIFT, y: u.spawn.y } } : u,
+    );
+    let waiting = 0;
+    for (const spawn of f.ambush.monsters) {
+      const t = MONSTERS[spawn.template];
+      if (!t || (t.size ?? 1) > 1) continue;
+      const count = ctx.rng.int(spawn.min, spawn.max);
+      for (let i = 0; i < count && waiting < 6; i++, waiting++) {
+        // One of the monsters of the fight waits in the room instead of standing in sight (so the
+        // fight has as many monsters as it would, some coming from behind). With none to spare, a
+        // weaker one (two levels down) is added.
+        const inSight = enemies.filter((e) => !e.room);
+        const moved = [...inSight]
+          .reverse()
+          .find((e) => templates[enemies.indexOf(e)] === spawn.template);
+        if (moved && inSight.length > 1) {
+          moved.room = 'vault';
+          continue;
+        }
+        enemies.push({
+          ...monsterUnit(t, `e${enemies.length}`, Math.max(1, f.level - AMBUSH_LEVELS_DOWN)),
+          room: 'vault',
+        });
+        templates.push(spawn.template);
+        kills[spawn.template] = (kills[spawn.template] ?? 0) + 1;
+      }
+    }
+  }
   const result = runCombat({
     seed: ctx.rng.int(1, 0x7fffffff),
     arena,
-    units: [...p.members.map((m) => memberUnit(p, m)), ...enemies],
+    units: [...heroes, ...enemies],
     skills: SKILLS,
+    ...(f.ambush ? { roomTriggers: { vault: f.ambush.trigger } } : {}),
   });
 
   let xp = 0;
@@ -836,6 +875,7 @@ function startDungeonRoom(ctx: Ctx) {
     title,
     boss: !!stage.boss,
     xpMult: 1,
+    ...(stage.ambush ? { ambush: stage.ambush } : {}),
   });
 }
 

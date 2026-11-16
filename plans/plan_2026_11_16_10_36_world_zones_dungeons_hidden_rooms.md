@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: in progress (phases 1 to 5 done)
+Status: in progress (phases 1 to 6 done)
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -125,6 +125,15 @@ Phase 5 notes (done):
 - New log event `room_open` (additive, the format version stays) and the viewer draws the walls, opens the door with a shake and dust, and adds the new units to the lists.
 - Used in boss rooms of every boss dungeon (for example the Goblin King: when two guards fall, a room behind the party opens with archers) and in some normal dungeon fights.
 - Tests: units in a closed room never act or get hit, each trigger kind, AI and pathing after the door opens, golden hashes retaken.
+
+Phase 6 notes (done):
+- Engine: `ArenaDef.rooms` (`HiddenRoom`: tiles where units wait, door), `UnitDef.room`, `CombatInput.roomTriggers` (`deaths` count of enemies, `hp_below` pct of the enemy with the most health at the start, `round` n). A closed room's tiles and door are walls in the grid; its units are kept out of the fight (not in the start snapshot, no turns, no targeting). Rooms are checked at the start of each round and after every turn; when every enemy in sight is dead and enemies still wait, their room opens instead of the fight ending. New event `room_open` (room id, unit snapshots); `start.arena.rooms` lists the closed rooms. Additive: the log format stays, and fights without rooms are unchanged (golden hashes unchanged).
+- A unit that runs out of spawn tiles (phase 2b) and the rooms share the placement code; waiting units cannot be bigger than one tile.
+- World: `withHiddenRoom(arena)` adds three columns on the party side (rock, a six-tile room in the middle rows, a wall with a door) and shifts everything right (formation tiles too). `StageDef.ambush` (`withAmbushes`, applied to every dungeon): the last boss room hides one of its court (the last spawn of a tile-sized monster), trigger the boss below 50%; the second fight of about half the dungeons hides one of its first pack, trigger two deaths.
+- Balance: adding the ambush monster on top of the fight cut clear rates by 20 to 40 points (e.g. 7/24 -> 0/24), so the hidden monster is now taken from the fight instead (a weaker one, two levels down, is added only when the fight has a single monster). Over 24 runs three levels above: 19/24 vs 21/24 without ambush, 8 vs 7, 10 vs 12 (within noise).
+- Viewer: closed rooms drawn as brick walls with a wooden door, the waiting units built hidden; on `room_open` the screen shakes, the wall fades, dust rises over the room and rings mark the newcomers. Checked in the browser on a real Goblin Warren boss replay (the Orc Brute waits in the room and steps out).
+- Tests: `engine/test/rooms.test.ts` (waiting and not acting, no walking through, each trigger, forced opening, determinism), world `ambushes` test (every boss room has one, and it opens in a real run).
+- Not done: rooms on the flanks or in front, more than one room per arena, wild fight ambushes (the user chose dungeons only), auras of waiting units (they start without the team's auras).
 
 ### Phase 7. Balance, README and art lists
 - Balance runs: wild zones at their own bands, every dungeon end to end (rooms + fights), boss fights with hidden rooms.

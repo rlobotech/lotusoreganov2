@@ -198,3 +198,22 @@ describe('the 24 hour lockout', () => {
     expect(r2.events.some((e) => e.kind === 'dungeon_cleared')).toBe(true);
   });
 });
+
+describe('ambushes', () => {
+  it('every boss room hides monsters behind the party, and they break in during the fight', () => {
+    for (const s of Object.values(W.sites)) {
+      if (!s.dungeon) continue;
+      const last = s.dungeon.stages.at(-1)!;
+      expect(last.ambush, s.id).toBeDefined();
+      expect(last.ambush!.trigger).toEqual({ kind: 'hp_below', pct: 50 });
+    }
+    const p = strongAt('goblin_warren', 14);
+    p.destination = { siteId: 'goblin_warren' };
+    const r = advance(p, DAY / 2, W, cfg);
+    const boss = r.events.find((e) => e.kind === 'fight' && e.payload.boss)!;
+    const replay = r.replays.find((x) => x.key === boss.replayKey)!;
+    const start = replay.events[0] as { t: string; arena: { rooms?: unknown[] } };
+    expect(start.arena.rooms).toHaveLength(1);
+    expect(replay.events.some((e) => e.t === 'room_open')).toBe(true);
+  });
+});

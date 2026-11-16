@@ -2,7 +2,8 @@ import { CONTINENT } from './continent.ts';
 import { highContent, TIERS } from './high-world.ts';
 import { Layout } from './layout.ts';
 import { buildLevelZones } from './level-zones.ts';
-import { withRooms } from './dungeon-rooms.ts';
+import { withAmbushes, withRooms } from './dungeon-rooms.ts';
+import { MONSTERS } from './monsters.ts';
 import { extraDungeons } from './extra-dungeons.ts';
 import { shopItem } from './loot.ts';
 import type { EncounterDef, QuestDef, SiteDef, WorldDef, ZoneDef } from './types.ts';
@@ -426,10 +427,18 @@ const zoned: WorldDef = {
   ...buildLevelZones(base, start, CONTINENT.gates, CONTINENT.regions),
 };
 
-/** Every dungeon is a path of rooms; two more dungeons stand in every region's level zones. */
+const sizeOf = (t: string) => MONSTERS[t]?.size ?? 1;
+
+/**
+ * Every dungeon is a path of rooms, and some of its fights have monsters waiting in a hidden room;
+ * two more dungeons stand in every region's level zones.
+ */
 const allSites = { ...zoned.sites, ...extraDungeons(zoned, start) };
 for (const s of Object.values(allSites)) {
-  if (s.dungeon) allSites[s.id] = { ...s, dungeon: withRooms(s.dungeon, s.id) };
+  if (s.dungeon) {
+    const rooms = withRooms(s.dungeon, s.id);
+    allSites[s.id] = { ...s, dungeon: withAmbushes(rooms, s.id, sizeOf) };
+  }
 }
 
 export const STARTER_WORLD: WorldDef = { ...zoned, sites: allSites };
