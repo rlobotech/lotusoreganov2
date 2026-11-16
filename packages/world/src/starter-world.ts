@@ -1,6 +1,7 @@
 import { CONTINENT } from './continent.ts';
 import { highContent, TIERS } from './high-world.ts';
 import { Layout } from './layout.ts';
+import { buildLevelZones } from './level-zones.ts';
 import { shopItem } from './loot.ts';
 import type { EncounterDef, QuestDef, SiteDef, WorldDef, ZoneDef } from './types.ts';
 import { mapCells } from './world-map.ts';
@@ -402,7 +403,7 @@ const quests: Record<string, QuestDef> = {
   },
 };
 
-export const STARTER_WORLD: WorldDef = {
+const base: WorldDef = {
   id: 'continent',
   width: WIDTH,
   height: HEIGHT,
@@ -413,4 +414,9 @@ export const STARTER_WORLD: WorldDef = {
   sites: { ...sites, ...high.sites },
   startCity: 'oakhaven',
   quests: { ...quests, ...high.quests },
+};
+
+export const STARTER_WORLD: WorldDef = {
+  ...base,
+  ...buildLevelZones(base, start, CONTINENT.gates, CONTINENT.regions),
 };

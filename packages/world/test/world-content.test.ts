@@ -163,8 +163,14 @@ describe('playing the high regions', () => {
       const r = advance(partyIn(tier, level), 12 * 3600_000, W, cfg);
       const fights = r.events.filter((e) => e.kind === 'fight');
       expect(fights.length).toBeGreaterThan(5);
+      // Wild fights are named after the level zone they happen in.
+      const names = Object.values(W.levelZones!)
+        .filter((z) => z.region === t.id)
+        .map((z) => z.name);
       expect(
-        fights.some((e) => String((e.payload as { title: string }).title).startsWith(t.name)),
+        fights.some((e) =>
+          names.some((n) => String((e.payload as { title: string }).title).startsWith(n)),
+        ),
       ).toBe(true);
       expect(r.party.xp + r.party.level * 1e6).toBeGreaterThan(level * 1e6);
     },

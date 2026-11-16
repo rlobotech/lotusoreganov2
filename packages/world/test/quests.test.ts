@@ -279,7 +279,9 @@ describe('playing quests', () => {
     accept(p, 'orc_menace');
     const r = play(p, 8 * 3600_000);
     const firstFight = r.events.find((e) => e.kind === 'fight')!;
-    expect(String(firstFight.payload.title)).toMatch(/^East Moors/);
+    // Wild fights are named after their level zone: one of the East Moors'.
+    const moors = Object.values(W.levelZones!).filter((z) => z.region === 'east_moors');
+    expect(moors.some((z) => String(firstFight.payload.title).startsWith(z.name))).toBe(true);
     expect(r.events.some((e) => e.kind === 'travel')).toBe(true);
     const prog = r.party.quests.active[0];
     expect(prog === undefined || prog.progress[0]! > 0).toBe(true);

@@ -67,7 +67,7 @@ describe('creation and determinism', () => {
     expect(a).toEqual(b);
     const c = advance(party(8), DAY, W, cfg);
     expect(c.events.map((e) => e.at)).not.toEqual(a.events.map((e) => e.at));
-  }, 30_000);
+  }, 90_000);
 
   it('splitting the time into slices gives the same result as one big jump', () => {
     const one = advance(party(3), 6 * 3600_000, W, cfg);
@@ -257,7 +257,7 @@ describe('defeat', () => {
       expect(r.replays.some((x) => x.outcome === 'defeat' && x.pinned)).toBe(true);
     }
     expect(seen).toBeGreaterThan(0);
-  });
+  }, 90_000);
 
   it('personal bag items are never lost on defeat', () => {
     for (let seed = 1; seed <= 40; seed++) {

@@ -58,6 +58,7 @@ import {
 import { handInQuests } from './delivery.ts';
 import { splitGold } from './gold.ts';
 import { loopIndexOf, nearestAreaHex } from './hunting.ts';
+import { bandAt } from './level-zones.ts';
 import { DEFAULT_BAG_SIZE } from './types.ts';
 import type {
   ClassId,
@@ -756,14 +757,16 @@ function startWildFight(ctx: Ctx, template?: string) {
     if (wanted.length > 0) pool = wanted;
   }
   const encounter = pickEncounter(ctx.rng, pool, terrainAt(ctx.world, p.pos));
-  const level = clamp(p.level + ctx.rng.int(-1, 1), zone.minLevel, zone.maxLevel);
+  // The land sets the level: a random level inside the level zone's band.
+  const band = bandAt(ctx.world, p.pos);
+  const level = ctx.rng.int(band.minLevel, band.maxLevel);
   // Hunting far below your level pays less, nudging players onward.
-  const xpMult = Math.max(0.1, 1 - 0.15 * Math.max(0, p.level - zone.maxLevel));
+  const xpMult = Math.max(0.1, 1 - 0.15 * Math.max(0, p.level - band.maxLevel));
   startFight(ctx, {
     encounter,
     level,
     context: 'wild',
-    title: `${zone.name}: ${encounter.name}`,
+    title: `${band.name}: ${encounter.name}`,
     boss: false,
     xpMult,
   });
@@ -812,24 +815,50 @@ export function findHuntingSpot(
       if (opts.zones && !opts.zones.includes(zone.id)) continue;
       const away = 1 - homeShare(huntPool(zone, opts.template), terrainAt(world, hex));
       const score =
-        ticks +
-        20 * Math.max(0, zone.minLevel - 1 - level) +
-        5 * Math.max(0, level - zone.maxLevel) +
-        (opts.template ? 40 : 6) * away;
+        ticks + levelMismatch(bandAt(world, hex), level) + (opts.template ? 40 : 6) * away;
       if (!best || score < best.score) best = { hex, score };
     }
   }
   return best ? { hex: best.hex, path: tree.pathTo(best.hex)! } : null;
 }
 
+/**
+ * How badly a level band suits a party level, in travel ticks. The best band tops out one level
+ * above the party: monsters higher than that are dangerous, a band far below pays little.
+ */
+export function levelMismatch(band: { minLevel: number; maxLevel: number }, level: number): number {
+  return (
+    40 * Math.max(0, band.maxLevel - 1 - level) +
+    25 * Math.max(0, level - band.maxLevel - 1) +
+    4 * Math.abs(band.maxLevel - 1 - level)
+  );
+}
+
+/**
+ * A band the party can hunt in as it is: no monster more than one level above the party, and the
+ * top of the band no more than two levels below it.
+ */
+export function bandFits(band: { minLevel: number; maxLevel: number }, level: number): boolean {
+  return level >= band.maxLevel - 1 && level <= band.maxLevel + 2;
+}
+
 function startHunting(ctx: Ctx) {
   const p = ctx.party;
-  if (siteAt(ctx.world, p.pos)) {
-    const spot = findHuntingSpot(ctx.world, p.pos, p.level, p.cleared, ctx.cfg.travelTicksPerHex);
-    if (spot && spot.path.length > 0) return startTravel(ctx, spot.path, null);
+  const onSite = !!siteAt(ctx.world, p.pos);
+  // From a site, or when the party outgrew (or is not ready for) the zone it stands in, it walks
+  // to a zone that fits its level.
+  if (onSite || !bandFits(bandAt(ctx.world, p.pos), p.level)) {
+    const spot = findHuntingSpot(ctx.world, p.pos, p.level, p.cleared, ctx.cfg.travelTicksPerHex, {
+      maxDistance: HUNT_SEARCH,
+    });
+    const better = spot && (onSite || bandFits(bandAt(ctx.world, spot.hex), p.level));
+    if (spot && better && spot.path.length > 0) return startTravel(ctx, spot.path, null);
   }
   startWildFight(ctx);
 }
+
+/** How far (in hexes) an idle party looks for a zone that fits its level. */
+const HUNT_SEARCH = 12;
 
 type OrderResult = 'started' | 'retry' | 'none';
 type Drop = (reason?: string) => 'retry';
@@ -844,7 +873,9 @@ function huntFor(ctx: Ctx, template: string, drop: Drop): OrderResult {
     // In the right region, but the monster may live on other ground: move there if it is near.
     const zone = ctx.world.zones[zoneAt(ctx.world, p.pos)]!;
     const fits = homeShare(huntPool(zone, template), terrainAt(ctx.world, p.pos));
-    if (fits < 0.5) {
+    // A level zone with monsters above the party is also worth leaving for one that fits.
+    const bandOk = bandFits(bandAt(ctx.world, p.pos), p.level);
+    if (fits < 0.5 || !bandOk) {
       const near = findHuntingSpot(
         ctx.world,
         p.pos,
@@ -857,7 +888,9 @@ function huntFor(ctx: Ctx, template: string, drop: Drop): OrderResult {
           template,
         },
       );
-      if (near && homeShare(huntPool(zone, template), terrainAt(ctx.world, near.hex)) > fits) {
+      const nearFits = near && homeShare(huntPool(zone, template), terrainAt(ctx.world, near.hex));
+      const nearBand = near && bandFits(bandAt(ctx.world, near.hex), p.level);
+      if (near && near.path.length > 0 && (nearFits! > fits || (!bandOk && nearBand))) {
         startTravel(ctx, near.path, null);
         return 'started';
       }

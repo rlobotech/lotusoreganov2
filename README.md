@@ -34,7 +34,7 @@ Players are expected to log in once a day or a few times a day. They watch the r
 
 - The world map is divided into small hexagons. Each one is either empty or holds something to visit.
 - It is rich with cities, dungeons, forests and other places.
-- The map is divided into zones. Each zone has a level range (for example 1-3, 4-5).
+- The map is divided into regions, and every region into 4 to 10 level zones (for example Greenwood, levels 1-5: Oakhaven Fields 1-2, Millbrook Meadows 1-3, Mossy Hollow 2-4, Wolfrun Thicket 3-5, Goblin Ridge 4-5). Bands rise from where the region is entered towards the gate to the next region, and wild monsters are a random level inside the band of the zone they live in. An idle party walks to a zone whose band tops out about one level above it.
 - Cities are spread across the regions. Players can teleport from one city to another by paying gold.
 - Regions are unlocked by defeating boss dungeons, which the party does by taking the boss quests.
 - The world will be huge, with many monsters, encounters, skills and events.

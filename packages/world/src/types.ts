@@ -71,6 +71,19 @@ export interface ZoneDef {
   unlockedBy?: string;
 }
 
+/**
+ * A patch of a region with its own level band: wild monsters there are a level inside the band.
+ * Bands rise from where the region is entered towards the gate to the next region.
+ */
+export interface LevelZone {
+  id: string;
+  name: string;
+  /** The region (ZoneDef id) it belongs to. */
+  region: string;
+  minLevel: number;
+  maxLevel: number;
+}
+
 export interface StageDef {
   name: string;
   encounter: EncounterDef;
@@ -117,6 +130,10 @@ export interface WorldDef {
   overlay: Overlay[];
   zoneOf: string[];
   zones: Record<string, ZoneDef>;
+  /** The level zones inside the regions; without them a region's whole range applies. */
+  levelZones?: Record<string, LevelZone>;
+  /** Row-major, parallel to `terrain`: the level zone id of each hex ('' for the sea). */
+  levelZoneOf?: string[];
   sites: Record<string, SiteDef>;
   startCity: string;
   quests: Record<string, QuestDef>;

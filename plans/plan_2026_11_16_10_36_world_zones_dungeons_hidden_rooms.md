@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: in progress (phase 1 done)
+Status: in progress (phases 1 and 2 done)
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -40,6 +40,15 @@ Done: the eye button sits left of full screen; it (or `H`) hides the turn wheel,
 - Hunting spot search and hunting area orders prefer zones that fit the party's level (the existing scoring, per zone instead of per region).
 - Encounters stay per region, with the region's three monsters; low bands pick the smaller packs more often.
 - Tests: every passable hex is in exactly one zone, bands rise from entry to exit, bands cover the region range, zones are connected. Balance run at each zone's own levels.
+
+Phase 2 notes (done):
+- `level-zones.ts` builds the zones from the map: walkable hexes of a region are ranked by `steps from entry / (steps from entry + steps to the onward gate)` (the onward gate is the one to the region that opens soonest), cut into k equal runs, blocked hexes join a neighbour and stray pieces join the zone they touch most, so every zone is one patch. k = 4 to 10 (one per level of span, at most one per 5 walkable hexes). Bands overlap like 1-2, 1-3, 2-4, 3-5, 4-5 and are at most 5 levels wide (`MAX_BAND`). `WorldDef.levelZones` / `levelZoneOf`; `bandAt(world, hex)` falls back to the region range.
+- Result: Greenwood 1-2, 1-3, 2-4, 3-5, 4-5; East Moors 6-10, 8-12, 11-15, 14-18, 16-20; the bigger regions 8 to 10 zones of 2-3 levels each (Ashen Volcano 8 zones of 4 levels).
+- Wild fights: a random level in the band; the fight title is the zone name ("Mossy Hollow: Goblin pack"); the XP penalty starts above the band's top.
+- Hunting: `levelMismatch` scores a band against the party level (best when the band tops out one level above the party); an idle party that stands on a site or in a zone that does not fit (`bandFits`: top of band from party-2 to party+1) looks 12 hexes around for a zone that fits. Kill-quest hunts also leave a zone whose band does not fit for one in the same region that does.
+- Balance (20 parties x 48 h, `pnpm --filter @game/world balance`): 29 defeats in 742 fights, against 43 in 708 before (wide bands first sent level 9-10 parties into level 11-12 monsters; the fit rule fixed that). The remaining defeats at level 11 are mostly the Old Crypt (no rest).
+- Golden hashes retaken (all eight). The two longest sim tests got 90 s timeouts (they look for defeats, and there are fewer now).
+- Not done: low bands do not pick smaller packs (phase 2b's difficulty covers pack sizes). Phase 3 shows the zones on the map.
 
 ### Phase 2b. Difficulty that grows inside a region (world + web)
 - New `party.difficulty` (number) and `party.difficultyRegion` (the region it belongs to). Starts at **1.0**.
