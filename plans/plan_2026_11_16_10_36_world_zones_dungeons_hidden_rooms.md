@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: planned (answers in; phase 1 next)
+Status: in progress (phase 1 done)
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -28,7 +28,8 @@ Status: planned (answers in; phase 1 next)
 
 ## Phases
 
-### Phase 1. Replay: hide the UI (small, quick)
+### Phase 1. Replay: hide the UI (done)
+Done: the eye button sits left of full screen; it (or `H`) hides the turn wheel, party and enemy lists, round chip, unit cards, full screen button, controls and the health bars over units. The eye stays, dimmed until hovered. Stored per device (`lotus.replay.clean`). Listed on the Controls page.
 - An eye button just left of the full screen button. Clicking it hides everything over the battle (turn wheel, party and enemy lists, round chip, unit cards, skill row, the controls bar); only the eye button stays (dimmed, shows on hover/tap) to bring it all back. Works in and out of full screen, keyboard `H` too. Remembered per device.
 
 ### Phase 2. Level zones inside every region (world)

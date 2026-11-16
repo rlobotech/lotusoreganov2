@@ -48,6 +48,30 @@
   let full = $state(false);
   /** True when the browser has no Fullscreen API for this element (iPhone Safari): a full-window overlay instead. */
   let pseudo = $state(false);
+  /** The eye button: hide every piece of UI over the battle (remembered on this device). */
+  const CLEAN_KEY = 'lotus.replay.clean';
+  let clean = $state(readClean());
+
+  function readClean(): boolean {
+    try {
+      return localStorage.getItem(CLEAN_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function toggleClean() {
+    clean = !clean;
+    try {
+      localStorage.setItem(CLEAN_KEY, clean ? '1' : '0');
+    } catch {
+      // storage may be blocked; the choice then lasts until the page closes
+    }
+  }
+
+  $effect(() => {
+    if (sceneReady) scene?.setBarsHidden(clean);
+  });
 
   function syncFullscreen() {
     if (!pseudo) full = document.fullscreenElement === root;
@@ -74,6 +98,13 @@
   }
 
   function onKey(e: KeyboardEvent) {
+    const t = e.target as HTMLElement | null;
+    const typing =
+      !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    if ((e.key === 'h' || e.key === 'H') && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      toggleClean();
+      return;
+    }
     if (e.key === 'Escape' && pseudo && full) {
       pseudo = false;
       full = false;
@@ -157,10 +188,10 @@
 
 <svelte:document onfullscreenchange={syncFullscreen} onkeydown={onKey} />
 
-<div class="replay" class:full class:pseudo bind:this={root}>
+<div class="replay" class:full class:pseudo class:clean bind:this={root}>
   <div class="stage" bind:this={host} bind:clientHeight={stageHeight}>
     {#if view}
-      <div class="turns" aria-label="Turn order" bind:clientWidth={wheelWidth}>
+      <div class="turns ui" aria-label="Turn order" bind:clientWidth={wheelWidth}>
         {#each view.wheel as item (item.key)}
           {@const opacity = wheelOpacity(item.x, wheelWidth / 2)}
           {#if opacity > 0}
@@ -185,7 +216,7 @@
           {/if}
         {/each}
       </div>
-      <div class="team" aria-label="Party">
+      <div class="team ui" aria-label="Party">
         {#each view.party as u (u.id)}
           <button
             class="member hero"
@@ -213,7 +244,7 @@
         {/each}
       </div>
       {@const list = enemyColumns(view.enemies, enemyColumnSize(stageHeight), enemiesOpen)}
-      <div class="enemies" aria-label="Enemies">
+      <div class="enemies ui" aria-label="Enemies">
         <div class="ecols">
           {#each list.columns as col, ci (ci)}
             <div class="ecol">
@@ -245,48 +276,74 @@
           </button>
         {/if}
       </div>
-      <button
-        class="fs"
-        onclick={toggleFullscreen}
-        aria-label={full ? 'Exit full screen' : 'Full screen'}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
+      <div class="corner">
+        <button
+          class="eye"
+          class:off={clean}
+          onclick={toggleClean}
+          aria-label={clean ? 'Show the interface' : 'Hide the interface'}
+          aria-pressed={clean}
+          title={clean ? 'Show the interface (H)' : 'Hide the interface (H)'}
         >
-          {#if full}
-            <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
-          {:else}
-            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-          {/if}
-        </svg>
-        <span class="fs-label">{full ? 'Exit full screen' : 'Full screen'}</span>
-      </button>
-      <div class="chip">
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+            {#if clean}<path d="M4 4l16 16" />{/if}
+          </svg>
+        </button>
+        <button
+          class="fs ui"
+          onclick={toggleFullscreen}
+          aria-label={full ? 'Exit full screen' : 'Full screen'}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            {#if full}
+              <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+            {:else}
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            {/if}
+          </svg>
+          <span class="fs-label">{full ? 'Exit full screen' : 'Full screen'}</span>
+        </button>
+      </div>
+      <div class="chip ui">
         Round {Math.max(1, view.round)} / {view.rounds}
         {#if view.outcome}<span class="outcome {view.outcome}">{view.outcome}</span>{/if}
       </div>
       {#if view.hero}
-        <div class="dock dock-left">
+        <div class="dock dock-left ui">
           <UnitCard unit={view.hero} />
           {#if view.hero.alive}<SkillRow unit={view.hero} skills={session.skills} />{/if}
         </div>
       {/if}
       {#if view.foe}
-        <div class="dock dock-right"><UnitCard unit={view.foe} side="right" /></div>
+        <div class="dock dock-right ui"><UnitCard unit={view.foe} side="right" /></div>
       {/if}
     {/if}
   </div>
 
   {#if view && pb}
-    <div class="controls">
+    <div class="controls ui">
       <input
         type="range"
         min="0"
@@ -333,11 +390,34 @@
     border-radius: 8px;
     background: #0d0b10;
   }
-  .fs {
+  .corner {
     position: absolute;
     top: 8px;
     right: 8px;
     z-index: 5;
+    display: flex;
+    gap: 6px;
+  }
+  .replay.clean .ui {
+    display: none;
+  }
+  .eye {
+    display: flex;
+    align-items: center;
+    min-height: 0;
+    min-width: 0;
+    padding: 4px 8px;
+    background: rgba(13, 11, 16, 0.8);
+    transition: opacity 0.2s ease;
+  }
+  .eye.off {
+    opacity: 0.35;
+  }
+  .eye.off:hover,
+  .eye.off:focus-visible {
+    opacity: 1;
+  }
+  .fs {
     display: flex;
     align-items: center;
     gap: 6px;

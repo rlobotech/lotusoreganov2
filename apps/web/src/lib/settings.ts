@@ -49,6 +49,7 @@ export const CONTROLS: Array<[string, string]> = [
   ['Tap a hex', 'Show the area and its Go there button'],
   ['Drag', 'Move around the world map'],
   ['Scroll wheel / pinch', 'Zoom the world map'],
+  ['H / eye button', 'Hide or show everything over a battle replay'],
   ['Next', 'Go to the next page of the news from the road'],
   ['Skip all', 'Leave the news from the road'],
 ];

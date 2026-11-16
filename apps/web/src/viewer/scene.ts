@@ -131,6 +131,8 @@ export class Scene {
   private disposed = false;
   private cleanup: Array<() => void> = [];
   private time = 0;
+  /** True while the replay hides its UI: the health bars and status pips over units go too. */
+  private barsHidden = false;
 
   private constructor(app: Application, host: HTMLElement, opts: SceneOptions) {
     this.app = app;
@@ -209,6 +211,12 @@ export class Scene {
     for (const id of first.order) await this.buildUnit(first.units[id]!, first.order.indexOf(id));
     this.select(null);
     this.fit();
+  }
+
+  /** Hides or shows the health bars and status pips over every unit. */
+  setBarsHidden(hidden: boolean) {
+    this.barsHidden = hidden;
+    for (const n of this.nodes.values()) n.bars.visible = !hidden;
   }
 
   fit() {
@@ -340,6 +348,7 @@ export class Scene {
     shadow.ellipse(0, 0, 9 * u.size, 4 * u.size).fill({ color: 0x000000, alpha: 0.35 });
     const body = new Container();
     const bars = new Graphics();
+    bars.visible = !this.barsHidden;
     root.addChild(ring, shadow, body, bars);
 
     const poses: Partial<Record<Pose, Sprite>> = {};
