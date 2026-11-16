@@ -176,15 +176,22 @@ describe('orders and dungeons', () => {
     expect(r.events.some((e) => e.kind === 'fight')).toBe(true);
   });
 
-  it('clears a dungeon: enters, fights every stage, pays out and marks it cleared', () => {
+  it('clears a dungeon: enters, goes through every room, pays out and marks it cleared', () => {
     const p = strong();
     p.destination = { siteId: 'goblin_warren' };
     const goldBefore = partyGold(p);
     const r = advance(p, 3 * DAY, W, cfg);
     const kinds = r.events.map((e) => e.kind);
+    const rooms = W.sites.goblin_warren!.dungeon!.stages.length;
     expect(kinds).toContain('enter_dungeon');
-    expect(kinds.filter((k) => k === 'dungeon_progress')).toHaveLength(2);
+    expect(kinds.filter((k) => k === 'dungeon_progress')).toHaveLength(rooms - 1);
+    // Fight rooms and the rooms between them (a curio may turn into a mimic fight).
+    expect(kinds.filter((k) => k === 'dungeon_room').length).toBeGreaterThan(0);
     expect(kinds).toContain('dungeon_cleared');
+    // The chest always holds an epic piece.
+    const cleared = r.events.find((e) => e.kind === 'dungeon_cleared')!;
+    expect((cleared.payload.chest as Array<{ rarity: string }>)[0]!.rarity).toBe('epic');
+    expect(r.party.dungeonLocks?.goblin_warren).toBe(cleared.payload.reopensAt);
     expect(r.party.cleared).toContain('goblin_warren');
     expect(r.party.dungeon).toBeNull();
     expect(partyGold(r.party)).toBeGreaterThan(goldBefore + 80);
@@ -226,7 +233,11 @@ describe('orders and dungeons', () => {
       p.nextAt = 0;
       p.pos = { col: W.sites[siteId]!.col, row: W.sites[siteId]!.row };
       p.cleared = ['goblin_keep'];
-      p.dungeon = { siteId, stage: 1, restsUsed };
+      // The second fight room (rooms without a fight sit between them).
+      const stage = W.sites[siteId]!.dungeon!.stages.findIndex(
+        (s, i) => i > 0 && (s.kind ?? 'fight') === 'fight',
+      );
+      p.dungeon = { siteId, stage, restsUsed };
       for (const m of p.members) m.hp = 1;
       return advance(p, 0, W, { ...cfg, jitterMs: 0 }).party.activity.kind;
     };
@@ -305,7 +316,6 @@ describe('defeat', () => {
     }
     throw new Error('no defeat found in 40 seeds');
   });
-
 });
 
 /** Gold the party picked up before time `at` (fights only), to reconstruct what it carried. */

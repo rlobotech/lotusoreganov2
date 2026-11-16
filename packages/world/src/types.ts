@@ -84,8 +84,19 @@ export interface LevelZone {
   maxLevel: number;
 }
 
+/**
+ * What a dungeon room holds. A fight room (the default) fights its encounter; the others resolve on
+ * their own: treasure (gold and gear), trap (hurts the party, never kills), shrine (heals or restores
+ * mana) and curio (a gamble: loot, a blessing, a curse or a mimic that fights with the encounter).
+ */
+export type RoomKind = 'fight' | 'treasure' | 'trap' | 'shrine' | 'curio';
+
+/** A room of a dungeon (the party walks through them in order, along corridors). */
 export interface StageDef {
   name: string;
+  /** Default 'fight'. */
+  kind?: RoomKind;
+  /** The fight of a fight room; a curio's mimic fights with it too. */
   encounter: EncounterDef;
   /** Added to the dungeon's level for this stage. */
   levelOffset: number;
@@ -397,8 +408,26 @@ export type Activity =
       result: FightResult;
     }
   | { kind: 'rest'; startedAt: number; ticks: number; forced: boolean }
+  /** A dungeon room without a fight: its outcome was rolled on entering and applies at the end. */
+  | { kind: 'room'; startedAt: number; ticks: number; title: string; room: RoomOutcome }
   /** Waiting in a city after an order, so the player can shop and manage. */
   | { kind: 'town'; startedAt: number; ticks: number };
+
+/** What happened in a room without a fight. Health and mana changes are per member id. */
+export interface RoomOutcome {
+  kind: Exclude<RoomKind, 'fight'>;
+  siteId: string;
+  /** The room's name. */
+  name: string;
+  /** One line for the feed ("A poison dart trap: 3 hurt, Vex dodged"). */
+  text: string;
+  hp: Record<string, number>;
+  mana: Record<string, number>;
+  gold: number;
+  items: Item[];
+  /** Names of the members who avoided a trap. */
+  dodged: string[];
+}
 
 export interface PartyState {
   id: string;
@@ -417,6 +446,8 @@ export interface PartyState {
   difficulty?: number;
   /** The region the difficulty was earned in; entering another one resets it. */
   difficultyRegion?: string;
+  /** When each dungeon cleared lately opens again (ms): a cleared dungeon is locked for a day. */
+  dungeonLocks?: Record<string, number>;
   members: Member[];
   bag: Item[];
   /** Shared bag capacity. Missing on older saves: SimConfig.bagSize applies. Raised by bag items. */
@@ -484,6 +515,10 @@ export interface AdvanceResult {
 export interface SimConfig {
   /** Length of one tick in ms (60000 in production, divided by TIME_SCALE in development). */
   tickMs: number;
+  /** How long a cleared dungeon stays locked, in ticks (1440 = 24 hours). */
+  dungeonLockTicks: number;
+  /** How long a room without a fight takes, in ticks. */
+  roomTicks: number;
   ticksPerRound: number;
   /** Random delay added to every activity so parties do not all wake on the same second. */
   jitterMs: number;

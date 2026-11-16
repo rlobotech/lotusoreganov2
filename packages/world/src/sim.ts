@@ -59,6 +59,7 @@ import { handInQuests } from './delivery.ts';
 import { splitGold } from './gold.ts';
 import { loopIndexOf, nearestAreaHex } from './hunting.ts';
 import { bandAt } from './level-zones.ts';
+import { dungeonLocked, resolveRoom, rollChest } from './dungeon-rooms.ts';
 import { DEFAULT_BAG_SIZE } from './types.ts';
 import type {
   ClassId,
@@ -83,6 +84,8 @@ import type {
 export function defaultConfig(tickMs = 60_000): SimConfig {
   return {
     tickMs,
+    dungeonLockTicks: 1440,
+    roomTicks: 3,
     ticksPerRound: 5,
     jitterMs: Math.min(3000, Math.floor(tickMs / 4)),
     maxSteps: 1000,
@@ -498,19 +501,36 @@ function advanceDungeon(ctx: Ctx) {
   splitGold(p.members, def.rewardGold);
   const levelsGained = addXp(p, def.rewardXp);
   grantLevelPoints(ctx, levelsGained);
-  p.cleared.push(site.id);
+  const first = !p.cleared.includes(site.id);
+  if (first) p.cleared.push(site.id);
   recordClear(p, ctx.world, site.id);
   p.dungeon = null;
   if (p.destination?.siteId === site.id) delete p.destination;
+  // The chest: an epic piece for sure. It waits for bag room like a quest reward, never lost.
+  const chest = rollChest(
+    ctx.rng,
+    def.level + (def.stages.at(-1)?.levelOffset ?? 0),
+    site.kind === 'boss_dungeon',
+    `c${p.stats.fights}_${site.id}_${ctx.at}`,
+  );
+  p.pendingItems = [...(p.pendingItems ?? []), ...chest];
+  deliverPending(ctx);
+  // The dungeon closes for a day, then can be run again.
+  const reopensAt = ctx.at + ctx.cfg.dungeonLockTicks * ctx.cfg.tickMs;
+  p.dungeonLocks = { ...(p.dungeonLocks ?? {}), [site.id]: reopensAt };
   emit(ctx, 'dungeon_cleared', {
     siteId: site.id,
     name: site.name,
     gold: def.rewardGold,
     xp: def.rewardXp,
+    chest: chest.map((i) => ({ name: i.name, rarity: i.rarity, itemLevel: i.itemLevel })),
+    reopensAt,
   });
   if (levelsGained > 0) emit(ctx, 'level_up', { level: p.level, gained: levelsGained });
-  for (const z of Object.values(ctx.world.zones)) {
-    if (z.unlockedBy === site.id) emit(ctx, 'zone_unlocked', { zoneId: z.id, name: z.name });
+  if (first) {
+    for (const z of Object.values(ctx.world.zones)) {
+      if (z.unlockedBy === site.id) emit(ctx, 'zone_unlocked', { zoneId: z.id, name: z.name });
+    }
   }
 }
 
@@ -632,6 +652,9 @@ function completeActivity(ctx: Ctx): boolean {
       return false;
     case 'rest':
       applyRest(ctx);
+      return false;
+    case 'room':
+      applyRoom(ctx, a);
       return false;
     default:
       return false;
@@ -788,20 +811,66 @@ function startFight(ctx: Ctx, f: FightSpec) {
   schedule(ctx, Math.max(1, result.rounds) * ctx.cfg.ticksPerRound);
 }
 
-function startDungeonFight(ctx: Ctx) {
+/** The next room of the dungeon: a fight, or a room that resolves on its own (or a mimic). */
+function startDungeonRoom(ctx: Ctx) {
   const p = ctx.party;
   const d = p.dungeon!;
   const site = ctx.world.sites[d.siteId]!;
   const def = site.dungeon!;
   const stage = def.stages[d.stage]!;
+  const level = def.level + stage.levelOffset;
+  let title = `${site.name}: ${stage.name}`;
+  if (stage.kind && stage.kind !== 'fight') {
+    const room = resolveRoom(p, ctx.rng, stage, level, site.id, `r${p.counter}_${d.stage}`);
+    if (room !== 'mimic') {
+      p.activity = { kind: 'room', startedAt: ctx.at, ticks: ctx.cfg.roomTicks, title, room };
+      schedule(ctx, ctx.cfg.roomTicks);
+      return;
+    }
+    title = `${site.name}: ${stage.name} (a mimic!)`;
+  }
   startFight(ctx, {
     encounter: stage.encounter,
-    level: def.level + stage.levelOffset,
+    level: stage.kind === 'curio' ? level + 1 : level,
     context: 'dungeon',
-    title: `${site.name}: ${stage.name}`,
+    title,
     boss: !!stage.boss,
     xpMult: 1,
   });
+}
+
+/** A room without a fight is over: its health, mana, gold and loot land, and the party walks on. */
+function applyRoom(ctx: Ctx, a: Extract<Activity, { kind: 'room' }>) {
+  const p = ctx.party;
+  const r = a.room;
+  for (const m of p.members) {
+    if (!m.alive) continue;
+    const d = maxes(p, m);
+    if (r.hp[m.id]) m.hp = Math.max(1, Math.min(d.maxHp, m.hp + r.hp[m.id]!));
+    if (r.mana[m.id]) m.mana = Math.max(0, Math.min(d.maxMana, m.mana + r.mana[m.id]!));
+  }
+  if (r.gold > 0)
+    splitGold(
+      p.members.filter((m) => m.alive),
+      r.gold,
+    );
+  const picked: string[] = [];
+  const missed: string[] = [];
+  for (const item of r.items) {
+    if (addToBag(p.bag, item, bagCapacity(p, ctx.cfg))) picked.push(item.name);
+    else missed.push(item.name);
+  }
+  emit(ctx, 'dungeon_room', {
+    siteId: r.siteId,
+    kind: r.kind,
+    name: r.name,
+    text: r.text,
+    gold: r.gold,
+    items: picked,
+    ...(missed.length ? { missed } : {}),
+    dodged: r.dodged,
+  });
+  if (p.dungeon) advanceDungeon(ctx);
 }
 
 /** `template` biases the encounter towards one that contains that monster (for kill quests). */
@@ -975,10 +1044,15 @@ function goToSite(ctx: Ctx, siteId: string, drop: Drop, finishGoto: boolean): Or
   const p = ctx.party;
   const site = ctx.world.sites[siteId];
   if (!site) return drop('unknown_site');
-  if (site.requiresQuest && !activeQuest(p, site.requiresQuest)) return drop('quest_required');
+  // A boss dungeon needs its quest the first time; once cleared it can be run again without it.
+  if (site.requiresQuest && !activeQuest(p, site.requiresQuest) && !p.cleared.includes(site.id)) {
+    return drop('quest_required');
+  }
 
   if (p.pos.col === site.col && p.pos.row === site.row) {
-    if (site.kind === 'city' || p.cleared.includes(site.id)) {
+    // A cleared dungeon the player sends the party to again is run again once it has reopened.
+    const again = finishGoto && site.kind !== 'city' && !dungeonLocked(p, site.id, ctx.at);
+    if (site.kind === 'city' || (p.cleared.includes(site.id) && !again)) {
       // Standing in the city the party was sent to: the finished quests are handed in.
       if (finishGoto && site.kind === 'city') handInHere(ctx);
       return finishGoto ? drop() : drop('done');
@@ -990,7 +1064,7 @@ function goToSite(ctx: Ctx, siteId: string, drop: Drop, finishGoto: boolean): Or
       stages: site.dungeon!.stages.length,
       recommendedLevel: site.dungeon!.level,
     });
-    startDungeonFight(ctx);
+    startDungeonRoom(ctx);
     return 'started';
   }
   const path = findPath(
@@ -1143,7 +1217,7 @@ function decide(ctx: Ctx) {
     if (hpFraction(p) * 100 < p.settings.restBelowPct && restAllowed(ctx)) {
       return startRest(ctx, false);
     }
-    if (p.dungeon) return startDungeonFight(ctx);
+    if (p.dungeon) return startDungeonRoom(ctx);
     const d = handleDestination(ctx);
     if (d === 'started') return;
     if (d === 'retry') continue;

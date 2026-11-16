@@ -177,6 +177,14 @@
   const gate = $derived(site?.requiresQuest ?? null);
   const questActive = $derived(gate ? !!party?.quests.active.some((q) => q.id === gate.id) : false);
   const cleared = $derived(site ? !!party?.cleared.includes(site.id) : false);
+  /** A dungeon cleared lately stays closed for a day: how long until it opens again (ms, 0 when open). */
+  const lockLeft = $derived(
+    site?.dungeon ? Math.max(0, (party?.dungeonLocks?.[site.id] ?? 0) - Date.now()) : 0,
+  );
+  const waitFor = (ms: number) => {
+    const m = Math.max(1, Math.ceil(ms / 60_000));
+    return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+  };
   const accessible = $derived(!locked && route?.accessible !== false);
   const title = $derived(
     site ? site.name : terrain ? terrain.charAt(0).toUpperCase() + terrain.slice(1) : '',
@@ -309,11 +317,15 @@
       {/if}
       {#if site?.dungeon}
         <div class="muted">
-          {site.dungeon.stages} stages · recommended level {site.dungeon.recommendedLevel}
+          {site.dungeon.stages} rooms · recommended level {site.dungeon.recommendedLevel}
           {#if party && site.dungeon.recommendedLevel > party.level + 1}·
             <span class="bad">dangerous</span>{/if}
           · {cleared ? 'cleared' : `rest: ${site.dungeon.restPolicy}`}
         </div>
+        <div class="muted">An epic piece of gear waits in the chest at the end.</div>
+        {#if lockLeft > 0}
+          <div class="bad">Cleared lately: it reopens in {waitFor(lockLeft)}.</div>
+        {/if}
       {/if}
 
       {#if locked}
@@ -322,6 +334,9 @@
         <div class="bad">Not accessible: the party cannot walk there.</div>
       {:else if here}
         <div class="muted">The party is here.</div>
+        {#if site?.dungeon && cleared && lockLeft === 0 && !ordered && party?.status === 'active'}
+          <button class="primary" onclick={go}>Go in again</button>
+        {/if}
       {:else}
         {#if route}<div class="muted">About {travelTime(route.travelMs)} away</div>{/if}
         {#if gate && !questActive && !cleared}
@@ -334,7 +349,9 @@
           <button onclick={cancelDestination}>Cancel</button>
         {:else if party?.status === 'active'}
           {#if site}
-            <button class="primary" disabled={!accessible || !route} onclick={go}>Go there</button>
+            <button class="primary" disabled={!accessible || !route || lockLeft > 0} onclick={go}
+              >Go there</button
+            >
           {:else if hunting}
             <div class="muted">The party is hunting here.</div>
             <button onclick={stopHunting}>Stop hunting</button>

@@ -342,6 +342,8 @@ export interface PartySummary {
   /** Times the party was defeated since its area or destination was last set. */
   defeatsHere: number;
   cleared: string[];
+  /** Dungeons cleared lately and when each opens again (ms since epoch); past times are left out. */
+  dungeonLocks: Record<string, number>;
   dungeon: {
     siteId: string;
     stage: number;

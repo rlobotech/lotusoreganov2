@@ -147,6 +147,7 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
     label = site ? `Travelling to ${site.name}` : 'Travelling to a hunting ground';
   } else if (a.kind === 'fight') label = `Fighting: ${a.title}`;
   else if (a.kind === 'rest') label = a.forced ? 'Recovering' : 'Resting';
+  else if (a.kind === 'room') label = `Exploring: ${a.title}`;
   else if (a.kind === 'town') label = 'Resting in town';
   else if (a.kind === 'dead') label = 'Fallen';
   const city = tradeCity(state, world);
@@ -286,6 +287,9 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
       completedCount: state.quests.completed.length,
     },
     cleared: state.cleared,
+    dungeonLocks: Object.fromEntries(
+      Object.entries(state.dungeonLocks ?? {}).filter(([, at]) => at > Date.now()),
+    ),
     dungeon: state.dungeon
       ? {
           ...state.dungeon,

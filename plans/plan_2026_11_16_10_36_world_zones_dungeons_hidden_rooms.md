@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: in progress (phases 1, 2, 2b and 3 done)
+Status: in progress (phases 1 to 4 done)
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -93,6 +93,16 @@ Phase 3 notes (done):
 - **More dungeons**: about 2 more per region at different zone bands (so every region has a low, a middle and a high one, plus its boss dungeon), each with its own theme, room list and arena. That is about 18 new dungeons, around 40 in all.
 - Feed events: `dungeon_room` (kind, outcome, damage, loot), `dungeon_chest`.
 - Tests: room outcomes are deterministic from the seed, traps never kill (leave at least 1 health), the lockout, the chest rarity, every dungeon is reachable and its level fits its zone.
+
+Phase 4 notes (done):
+- `StageDef.kind` (fight by default, or treasure, trap, shrine, curio); `withRooms` (dungeon-rooms.ts) puts a room after every fight but the last two and one before the boss, kinds and names from the dungeon id, applied to every dungeon (also the quest hideout). A 3-fight dungeon has 5 rooms, a 4-fight one 7.
+- Rooms without a fight are a `room` activity (3 ticks): the outcome is rolled on entering (`resolveRoom`) and applied at the end; feed event `dungeon_room` with one line of text. Treasure: 6x monster gold and an uncommon-or-better piece (50% a second). Trap: 20% of max health of one damage type (piercing, fire, earth, electric), less the member's resistance, never below 1 health; each member may dodge (`dodgeChance`: 10% to 45% from Dexterity against the level). Shrine: heal 40%, mana 50% or both 25%. Curio: 30% mimic (the room's encounter one level up, fought like a fight room), 25% loot, 20% blessing (30% heal and mana), 25% curse (12% dark damage, no dodge).
+- Chest (`rollChest`): one epic at the last room's level, 30% a second piece (rare or better), boss dungeons 35% a caravan accessory; it goes to `pendingItems` so it is never lost. `dungeon_cleared` lists the chest and `reopensAt`.
+- Lockout: `party.dungeonLocks` (site id -> reopen time, `cfg.dungeonLockTicks` 1440). `setDestination` refuses a locked dungeon ("reopens in 22h 59m"); a destination order to a cleared, reopened dungeon goes in again; a cleared boss dungeon needs no quest; zone unlock lines only on the first clear. The summary has `dungeonLocks`; the map popup shows "N rooms", the epic chest line, "reopens in" (Go there disabled) and "Go in again" when standing at an open one. Activity label "Exploring: ...".
+- 18 new dungeons (`extra-dungeons.ts`), two per region (names in `EXTRA_DUNGEON_NAMES`), in the level zone about a third and two thirds along (or the nearest zone with a free hex), on the walkable hex farthest from other places, off the road. Level = the zone's lowest level, 3 fights (the region's vanguard, warband, then a warden mixing two packs), limited rests (2), rewards like the normal dungeons. 36 dungeons in all with the quest hideout.
+- Balance (`bd.ts` in the scratchpad, 6-8 runs per dungeon with the harness party): rooms do not make the old dungeons harder (shrines even help: Sunken Barrow 0/6 -> 3/6 at its level). At their level the new dungeons clear 0 to 8 of 8 runs; three levels above, 6-8 of 8 in Greenwood, East Moors, Northern Woods and the Wastes, 1-4 of 8 in the Southern Fen, Western Highlands, Southwest Coast and the Volcano, the same regions where the old dungeons are hardest too (their monsters, not the rooms). Region monster tuning is left open.
+- Tests: `dungeon-rooms.test.ts` (layout, traps never kill, treasure, shrine caps, mimics, chest, 18 new dungeons at fitting levels, the lockout and repeat runs, boss repeat without quest); sim test updated for rooms.
+- Not done: shrine buffs for the next fight (only heal and mana), corridor events apart from rooms, the dungeon view (phase 5).
 
 ### Phase 5. The dungeon crawl view (web)
 - A side-on Pixi scene in the Darkest Dungeon style: the party (4-5 sprites in a line) walks right through a corridor, the camera follows, doors open into rooms. Each room shows what happened (chest opens with the loot, trap sparks with damage numbers, shrine glow with heals, a fight room hands over to the normal replay and comes back after).

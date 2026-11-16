@@ -1,4 +1,5 @@
 import { SKILLS } from './skills.ts';
+import { dungeonLocked, waitText } from './dungeon-rooms.ts';
 import {
   allowedTargets,
   conditionDef,
@@ -575,6 +576,12 @@ export function setDestination(
   if (site.requiresQuest && !activeQuest(p, site.requiresQuest) && !p.cleared.includes(site.id)) {
     const q = world.quests[site.requiresQuest];
     return fail('quest_required', `Take the quest "${q?.name ?? site.requiresQuest}" first`);
+  }
+  if (site.dungeon && dungeonLocked(p, siteId, now)) {
+    return fail(
+      'dungeon_locked',
+      `${site.name} was cleared lately: it reopens in ${waitText(p.dungeonLocks![siteId]! - now)}`,
+    );
   }
   if (p.destination?.siteId === siteId) return fail('duplicate_order', 'Already on its way there');
   p.destination = { siteId, since: now };

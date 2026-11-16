@@ -2,6 +2,8 @@ import { CONTINENT } from './continent.ts';
 import { highContent, TIERS } from './high-world.ts';
 import { Layout } from './layout.ts';
 import { buildLevelZones } from './level-zones.ts';
+import { withRooms } from './dungeon-rooms.ts';
+import { extraDungeons } from './extra-dungeons.ts';
 import { shopItem } from './loot.ts';
 import type { EncounterDef, QuestDef, SiteDef, WorldDef, ZoneDef } from './types.ts';
 import { mapCells } from './world-map.ts';
@@ -248,17 +250,20 @@ const banditHideout: SiteDef = {
   kind: 'dungeon',
   col: hideoutAt.col,
   row: hideoutAt.row,
-  dungeon: {
-    level: 3,
-    restPolicy: 'limited',
-    restLimit: 1,
-    rewardGold: 60,
-    rewardXp: 120,
-    stages: [
-      { name: 'Outer camp', encounter: goblinPack, levelOffset: 0 },
-      { name: 'The den', encounter: wolfPack, levelOffset: 1, boss: true },
-    ],
-  },
+  dungeon: withRooms(
+    {
+      level: 3,
+      restPolicy: 'limited',
+      restLimit: 1,
+      rewardGold: 60,
+      rewardXp: 120,
+      stages: [
+        { name: 'Outer camp', encounter: goblinPack, levelOffset: 0 },
+        { name: 'The den', encounter: wolfPack, levelOffset: 1, boss: true },
+      ],
+    },
+    'bandit_hideout',
+  ),
 };
 
 const quests: Record<string, QuestDef> = {
@@ -416,7 +421,15 @@ const base: WorldDef = {
   quests: { ...quests, ...high.quests },
 };
 
-export const STARTER_WORLD: WorldDef = {
+const zoned: WorldDef = {
   ...base,
   ...buildLevelZones(base, start, CONTINENT.gates, CONTINENT.regions),
 };
+
+/** Every dungeon is a path of rooms; two more dungeons stand in every region's level zones. */
+const allSites = { ...zoned.sites, ...extraDungeons(zoned, start) };
+for (const s of Object.values(allSites)) {
+  if (s.dungeon) allSites[s.id] = { ...s, dungeon: withRooms(s.dungeon, s.id) };
+}
+
+export const STARTER_WORLD: WorldDef = { ...zoned, sites: allSites };

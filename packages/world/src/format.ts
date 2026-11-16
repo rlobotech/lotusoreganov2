@@ -53,11 +53,16 @@ export function formatFeedEvent(e: FeedEvent): string {
     case 'rest':
       return `Rested (${p.ticks} min${p.forced ? ', recovering' : ''}).`;
     case 'enter_dungeon':
-      return `Entered ${p.name} (${p.stages} stages, recommended level ${p.recommendedLevel}).`;
+      return `Entered ${p.name} (${p.stages} rooms, recommended level ${p.recommendedLevel}).`;
     case 'dungeon_progress':
-      return `${p.name}: stage ${p.stage}/${p.total} cleared.`;
-    case 'dungeon_cleared':
-      return `${p.name} cleared! +${p.gold} gold, +${p.xp} xp.`;
+      return `${p.name}: room ${p.stage}/${p.total} done.`;
+    case 'dungeon_cleared': {
+      const chest = (p.chest as Array<{ name: string }> | undefined) ?? [];
+      const loot = chest.length ? ` The chest holds ${chest.map((i) => i.name).join(', ')}.` : '';
+      return `${p.name} cleared! +${p.gold} gold, +${p.xp} xp.${loot} It reopens in a day.`;
+    }
+    case 'dungeon_room':
+      return String(p.text);
     case 'difficulty_reset':
       return `New region (${p.name}): difficulty back to x1.0 from x${(p.from as number).toFixed(2)}.`;
     case 'zone_unlocked':

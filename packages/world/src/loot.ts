@@ -313,15 +313,24 @@ export const CARAVAN_CHANCE = 1.5;
 /** Rolls at most one item for a defeated monster. */
 export function rollDrop(rng: Rng, monsterLevel: number, id: string): Item | null {
   if (!rng.chance(DROP_CHANCE)) return null;
-  if (rng.chance(CARAVAN_CHANCE)) {
-    const kinds = ['mount', 'pet', 'bag', 'tent'] as const;
-    // The tier follows the monster level (one per 25 levels), and is sometimes a step lower.
-    const tier = Math.max(1, 1 + Math.floor(monsterLevel / 25) - (rng.chance(40) ? 1 : 0));
-    return makeCaravanItem(kinds[rng.int(0, kinds.length - 1)]!, tier, id);
-  }
-  const rarity = rollRarity(rng);
+  if (rng.chance(CARAVAN_CHANCE)) return rollCaravan(rng, monsterLevel, id);
+  return rollGear(rng, monsterLevel, id);
+}
+
+/**
+ * A piece of gear around a level (one level either side). The rarity is rolled, but never below
+ * `atLeast`, unless `rarity` names it outright (a dungeon chest's epic).
+ */
+export function rollGear(
+  rng: Rng,
+  level: number,
+  id: string,
+  opts: { rarity?: Rarity; atLeast?: Rarity } = {},
+): Item {
+  let rarity = opts.rarity ?? rollRarity(rng);
+  if (opts.atLeast && RARITY_RANK[rarity] < RARITY_RANK[opts.atLeast]) rarity = opts.atLeast;
   const base = BASES[rng.int(0, BASES.length - 1)]!;
-  const itemLevel = Math.max(1, monsterLevel + rng.int(-1, 1));
+  const itemLevel = Math.max(1, level + rng.int(-1, 1));
   const gear = makeGear(base, itemLevel, rarity, rng);
   return {
     id,
@@ -334,6 +343,13 @@ export function rollDrop(rng: Rng, monsterLevel: number, id: string): Item | nul
     bonuses: makeBonuses(base, itemLevel, rarity),
     ...gear,
   };
+}
+
+/** A caravan accessory of a tier that follows the level (one per 25 levels, sometimes one lower). */
+export function rollCaravan(rng: Rng, level: number, id: string): Item {
+  const kinds = ['mount', 'pet', 'bag', 'tent'] as const;
+  const tier = Math.max(1, 1 + Math.floor(level / 25) - (rng.chance(40) ? 1 : 0));
+  return makeCaravanItem(kinds[rng.int(0, kinds.length - 1)]!, tier, id);
 }
 
 /** Shop stock is not random: the same base, level and rarity always make the same item. */
