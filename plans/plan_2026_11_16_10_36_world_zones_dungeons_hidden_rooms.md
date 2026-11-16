@@ -1,0 +1,82 @@
+# Level zones, dungeon crawls, hidden rooms and a clean replay view
+
+Status: planned (waiting for the user's answers)
+
+## What the user asked
+- Rebuild the world map so every region is split into smaller **zones with their own level band** (around Oakhaven 1-2, further north 5-7; a 1-10 region holds bands like 1-2, 1-3, 2-4 ...), spread over the region.
+- **More dungeons**, each ending in **epic loot**.
+- Dungeons shown like **Darkest Dungeon**: the party walks through corridors from room to room; a room can give rewards or hurt the party.
+- A cleared dungeon is **locked for 24 hours**, then can be run again.
+- Replay: an **eye button** left of the full screen button (top right) that hides all the UI.
+- Battles with **hidden rooms** that open when something happens (for example a boss fight: when some enemies die, a room behind the party opens with more enemies).
+- Ideas (below).
+
+## Where things stand today
+- The map is 40x40 hexes with 9 regions (53 to 176 hexes each): Greenwood 1-5, East Moors 6-20, then the seven `TIERS` regions up to 100. A region is one zone with one level range.
+- A wild fight's level follows the **party** (party level +-1, clamped to the region's range), so the land itself has no level: walking north does not make fights harder.
+- Every region has a city, one dungeon (3 stages) and a boss dungeon (4-5 stages); Greenwood and the East Moors have hand-made ones (Goblin Warren, Goblin King's Keep, Old Crypt, Smoke Hollow). About 22 dungeons in all.
+- A dungeon is a list of fight stages. Clearing one pays gold and XP and puts it in `party.cleared` **forever** (it can never be run again).
+- The replay shows a turn wheel, the party and enemy lists, the round chip, unit cards and the full screen button.
+- Arenas are a grid with blocked tiles and spawn tiles; every unit is on the field from round 1.
+
+## Phases
+
+### Phase 1. Replay: hide the UI (small, quick)
+- An eye button just left of the full screen button. Clicking it hides everything over the battle (turn wheel, party and enemy lists, round chip, unit cards, skill row, the controls bar); only the eye button stays (dimmed, shows on hover/tap) to bring it all back. Works in and out of full screen, keyboard `H` too. Remembered per device.
+
+### Phase 2. Level zones inside every region (world)
+- New `SubZone` data: id, name, region, level band (min-max), hexes. A region's hexes are split into 4 to 10 zones (bigger regions get more), grown from seeds so each zone is a connected patch.
+- Bands rise with the walking distance from where the region is entered (Oakhaven for Greenwood, the gate for the others) towards the gate to the next region, and they overlap: Greenwood 1-5 becomes about 1-2 (around Oakhaven), 1-3, 2-4, 3-5, 4-5 near the Goblin King's Keep. The East Moors (6-20) get about 6 to 8 bands, and so on.
+- Names: a short name list per region (for example "Oakhaven Fields", "Mossy Hollow", "Wolfrun Thicket").
+- **Wild fights take their level from the zone**, not from the party: a random level inside the band. The XP penalty for hunting far below your level stays, and a zone above your level is dangerous.
+- Hunting spot search and hunting area orders prefer zones that fit the party's level (the existing scoring, per zone instead of per region).
+- Encounters stay per region, with the region's three monsters; low bands pick the smaller packs more often.
+- Tests: every passable hex is in exactly one zone, bands rise from entry to exit, bands cover the region range, zones are connected. Balance run at each zone's own levels.
+
+### Phase 3. Level zones on the map (web)
+- The world map draws thin zone borders and a level tag ("2-4") in each zone, dimmed when far above the party; the hex tooltip shows the zone name and band; the hunting area picker shows the band of the hexes picked.
+- The region view (Cities tab and map legend) lists the zones of the region with their bands.
+
+### Phase 4. Dungeons as rooms and corridors, epic loot, 24 hour lockout (world + server)
+- A dungeon becomes a **path of rooms joined by corridors**. Room kinds:
+  - **Fight**: an encounter (as today's stages).
+  - **Treasure**: gold and an item roll.
+  - **Trap**: hurts the party (a share of max health, a type that resistances reduce), sometimes avoided (chance from the party's best Dexterity).
+  - **Shrine**: heals, restores mana, or gives a buff for the next fight.
+  - **Curio**: a random outcome, good or bad (Darkest Dungeon style: a chest that may be a mimic fight, an altar that heals or curses).
+  - **Boss**: the last fight, then the **reward chest**.
+- Corridors can hold a small event too (a trap or an ambush fight).
+- **Reward chest**: at least one **epic** item at the dungeon's level (plus gold, XP and a chance for a second item); boss dungeons also roll a caravan accessory or a rare book.
+- **Lockout**: `party.cleared` keeps the first clear (unlocks and quests do not change), and a new `party.dungeonCooldowns` holds when each dungeon reopens (clear time + 24 hours). Orders to a locked dungeon are refused with "reopens in 5h 20m"; the map shows the timer.
+- **More dungeons**: about 2 more per region at different zone bands (so every region has a low, a middle and a high one, plus its boss dungeon), each with its own theme, room list and arena. That is about 18 new dungeons, around 40 in all.
+- Feed events: `dungeon_room` (kind, outcome, damage, loot), `dungeon_chest`.
+- Tests: room outcomes are deterministic from the seed, traps never kill (leave at least 1 health), the lockout, the chest rarity, every dungeon is reachable and its level fits its zone.
+
+### Phase 5. The dungeon crawl view (web)
+- A side-on Pixi scene in the Darkest Dungeon style: the party (4-5 sprites in a line) walks right through a corridor, the camera follows, doors open into rooms. Each room shows what happened (chest opens with the loot, trap sparks with damage numbers, shrine glow with heals, a fight room hands over to the normal replay and comes back after).
+- A progress strip on top: the rooms as icons, the current one lit, the cleared ones checked.
+- Shown in the return slideshow (one crawl per dungeon run, fights inside it) and on the party screen while the party is in a dungeon (where it is now, live).
+- Placeholder art (dark stone corridor, wooden door, chest, trap and shrine icons) so it works before the real art; an art list in `docs/art/dungeon_art.md` (one corridor background and one room background per dungeon theme, door, chest, props).
+
+### Phase 6. Hidden rooms in battles (engine + viewer)
+- Arenas can have **hidden rooms**: a walled area (blocked tiles) with a door. Units placed there are not on the field until the room opens.
+- **Triggers** (data on the encounter): N enemies dead, an enemy (the boss) below X% health, round N. When it fires, the door tiles open, the units step in and get turns from the next round.
+- New log event `room_open` (additive, the format version stays) and the viewer draws the walls, opens the door with a shake and dust, and adds the new units to the lists.
+- Used in boss rooms of every boss dungeon (for example the Goblin King: when two guards fall, a room behind the party opens with archers) and in some normal dungeon fights.
+- Tests: units in a closed room never act or get hit, each trigger kind, AI and pathing after the door opens, golden hashes retaken.
+
+### Phase 7. Balance, README and art lists
+- Balance runs: wild zones at their own bands, every dungeon end to end (rooms + fights), boss fights with hidden rooms.
+- README, `PLAN.md`, art docs (`dungeon_art.md`, zone names for the map art).
+
+## Ideas for later (for the user to pick)
+1. **Light/torch meter** (Darkest Dungeon): torches bought in the city; bright = safer, dark = more traps and ambushes but better loot.
+2. **Dungeon difficulty after the first clear**: Normal, then Heroic (+5 levels, better chest) and Nightmare.
+3. **Weekly dungeon affixes**: "monsters explode on death", "traps deal double", "shrines are cursed", for variety on repeat runs.
+4. **Keys and sealed rooms**: rare keys from wild drops open a sealed vault room in a dungeon.
+5. **Elite and champion monsters in the wild**: rare enemies with affixes (fast, vampiric, shielded) and a better drop.
+6. **Wandering world bosses**: a boss that moves on the map across zones for a few hours; the first party to reach it gets the fight.
+7. **Bestiary and zone mastery**: kill counts per monster and per zone give small permanent bonuses and lore.
+8. **Item sets from dungeon bosses**: 2-3 piece sets with set bonuses, each dungeon dropping its own set.
+9. **Dungeon records**: fastest clear and fewest rests per dungeon on the leaderboard.
+10. **Camping in dungeons** (Darkest Dungeon): a camp spot mid-dungeon with camp skills instead of free rests.
