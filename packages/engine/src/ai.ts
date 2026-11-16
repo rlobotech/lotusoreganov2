@@ -111,7 +111,8 @@ export function canSummon(
 
 /** Does the unit hold the weapon the skill asks for (if it asks for one)? */
 export function holdsWeaponFor(unit: UnitState, skill: SkillDef): boolean {
-  if (!skill.weapons) return true;
+  // Only heroes need the weapon a skill names: a monster's skills are given to it on purpose.
+  if (!skill.weapons || unit.def.model !== 'hero') return true;
   const kind = unit.def.weaponKind;
   return !!kind && skill.weapons.includes(kind);
 }

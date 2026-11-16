@@ -9,6 +9,7 @@ import {
   type WeaponKind,
 } from '@game/engine';
 import { armorResist } from './progression.ts';
+import { MONSTER_AI } from './monster-ai.ts';
 import { fallbackAttack } from './skills.ts';
 
 /** Monsters hold a natural weapon so the skills that ask for one work: bows, blades, clubs. */
@@ -686,7 +687,10 @@ export function monsterUnit(t: MonsterTemplate, id: string, level: number): Unit
   // Its plain attack, always ready, goes last (skills cool down after every use).
   const plain = fallbackAttack(t.skills);
   const skills = t.skills.includes(plain) ? t.skills : [...t.skills, plain];
+  // Its own rows (monster-ai.ts); the older skill list only for one that has none.
+  const own = MONSTER_AI[t.id];
   const rules = t.ai.some((r) => r.skill === plain) ? t.ai : [...t.ai, { skill: plain }];
+  const rows = own ?? upgradeAi(rules);
   return {
     id,
     name: t.name,
@@ -695,7 +699,7 @@ export function monsterUnit(t: MonsterTemplate, id: string, level: number): Unit
     attributes: monsterAttributes(t, level),
     move: t.move,
     skills,
-    ai: upgradeAi(rules),
+    ai: rows,
     sprite: t.sprite,
     weapon: weaponRange(level, t.weapon),
     weaponKind: naturalKind(t),

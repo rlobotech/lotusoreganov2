@@ -669,7 +669,8 @@ export const SKILLS: Record<string, SkillDef> = Object.fromEntries(list.map((s) 
  */
 export function fallbackAttack(skills: readonly string[]): string {
   const defs = skills.map((id) => SKILLS[id]).filter((s) => !!s);
-  if (defs.some((s) => s.kind === 'damage' && s.source === 'weapon' && s.range > 1)) {
+  // A reach of 2 (a lunge) is still melee; a shot reaches farther.
+  if (defs.some((s) => s.kind === 'damage' && s.source === 'weapon' && s.range > 2)) {
     return 'basic_shot';
   }
   const fights = defs.filter((s) => s.kind === 'damage');

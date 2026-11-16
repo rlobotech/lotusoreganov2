@@ -77,7 +77,7 @@ A leaderboard is planned. There is one game mode; hardcore was removed, so a par
 ## Combat
 
 - Combat is turn based and fully calculated on the server. Players decide nothing during a fight. What they control is outside of combat: AI, equipment, attributes, skills, orders.
-- Each character and monster follows its own AI configuration. Players configure their characters; monsters have a fixed one.
+- Each character and monster follows its own AI configuration. Players configure their characters; every monster has its own hand-written rows (`packages/world/src/monster-ai.ts`): healers heal the hurt, archers step back and pick off casters, brutes stun casters and hit the hardest hitters, beasts go for archers and the wounded, bosses use their big skills from round 2 on a timer. Monsters have no mana and use any of their skills whatever their weapon; when everything cools down they fall back on a plain attack, shot or bolt.
 - Every character acts at least once per turn. When the turn ends, end-of-turn effects happen.
 - Combat takes place on a square grid, drawn in 2.5D. There are different arenas, all with a size limit but with different shapes.
 - The whole fight is written to a combat log. The UI uses it to display a replay, like watching a movie, and the log is saved in the database so players can watch it again.

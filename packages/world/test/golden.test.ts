@@ -7,18 +7,18 @@ import { STARTER_WORLD as W } from '../src/starter-world.ts';
  * Six hours of play for eight parties of mixed classes (summoners, a rogue with Dash, casters...),
  * hashed: the events and every fight log. The hashes were taken before units could be bigger than a
  * tile, so a change that alters how single-tile fights play out shows up here. (The engine version
- * and the units’ skill lists inside the logs are left out: they are allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). All eight values changed again when heroes moved to the new attribute model (10 in every attribute, percent bonuses, 110 starting health, evasion-based hits) and again when heroes got flat gains per level (+20 health, +1 physical, +1 magical) and monster power was retuned, and again when summons of heroes got their own power knob (six of the eight parties have summoners); and again when the skill trees became rows (heroes start with row 1 of their tree only, class books replace skill books and monsters no longer drop books); and again when the AI became rows (a unit that wanted to heal itself walked away first and then healed from the old spot; it now heals in place); and again when heroes moved to the default gambit AI (a row for every active skill; saved heroes start over with it); and again when the AI used only carried skills and heroes stopped stepping back before a ranged skill unless a row says so (heroes walk to the nearest tile that reaches); and three values again when the Warlock, Necromancer, Shaman and Druid got their new skills (Bone Spear, Curse of Weakness and the like are learned early and carried); and all eight when a cooldown of N began to skip the user's next N turns and every skill but the plain attacks got at least 1 (fights last longer, so fewer fit in the six hours); and all eight when attributes began at 1 and the first monsters were eased to match; and all eight when mana costs went up by tree row and monsters lost their mana; fights of monsters alone are unchanged but for the self-heal change (see the engine golden test). If a change of the rules is meant to alter
+ * and the units’ skill lists inside the logs are left out: they are allowed to change.) All eight values changed when the party began to meet enemies on the way (quests rebuild, phase 1): travel now has fights, so the logs differ; the engine fights themselves were checked unchanged before that (and, earlier, two values moved because the Warrior got Stand Firm). Three values moved when air and poison became damage types (the poison status, Poison Dart, loot and resistances), and again when rare and epic drops began to roll a special effect (the loot rolls draw one more number, and worn effects change fights). All eight values changed again when heroes moved to the new attribute model (10 in every attribute, percent bonuses, 110 starting health, evasion-based hits) and again when heroes got flat gains per level (+20 health, +1 physical, +1 magical) and monster power was retuned, and again when summons of heroes got their own power knob (six of the eight parties have summoners); and again when the skill trees became rows (heroes start with row 1 of their tree only, class books replace skill books and monsters no longer drop books); and again when the AI became rows (a unit that wanted to heal itself walked away first and then healed from the old spot; it now heals in place); and again when heroes moved to the default gambit AI (a row for every active skill; saved heroes start over with it); and again when the AI used only carried skills and heroes stopped stepping back before a ranged skill unless a row says so (heroes walk to the nearest tile that reaches); and three values again when the Warlock, Necromancer, Shaman and Druid got their new skills (Bone Spear, Curse of Weakness and the like are learned early and carried); and all eight when a cooldown of N began to skip the user's next N turns and every skill but the plain attacks got at least 1 (fights last longer, so fewer fit in the six hours); and all eight when attributes began at 1 and the first monsters were eased to match; and all eight when mana costs went up by tree row and monsters lost their mana; and all eight when every monster got its own AI rows (and monsters stopped needing the weapon a skill names); fights of monsters alone are unchanged but for the self-heal change (see the engine golden test). If a change of the rules is meant to alter
  * the fights, run the test, check the new values by eye and replace them.
  */
 const GOLDEN = [
-  'f83393c05e16:9',
-  '141ea90d0312:8',
-  '875ff210244d:7',
-  '885359337d35:11',
-  'd5303211ef30:8',
-  '3c162178e048:8',
-  'b8f4197c5bfc:8',
-  'dc21e1bb1fec:8',
+  '1a2cb5288d1a:9',
+  '92d19158125e:10',
+  '9fe9e25b29cc:8',
+  '126dd7c39b4f:12',
+  '7b236099f0b0:8',
+  '04ea7aab95ba:11',
+  'd49f77599e8c:9',
+  'fb0d220853b6:8',
 ];
 
 const classes = [

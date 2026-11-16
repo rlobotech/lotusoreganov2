@@ -190,7 +190,11 @@ describe('weapon requirements', () => {
   it('a skill that needs a bow is only used with a bow in hand', () => {
     const run = (weaponKind?: 'bow' | 'dagger') => {
       const me = stateOf(
-        unitDef('me', 'party', ['attack', 'aimed'], [{ skill: 'aimed' }], { weaponKind }),
+        unitDef('me', 'party', ['attack', 'aimed'], [{ skill: 'aimed' }], {
+          weaponKind,
+          // Weapon needs are a hero rule.
+          model: 'hero',
+        }),
         5,
         2,
       );
@@ -207,6 +211,7 @@ describe('weapon requirements', () => {
     const lockedAttack: SkillDef = { ...melee, id: 'stabby', weapons: ['dagger'] };
     const me = stateOf(
       unitDef('me', 'party', ['stabby', 'attack'], [{ skill: WEAPON_ATTACK }], {
+        model: 'hero',
         weaponKind: 'bow',
       }),
       5,

@@ -1,6 +1,6 @@
 # Cooldowns, mana, attributes from 1, monster AI and more AI conditions
 
-Status: phases 1-4 (cooldowns, attributes from 1, mana, AI conditions and row timing) done, not deployed. "X of us under half HP" uses a fixed 50%; "Farthest" already existed. Mana: `manaFor` in world skills.ts; hero regen 4% a round + 0.5% per Energy. Monsters up to level 11 are eased (EARLY_EASE 0.2 in monsters.ts, gone by level 12). Monsters and summons that fought only with skills got a plain fallback that is always ready: a shot (archers), a bolt (casters) or the weapon attack.
+Status: phases 1-5 (cooldowns, attributes from 1, mana, AI conditions and row timing, monster AI) done, not deployed. Monsters no longer need the weapon a skill names (a hero rule). "X of us under half HP" uses a fixed 50%; "Farthest" already existed. Mana: `manaFor` in world skills.ts; hero regen 4% a round + 0.5% per Energy. Monsters up to level 11 are eased (EARLY_EASE 0.2 in monsters.ts, gone by level 12). Monsters and summons that fought only with skills got a plain fallback that is always ready: a shot (archers), a bolt (casters) or the weapon attack.
 
 ## Decisions (from the chat)
 - **Cooldown N** = after the skill is used, it is not ready for the next N turns of its user (cooldown 1:
