@@ -17,7 +17,7 @@ Idle party RPG for web (dark D&D feel, pixel art, mobile-friendly). See README.m
 - [Attribute system rebuild and the new Attributes tab](plans/plan_2026_11_11_10_00_attribute_system_rebuild.md) - done
 - [Spellbook rebuild: skill rows, class books, all heroes at once](plans/plan_2026_11_11_13_00_spellbook_rebuild.md) - done
 - [AI rebuild: gambit lists for every hero](plans/plan_2026_11_11_16_30_ai_rebuild.md) - phases 1-5 done, deployed r20261111-212747
-- [Level zones, dungeon crawls, hidden rooms and a clean replay view](plans/plan_2026_11_16_10_36_world_zones_dungeons_hidden_rooms.md) - phases 1, 2, 2b done
+- [Level zones, dungeon crawls, hidden rooms and a clean replay view](plans/plan_2026_11_16_10_36_world_zones_dungeons_hidden_rooms.md) - phases 1, 2, 2b, 3 done
 - [Cooldowns, mana, attributes from 1, monster AI and more AI conditions](plans/plan_2026_11_15_18_00_cooldowns_mana_monster_ai.md) - done, deployed
 - [60 new skills across the classes](plans/plan_2026_11_15_15_00_sixty_new_skills.md) - done, deployed
 - [Cities tab (quests + city) and UI clean-up](plans/plan_2026_11_15_14_00_cities_tab_and_cleanup.md) - done, deployed

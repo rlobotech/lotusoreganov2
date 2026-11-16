@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: in progress (phases 1, 2 and 2b done)
+Status: in progress (phases 1, 2, 2b and 3 done)
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -71,6 +71,13 @@ Phase 2b notes (done):
 ### Phase 3. Level zones on the map (web)
 - The world map draws thin zone borders and a level tag ("2-4") in each zone, dimmed when far above the party; the hex tooltip shows the zone name and band; the hunting area picker shows the band of the hexes picked.
 - The region view (Cities tab and map legend) lists the zones of the region with their bands.
+
+Phase 3 notes (done):
+- `WorldInfo` carries `levelZoneOf` and `levelZones` (id, name, region, band).
+- Map: thin light lines between level zones, stronger dark lines between regions; each zone's band ("2-4") on the hex nearest the middle of its land, shown when hexes are at least 26 px wide (hidden on the whole-continent view): white when it fits the party (top of band at most one above), red when its monsters outlevel the party, grey when far below; dimmed in closed regions.
+- The hex popup reads "Goblin Ridge, Greenwood · monsters level 4-5" (red or grey the same way); the hunting area popup lists the level zones picked and the levels they span.
+- Checked in the browser at level 1 (1-2 white around Oakhaven, 1-3, 2-4, 4-5 red; popup text and colour).
+- Not done: the Cities tab has no region view to list the zones in, so the list was left out (the map tags cover it).
 
 ### Phase 4. Dungeons as rooms and corridors, epic loot, 24 hour lockout (world + server)
 - A dungeon becomes a **path of rooms joined by corridors**. Room kinds:

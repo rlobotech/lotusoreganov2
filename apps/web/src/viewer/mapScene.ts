@@ -57,6 +57,37 @@ function hexPoints(cx: number, cy: number, size: number): number[] {
   return pts;
 }
 
+/** The six neighbours of a hex (odd-r offset, matching packages/world), inside the map or not. */
+function hexNeighbors(col: number, row: number): Array<[number, number]> {
+  const d =
+    row & 1
+      ? [
+          [1, 0],
+          [-1, 0],
+          [1, -1],
+          [0, -1],
+          [1, 1],
+          [0, 1],
+        ]
+      : [
+          [1, 0],
+          [-1, 0],
+          [0, -1],
+          [-1, -1],
+          [0, 1],
+          [-1, 1],
+        ];
+  return d.map(([dc, dr]) => [col + dc!, row + dr!]);
+}
+
+/** The colour of a level zone's tag for a party level: white when it fits, red when its monsters outlevel the party, grey when far below. */
+export function bandColor(minLevel: number, maxLevel: number, level: number | null): number {
+  if (level === null) return 0xf4ecd8;
+  if (maxLevel > level + 1) return 0xff6a5a;
+  if (maxLevel < level - 2) return 0xb0b0b0;
+  return 0xffffff;
+}
+
 /** The hex under a point in world pixels (null outside the map). */
 export function hexAtPoint(
   p: Vec,
@@ -92,6 +123,8 @@ export class MapScene {
   private opts: MapOptions;
   private world = new Container();
   private tiles = new Graphics();
+  /** Lines between level zones (thin) and between regions (stronger). */
+  private borders = new Graphics();
   private locks = new Graphics();
   private marks = new Graphics();
   private overlay = new Container();
@@ -108,6 +141,8 @@ export class MapScene {
   private whole = false;
   /** Where each region's name is written (the middle of its land), in world pixels. */
   private regionAt = new Map<string, Vec>();
+  /** Where each level zone's band is written (the middle of its land), in world pixels. */
+  private levelZoneAt = new Map<string, Vec>();
   private disposed = false;
   private cleanup: Array<() => void> = [];
   private time = 0;
@@ -137,7 +172,7 @@ export class MapScene {
     this.host.appendChild(app.canvas);
     app.canvas.style.touchAction = 'none';
     app.canvas.style.display = 'block';
-    this.world.addChild(this.tiles, this.locks, this.marks);
+    this.world.addChild(this.tiles, this.borders, this.locks, this.marks);
     app.stage.addChild(this.world, this.overlay);
 
     this.camera = new CameraController(app.canvas, {
@@ -212,6 +247,7 @@ export class MapScene {
       }
     }
     this.drawOverlays(info);
+    this.drawBorders(info);
     this.findRegionNames(info);
     this.camera.fit();
   }
@@ -235,6 +271,67 @@ export class MapScene {
     }
     this.regionAt.clear();
     for (const [z, sum] of sums) this.regionAt.set(z, { x: sum.x / sum.n, y: sum.y / sum.n });
+
+    // Each level zone's tag goes on its hex nearest the middle of its land.
+    const lz = new Map<string, { x: number; y: number; n: number; best?: Vec; d?: number }>();
+    const of = info.levelZoneOf ?? [];
+    for (let i = 0; i < of.length; i++) {
+      if (!of[i]) continue;
+      const c = hexCenter(i % info.width, Math.floor(i / info.width));
+      const sum = lz.get(of[i]!) ?? { x: 0, y: 0, n: 0 };
+      sum.x += c.x;
+      sum.y += c.y;
+      sum.n++;
+      lz.set(of[i]!, sum);
+    }
+    for (let i = 0; i < of.length; i++) {
+      const sum = of[i] ? lz.get(of[i]!) : undefined;
+      if (!sum) continue;
+      const c = hexCenter(i % info.width, Math.floor(i / info.width));
+      const d = Math.hypot(c.x - sum.x / sum.n, c.y - sum.y / sum.n);
+      if (sum.d === undefined || d < sum.d) {
+        sum.d = d;
+        sum.best = c;
+      }
+    }
+    this.levelZoneAt.clear();
+    for (const [z, sum] of lz) if (sum.best) this.levelZoneAt.set(z, sum.best);
+  }
+
+  /** Thin lines between the level zones of a region, stronger ones between regions. */
+  private drawBorders(info: WorldInfo) {
+    const g = this.borders;
+    g.clear();
+    const of = info.levelZoneOf ?? [];
+    for (let row = 0; row < info.height; row++) {
+      for (let col = 0; col < info.width; col++) {
+        const i = row * info.width + col;
+        const a = of[i];
+        if (!a) continue;
+        const c = hexCenter(col, row);
+        const corners = hexPoints(c.x, c.y, S - 0.5);
+        for (const [nc, nr] of hexNeighbors(col, row)) {
+          if (nc < 0 || nr < 0 || nc >= info.width || nr >= info.height) continue;
+          const j = nr * info.width + nc;
+          const b = of[j];
+          // Each edge once (from the hex with the lower index), and none along the sea.
+          if (!b || b === a || j < i) continue;
+          const n = hexCenter(nc, nr);
+          // The shared edge: the two corners nearest the neighbour's centre.
+          const pts = [0, 1, 2, 3, 4, 5]
+            .map((k) => ({ x: corners[2 * k]!, y: corners[2 * k + 1]! }))
+            .sort((p, q) => Math.hypot(p.x - n.x, p.y - n.y) - Math.hypot(q.x - n.x, q.y - n.y));
+          const region = info.zoneOf[i] !== info.zoneOf[j];
+          g.moveTo(pts[0]!.x, pts[0]!.y)
+            .lineTo(pts[1]!.x, pts[1]!.y)
+            .stroke(
+              region
+                ? { width: 2.5, color: 0x1a1208, alpha: 0.75, cap: 'round' }
+                : { width: 1.2, color: 0xf4ecd8, alpha: 0.4, cap: 'round' },
+            );
+        }
+      }
+    }
   }
 
   /** Roads, fords, bridges and passes on top of the biome colours. */
@@ -343,15 +440,23 @@ export class MapScene {
 
   // ---------- drawing ----------
 
-  private label(key: string, text: string, pos: Vec, used: Set<string>, alpha = 1, bold = false) {
+  private label(
+    key: string,
+    text: string,
+    pos: Vec,
+    used: Set<string>,
+    alpha = 1,
+    bold = false,
+    look: { size?: number; fill?: number } = {},
+  ) {
     let t = this.labels.get(key);
     if (!t) {
       t = new Text({
         text,
         style: {
           fontFamily: 'Georgia, serif',
-          fontSize: 11,
-          fill: 0xf4ecd8,
+          fontSize: look.size ?? 11,
+          fill: look.fill ?? 0xf4ecd8,
           stroke: { color: 0x000000, width: 3 },
           fontWeight: bold ? 'bold' : 'normal',
           align: 'center',
@@ -362,6 +467,7 @@ export class MapScene {
       this.overlay.addChild(t);
     }
     if (t.text !== text) t.text = text;
+    if (look.fill !== undefined && t.style.fill !== look.fill) t.style.fill = look.fill;
     t.position.set(Math.round(pos.x), Math.round(pos.y));
     t.alpha = alpha;
     used.add(key);
@@ -518,8 +624,30 @@ export class MapScene {
       }
     }
 
-    // The name of every region (with its levels), written over the middle of its land.
     const { width: vw, height: vh } = this.app.screen;
+    // The level band of every level zone, when the hexes are big enough to read it: white fits the
+    // party, red has monsters above it, grey is far below it.
+    if (HEX_W * this.camera.zoom >= 26) {
+      const level = this.party?.level ?? null;
+      for (const z of info.levelZones ?? []) {
+        const at = this.levelZoneAt.get(z.id);
+        if (!at) continue;
+        const pos = this.camera.toScreen({ x: at.x, y: at.y - 4 });
+        if (pos.x < -40 || pos.y < -20 || pos.x > vw + 40 || pos.y > vh + 20) continue;
+        const closed = this.zoneLocked(z.region);
+        this.label(
+          `lz-${z.id}`,
+          z.minLevel === z.maxLevel ? `${z.minLevel}` : `${z.minLevel}-${z.maxLevel}`,
+          pos,
+          used,
+          closed ? 0.35 : 0.85,
+          true,
+          { size: 13, fill: bandColor(z.minLevel, z.maxLevel, level) },
+        );
+      }
+    }
+
+    // The name of every region (with its levels), written over the middle of its land.
     for (const z of info.zones) {
       const at = this.regionAt.get(z.id);
       if (!at) continue;

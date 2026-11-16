@@ -140,6 +140,19 @@
       .map((id) => world.zones.find((z) => z.id === id))
       .filter((z): z is NonNullable<typeof z> => !!z),
   );
+  /** The level zones the picked hexes lie in, and the levels their monsters span. */
+  const areaBands = $derived(
+    [...new Set(picked.map((h) => world.levelZoneOf?.[h.row * world.width + h.col]))]
+      .map((id) => world.levelZones?.find((z) => z.id === id))
+      .filter((z): z is NonNullable<typeof z> => !!z),
+  );
+  const areaLevels = $derived.by(() => {
+    const list = areaBands.length > 0 ? areaBands : areaZones;
+    if (list.length === 0) return '';
+    const lo = Math.min(...list.map((z) => z.minLevel));
+    const hi = Math.max(...list.map((z) => z.maxLevel));
+    return lo === hi ? `${lo}` : `${lo}-${hi}`;
+  });
   const areaLocked = $derived(
     areaZones.some((z) => !!z.unlockedBy && !(party?.cleared ?? []).includes(z.unlockedBy)),
   );
@@ -150,6 +163,12 @@
   );
   const zone = $derived(
     index >= 0 ? (world.zones.find((z) => z.id === world.zoneOf[index]) ?? null) : null,
+  );
+  /** The level zone of the hex: its name and the levels of the monsters there. */
+  const band = $derived(
+    index >= 0
+      ? (world.levelZones?.find((z) => z.id === world.levelZoneOf?.[index]) ?? null)
+      : null,
   );
   const terrain = $derived(index >= 0 ? (world.terrain[index] ?? '').replace('_', ' ') : '');
   const locked = $derived(!!zone?.unlockedBy && !(party?.cleared ?? []).includes(zone.unlockedBy));
@@ -252,10 +271,8 @@
         <button class="close" aria-label="Close" onclick={() => (picked = [])}>&times;</button>
       </div>
       <div class="muted">
-        {areaZones.map((z) => z.name).join(', ')} · level
-        {Math.min(...areaZones.map((z) => z.minLevel))}-{Math.max(
-          ...areaZones.map((z) => z.maxLevel),
-        )}
+        {(areaBands.length > 0 ? areaBands : areaZones).map((z) => z.name).join(', ')} · monsters level
+        {areaLevels}
       </div>
       {#if areaLocked}
         <div class="bad">Not accessible: a region here is closed until its guardian falls.</div>
@@ -276,7 +293,20 @@
         </div>
         <button class="close" aria-label="Close" onclick={() => (picked = [])}>&times;</button>
       </div>
-      <div class="muted">{zone.name} · level {zone.minLevel}-{zone.maxLevel}</div>
+      {#if band}
+        <div class="muted">
+          {band.name}, {zone.name} · monsters level
+          <span
+            class:bad={!!party && band.maxLevel > party.level + 1}
+            class:low={!!party && band.maxLevel < party.level - 2}
+            >{band.minLevel === band.maxLevel
+              ? band.minLevel
+              : `${band.minLevel}-${band.maxLevel}`}</span
+          >
+        </div>
+      {:else}
+        <div class="muted">{zone.name} · level {zone.minLevel}-{zone.maxLevel}</div>
+      {/if}
       {#if site?.dungeon}
         <div class="muted">
           {site.dungeon.stages} stages · recommended level {site.dungeon.recommendedLevel}
@@ -387,5 +417,8 @@
     padding: 0 8px;
     line-height: 1.4;
     align-self: flex-start;
+  }
+  .low {
+    color: #a8a8a8;
   }
 </style>

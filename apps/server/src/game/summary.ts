@@ -412,6 +412,14 @@ export function publicWorld(world: WorldDef): WorldInfo {
     terrain: world.terrain,
     overlay: world.overlay,
     zoneOf: world.zoneOf,
+    levelZoneOf: world.levelZoneOf ?? world.zoneOf.map(() => ''),
+    levelZones: Object.values(world.levelZones ?? {}).map((z) => ({
+      id: z.id,
+      name: z.name,
+      region: z.region,
+      minLevel: z.minLevel,
+      maxLevel: z.maxLevel,
+    })),
     startCity: world.startCity,
     zones: Object.values(world.zones).map((z) => ({
       id: z.id,

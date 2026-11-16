@@ -425,6 +425,17 @@ export interface WorldInfo {
   /** Parallel to `terrain`: 'none', 'road', 'ford', 'bridge' or 'pass'. */
   overlay: string[];
   zoneOf: string[];
+  /** Parallel to `terrain`: the level zone of each hex ('' for the sea). */
+  levelZoneOf: string[];
+  /** The level zones inside the regions: wild monsters there are a level inside the band. */
+  levelZones: Array<{
+    id: string;
+    name: string;
+    /** The region (an id in `zones`). */
+    region: string;
+    minLevel: number;
+    maxLevel: number;
+  }>;
   startCity: string;
   zones: Array<{
     id: string;
