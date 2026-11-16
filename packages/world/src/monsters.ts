@@ -35,7 +35,24 @@ export interface MonsterTemplate {
   size?: number;
   /** Statuses it has for the whole fight (a huge monster tramples and cannot be moved). */
   statuses?: StatusDef[];
+  /** A multiplier on its health and on the damage and healing it does (default 1), for tuning one monster. */
+  power?: number;
 }
+
+/**
+ * Monsters toned down after the zone balance runs (phase 7 of the level zones plan): the encounters
+ * built around them lost far more fights than the rest of their regions.
+ */
+export const MONSTER_POWER_TUNING: Record<string, number> = {
+  // Two of them whirlwinding next to a Storm Caller: 17-40% defeats at the Highlands' own levels.
+  stone_gargoyle: 0.85,
+  // A pack of three volleying: 17-30% defeats and two thirds of the party's health lost in a win.
+  shade_archer: 0.8,
+  // Heals the Fen warband back up: 30% defeats at level 35.
+  fen_witch: 0.9,
+  // Its bolts go to the weakest hero: with the witch it still took 23% at level 35.
+  fen_wisp: 0.9,
+};
 
 /** It walks through units in its way, moving them aside. */
 export const TRAMPLE: StatusDef = { id: 'trample', kind: 'trample', duration: 1 };
@@ -718,5 +735,8 @@ export function monsterUnit(t: MonsterTemplate, id: string, level: number): Unit
     resist: armorResist(t.armor ?? {}, level),
     ...(t.size && t.size > 1 ? { size: t.size } : {}),
     ...(t.statuses?.length ? { statuses: t.statuses } : {}),
+    ...((t.power ?? MONSTER_POWER_TUNING[t.id]) !== undefined
+      ? { power: t.power ?? MONSTER_POWER_TUNING[t.id] }
+      : {}),
   };
 }

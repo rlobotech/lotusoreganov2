@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: in progress (phases 1 to 6 done)
+Status: done (all phases); not deployed yet
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -138,6 +138,13 @@ Phase 6 notes (done):
 ### Phase 7. Balance, README and art lists
 - Balance runs: wild zones at their own bands, every dungeon end to end (rooms + fights), boss fights with hidden rooms.
 - README, `PLAN.md`, art docs (`dungeon_art.md`, zone names for the map art).
+
+Phase 7 notes (done):
+- Wild encounters at each zone's own levels (`balance:encounters --own`): Greenwood, East Moors, Northern Woods, Frozen North, Sand Wastes and Ashen Volcano lose 0-10%. Three were far worse: the Western Highlands vanguard (two Stone Gargoyles whirlwinding beside a Storm Caller, 17-40%), the Southwest Coast pack (Shade Archers volleying, 17-30%, two thirds of the health lost in a win) and the Southern Fen warband at 35 (the Fen Witch healing it, 30%).
+- Tuning: `MONSTER_POWER_TUNING` in monsters.ts (a per-monster multiplier on health, damage and healing): Stone Gargoyle 0.85, Shade Archer 0.8, Fen Witch 0.9, Fen Wisp 0.9. After: Highlands vanguard 3-13%, Coast pack 0%, Fen pack 0-3%.
+- Dungeons, 12 runs each with a party three levels above: 26 of the 35 clear 8-12 times; the hardest are Drowned Chapel 5/12, Shipwreck Hold 6/12, Frostgiant Keep 6/12 and the last boss, The Dragon's Maw, 5/12. Before this pass several dungeons cleared 0-2 of 6.
+- The whole-party run (`balance`, levels 1-11) and the golden hashes do not change (the tuned monsters live above level 20).
+- Art: `docs/art/dungeon_art.md` lists every dungeon with its theme (one per arena). The level zones need no art (drawn on the map in code).
 
 ## Ideas for later (for the user to pick)
 1. **Light/torch meter** (Darkest Dungeon): torches bought in the city; bright = safer, dark = more traps and ambushes but better loot.

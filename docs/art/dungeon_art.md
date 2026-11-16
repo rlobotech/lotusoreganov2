@@ -9,7 +9,7 @@ The dungeon view shows the party walking right along a stone corridor, from door
 ## Generator settings
 - Side view, flat (no perspective), lit from the torches. The same pixel style as the characters (outline, 2-3 tone shading, no anti-aliasing).
 - The scene is 180 units high, and the floor line is at 142. Draw at 1:1 and the game scales it with sharp pixels.
-- Themes: `crypt` (grey stone and bones), `cave` (rough rock and roots), `fen` (wet green stone and moss), `ice`, `dunes` (sandstone), `keep` (dressed stone and banners), `spire` (dark violet stone). A dungeon uses its arena's theme.
+- Themes, one per battle arena (a dungeon uses the arena of its first fight): `clearing` (rough earth cave with roots), `forest` (hollow tree, roots and bark), `crypt` (grey stone and bones), `keep` (dressed stone and banners), `fen` (wet green stone and moss), `ice` (blue ice and frost), `dunes` (sandstone and sand), `spire` (dark violet stone).
 
 ## Pieces
 
@@ -33,3 +33,45 @@ The dungeon view shows the party walking right along a stone corridor, from door
 | `mark_trap.png` | Trap | spikes coming out of the floor | #ff9a4a #8a8a8a |
 | `mark_shrine.png` | Shrine | glowing chalice | #8ad0ff #e8e0d0 |
 | `mark_curio.png` | Curio | strange idol with a question glow | #c08aff #5a4a6a |
+
+## Every dungeon and its theme
+
+The corridor of each dungeon uses the theme of its arena. Generated from the world data (36 with the quest hideout Smoke Hollow, which uses `clearing`).
+
+| Dungeon | Stands in (boss dungeons sit on the pass out of a region) | Level | Kind | Theme |
+|---|---|---|---|---|
+| Goblin Warren | Greenwood | 3 | dungeon | `clearing` |
+| Goblin King's Keep | Greenwood | 5 | boss | `clearing` |
+| Old Crypt | East Moors | 8 | dungeon | `crypt` |
+| Sunken Barrow | Southern Fen | 25 | dungeon | `fen` |
+| Hag's Hollow | East Moors | 33 | boss | `fen` |
+| Hollow Oak | Northern Woods | 40 | dungeon | `forest` |
+| Elder's Grove | Greenwood | 43 | boss | `forest` |
+| Eagle Caves | Western Highlands | 50 | dungeon | `spire` |
+| Guardian's Gate | Northern Woods | 53 | boss | `spire` |
+| Glacier Caves | Frozen North | 60 | dungeon | `ice` |
+| Frostgiant Keep | Western Highlands | 63 | boss | `ice` |
+| Buried Temple | Sand Wastes | 70 | dungeon | `dunes` |
+| Warden's Citadel | Western Highlands | 73 | boss | `dunes` |
+| Haunted Bastion | Southwest Coast | 80 | dungeon | `crypt` |
+| Throne of Dust | Southern Fen | 83 | boss | `crypt` |
+| Magma Halls | Ashen Volcano | 90 | dungeon | `dunes` |
+| The Dragon's Maw | Ashen Volcano | 98 | boss | `dunes` |
+| Mossy Barrow | Greenwood | 1 | dungeon | `clearing` |
+| Old Watchtower | Greenwood | 3 | dungeon | `clearing` |
+| Sunken Cairn | East Moors | 8 | dungeon | `clearing` |
+| Gallows Cellar | East Moors | 14 | dungeon | `clearing` |
+| Drowned Chapel | Southern Fen | 25 | dungeon | `fen` |
+| Leech Warrens | Southern Fen | 29 | dungeon | `fen` |
+| Thornroot Den | Northern Woods | 38 | dungeon | `forest` |
+| Hunter's Lodge | Northern Woods | 41 | dungeon | `forest` |
+| Windcarved Halls | Western Highlands | 48 | dungeon | `spire` |
+| Quarry Depths | Western Highlands | 52 | dungeon | `spire` |
+| Icebound Vault | Frozen North | 58 | dungeon | `ice` |
+| Frostfang Lair | Frozen North | 61 | dungeon | `ice` |
+| Sunken Oasis | Sand Wastes | 68 | dungeon | `dunes` |
+| Scorpion Nest | Sand Wastes | 71 | dungeon | `dunes` |
+| Smugglers' Grotto | Southwest Coast | 78 | dungeon | `crypt` |
+| Shipwreck Hold | Southwest Coast | 81 | dungeon | `crypt` |
+| Ember Forge | Ashen Volcano | 90 | dungeon | `dunes` |
+| Obsidian Sanctum | Ashen Volcano | 94 | dungeon | `dunes` |
