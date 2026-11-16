@@ -661,6 +661,17 @@ for (const s of list) {
   if (node && !BASIC_ATTACKS.has(s.id)) s.manaCost = manaFor(s, node.row);
 }
 
+/**
+ * Damage spells of the class trees hit harder than their written power: a bolt every other turn
+ * (cooldowns) has to be worth more than a staff blow, or casters fall behind fighters.
+ */
+export const SPELL_POWER = 1.3;
+for (const s of list) {
+  if (SKILL_TREE[s.id] && s.kind === 'damage' && s.source === 'spell') {
+    s.power = Math.round(s.power * SPELL_POWER * 10) / 10;
+  }
+}
+
 export const SKILLS: Record<string, SkillDef> = Object.fromEntries(list.map((s) => [s.id, s]));
 
 /**

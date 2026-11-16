@@ -104,7 +104,7 @@ Combat AI works like Final Fantasy XII: the player chooses which skill has prior
 - **Shapes:** a single target, an area around a target or a tile, a **cone**, a **line** (everyone in a row) or a **ring** around the caster.
 - **Ground that stays** for a few rounds: burning, poison cloud, ice (slow, chilled), water (wet), holy ground (heals allies, burns enemies), vines (root enemies), smoke (blinds enemies), hidden traps. A unit gets it when it walks in and at the end of its turn on it; the AI avoids harmful ground when it can. **Combos:** fire on poison explodes, fire on ice leaves water, water puts out fire, wet and chilled freeze, lightning stuns the wet and runs through the water they stand in.
 - **Corpses:** a dead unit (not a summon) leaves a corpse for 3 rounds; Corpse Explosion blows one up.
-- **Summons:** imp, skeletons, Voidwalker (taunts), Infernal (2x2, lands with fire and a stun), skeleton archers and the Risen (several per cast), Totem of Wrath (does not move). Death Pact makes them stronger.
+- **Summons:** imp, skeletons, Voidwalker (taunts), Infernal (2x2, lands with fire and a stun), skeleton archers and the Risen (several per cast), Totem of Wrath (does not move). Death Pact makes them stronger. A summon takes shares of its caster's best attribute (a necromancer's Intelligence makes its skeletons).
 - **Forms:** the druid's Bear (more health, less damage taken, swipes that hit beside the target) and Wolf (faster, bites that bleed). One at a time; the picture changes (see `docs/art/enemy_art.md`).
 - **Balance:** `pnpm --filter @game/world balance:skills` shows what one hero deals and heals with each skill it knows; `balance:levels` plays whole parties against the encounters.
 

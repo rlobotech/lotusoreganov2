@@ -671,11 +671,23 @@ export const MONSTER_POWER = 1.5;
  * Heroes start with 1 in every attribute: the first monsters are eased to match, fully at level 1 and
  * not at all from level 12 on.
  */
-export const EARLY_EASE = 0.2;
+export const EARLY_EASE = 0.25;
 const early = (level: number): number => 1 - EARLY_EASE * Math.max(0, (12 - level) / 11);
 
+/** 0 at `from`, 1 at `to`, straight between. */
+const ramp = (level: number, from: number, to: number): number =>
+  Math.min(1, Math.max(0, (level - from) / (to - from)));
+/**
+ * Past the first levels heroes have more skills to use, and late heroes their top-row ones: monsters
+ * gain MID_BOOST from level 10 to 20 and LATE_BOOST more from level 60 to 80.
+ */
+export const MID_BOOST = 0.22;
+export const LATE_BOOST = 0.3;
+const late = (level: number): number =>
+  1 + MID_BOOST * ramp(level, 10, 20) + LATE_BOOST * ramp(level, 60, 80);
+
 export const monsterPower = (level: number): number =>
-  (MONSTER_POWER + -0.35 * (1 - Math.exp(-level / 25))) * early(level);
+  (MONSTER_POWER + -0.35 * (1 - Math.exp(-level / 25))) * early(level) * late(level);
 
 export function monsterAttributes(t: MonsterTemplate, level: number): Attributes {
   const at = (k: keyof Attributes) =>

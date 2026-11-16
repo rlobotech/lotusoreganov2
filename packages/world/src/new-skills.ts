@@ -510,7 +510,7 @@ export const NEW_SKILLS: SkillDef[] = [
     source: 'spell',
     damageType: 'piercing',
     attr: 'int',
-    power: 12,
+    power: 16,
     range: 5,
     shape: 'line',
     manaCost: 4,

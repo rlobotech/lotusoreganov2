@@ -1,6 +1,6 @@
 # Cooldowns, mana, attributes from 1, monster AI and more AI conditions
 
-Status: phases 1-5 (cooldowns, attributes from 1, mana, AI conditions and row timing, monster AI) done, not deployed. Monsters no longer need the weapon a skill names (a hero rule). "X of us under half HP" uses a fixed 50%; "Farthest" already existed. Mana: `manaFor` in world skills.ts; hero regen 4% a round + 0.5% per Energy. Monsters up to level 11 are eased (EARLY_EASE 0.2 in monsters.ts, gone by level 12). Monsters and summons that fought only with skills got a plain fallback that is always ready: a shot (archers), a bolt (casters) or the weapon attack.
+Status: done (phases 1-6), not deployed. Monsters no longer need the weapon a skill names (a hero rule). "X of us under half HP" uses a fixed 50%; "Farthest" already existed. Mana: `manaFor` in world skills.ts; hero regen 4% a round + 0.5% per Energy. Monsters up to level 11 are eased (EARLY_EASE 0.2 in monsters.ts, gone by level 12). Monsters and summons that fought only with skills got a plain fallback that is always ready: a shot (archers), a bolt (casters) or the weapon attack.
 
 ## Decisions (from the chat)
 - **Cooldown N** = after the skill is used, it is not ready for the next N turns of its user (cooldown 1:
@@ -89,3 +89,17 @@ Row timing (in every row's editor, next to the moves):
 ## Answered
 - Saved heroes take the drop (no free points).
 - The new costs show on the skill card and in the AI editor at once.
+
+## Balance pass (phase 6) results
+- Monster strength by level (`monsters.ts`): eased up to level 11 (`EARLY_EASE` 0.25), +22% from level
+  10 to 20 (`MID_BOOST`) and +30% more from level 60 to 80 (`LATE_BOOST`).
+- Damage spells of the class trees x1.3 (`SPELL_POWER` in skills.ts): with cooldowns a bolt every
+  other turn was worth less than a staff blow. Bone Spear 12 -> 16.
+- Summons take shares of the caster's best attribute (not each attribute on its own), so a summoner
+  with attributes from 1 does not call paper summons.
+
+Win rate against monsters 2 levels above (80 fights, warrior/mage/priest/rogue): L1 71, L2 83, L3 88,
+L5 95, L8 88, L10 88, L15 95, L20 81, L30 95, L40 81, L50 83, L60 81, L70 89, L80 94, L90 95,
+L100 81. Same level: 92-100 everywhere. Other mixes at L10/30/50/80: barbarian/warlock/shaman/ranger
+93/95/100/98; paladin/necromancer/druid/mage 85/52/63/95 (73/78 at L30/50 against same-level
+monsters): three casters and one fighter is the hard mix, the monsters go for casters on purpose.

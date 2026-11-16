@@ -895,8 +895,11 @@ export function runCombat(input: CombatInput): CombatResult {
     const n = (called.get(`${caster.id}~${def.group}`) ?? 0) + 1;
     called.set(`${caster.id}~${def.group}`, n);
     const power = caster.def.skillMods?.[skill.id]?.power ?? 1;
+    // Shares of the caster's best attribute (a necromancer's Intelligence makes its skeletons), so
+    // a summoner does not have to raise the attributes its summons fight with.
+    const top = Math.max(...Object.values(caster.def.attributes));
     const attr = (k: 'str' | 'dex' | 'int' | 'vit' | 'energy') =>
-      Math.max(1, Math.round(caster.def.attributes[k] * (def.shares[k] ?? 0.5) * power));
+      Math.max(1, Math.round(top * (def.shares[k] ?? 0.5) * power));
     const unitDef: UnitDef = {
       id: `${caster.id}~${def.group}${n}`,
       name: def.name,
