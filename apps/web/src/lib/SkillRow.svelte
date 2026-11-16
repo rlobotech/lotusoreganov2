@@ -51,8 +51,7 @@
             {#if it.info.manaCost > 0}<span>Mana {it.info.manaCost}</span>{/if}
             {#if it.info.free}<span>Costs no action</span>{/if}
           {/if}
-          {#if it.cooldown > 0}<span>Cooldown {it.cooldown} turn{it.cooldown === 1 ? '' : 's'}</span
-            >{/if}
+          {#if it.cooldown > 0}<span>Cooldown {it.cooldown}</span>{/if}
           <span class={it.left > 0 ? 'wait' : 'ready'}>
             {it.left > 0 ? `Ready in ${it.left} turn${it.left === 1 ? '' : 's'}` : 'Ready'}
           </span>

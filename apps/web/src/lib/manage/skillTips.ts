@@ -172,7 +172,7 @@ export function skillCard(
     if (s.cooldown) {
       stats.push({
         label: 'Cooldown',
-        value: `skips ${s.cooldown} turn${s.cooldown === 1 ? '' : 's'}`,
+        value: String(s.cooldown),
       });
     }
     if (s.radius) stats.push({ label: 'Area', value: 'Hits around the target' });
