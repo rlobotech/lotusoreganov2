@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: in progress (phases 1 and 2 done)
+Status: in progress (phases 1, 2 and 2b done)
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -59,6 +59,14 @@ Phase 2 notes (done):
 - XP and loot of a fight already grow with the number of monsters, so a higher difficulty pays more without extra rules.
 - Shown on the party screen and the map ("Difficulty x1.35") with a tooltip explaining the rule.
 - Tests: the steps and caps, the reset on region change and on defeat respawn, monster counts at 0.7 / 1.0 / 2.0, determinism. Balance run at x1.0, x1.5 and x2.0 so x2.0 is hard but winnable at the zone's band.
+
+Phase 2b notes (done):
+- `PartyState.difficulty` / `difficultyRegion`; `nextDifficulty` (rounded to two decimals, so 20 wins are exactly x2.0) runs after every won or lost fight, dungeon fights included; a draw changes nothing. `syncDifficultyRegion` runs on every travel step, after a defeat respawn, at the start of every sim step (covers teleports) and before a wild fight; the feed says "New region (East Moors): difficulty back to x1.0 from x1.60." when it had moved.
+- Wild fights only: each spawn's count (after the party-size adjustment) is multiplied, the fraction a chance for one more (`scaledCount`, no extra roll at x1.0), at least 1; a fight holds at most 6 monsters at x1.0 and up to 10 at higher difficulty. Fight payloads carry `difficulty`.
+- Engine: a unit with no spawn tile left now stands on the free tile nearest its edge in any fight (before, only fights with big units), since arenas have 6 enemy spawns.
+- UI: "Difficulty x1.35" under the party name, coloured above or below x1.0, with a tooltip of the rules (the summary has `difficulty`). Checked in the browser.
+- Balance (20 parties x 48 h): the difficulty settles where the party wins most fights. Defeats by difficulty: x1.0 21/181, x1.25 13/152, x1.5 13/146, x1.75 8/106, x2.0 0/63; x0.7-0.95 9/17 (parties pushed down by a hard spot). Overall 64 defeats in 665 fights (about 10%, the old 8-12% target), against 29 in 742 without it. Fewer fights fit in the time (longer fights), level after 48 h 9.4 against 9.7.
+- Golden hashes retaken (all eight).
 
 ### Phase 3. Level zones on the map (web)
 - The world map draws thin zone borders and a level tag ("2-4") in each zone, dimmed when far above the party; the hex tooltip shows the zone name and band; the hunting area picker shows the band of the hexes picked.

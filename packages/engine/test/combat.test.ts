@@ -179,12 +179,25 @@ describe('edge cases', () => {
     expect(r.rounds).toBe(MAX_ROUNDS);
   });
 
-  it('rejects a unit that has no free spawn tile', () => {
+  it('a unit without a spawn tile stands on the free tile nearest its edge', () => {
     const arena = openArena(3, 1);
+    const r = runCombat({
+      seed: 1,
+      arena: { ...arena, spawns: { party: [], enemy: [{ x: 2, y: 0 }] } },
+      skills: { attack: melee },
+      units: [unitDef('hero', 'party', ['attack'], []), unitDef('orc', 'enemy', ['attack'], [])],
+    });
+    const start = r.events.find((e) => e.t === 'start');
+    expect(start).toBeDefined();
+    expect(r.units.find((u) => u.id === 'hero')).toBeDefined();
+  });
+
+  it('rejects a unit when the arena has no free tile left', () => {
+    const arena = openArena(1, 1);
     expect(() =>
       runCombat({
         seed: 1,
-        arena: { ...arena, spawns: { party: [], enemy: [{ x: 2, y: 0 }] } },
+        arena: { ...arena, spawns: { party: [], enemy: [{ x: 0, y: 0 }] } },
         skills: { attack: melee },
         units: [unitDef('hero', 'party', ['attack'], []), unitDef('orc', 'enemy', ['attack'], [])],
       }),

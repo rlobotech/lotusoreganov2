@@ -162,6 +162,7 @@ export function summarize(state: PartyState, baseWorld: WorldDef, viewer?: strin
     spendableGold: spendableGold(state, viewer),
     pos: state.pos,
     lastCity: state.lastCity,
+    difficulty: state.difficulty ?? 1,
     members: state.members.map((m) => {
       const d = memberDerived(m, state.level);
       const gear = memberGear(m);

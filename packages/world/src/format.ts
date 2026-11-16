@@ -58,6 +58,8 @@ export function formatFeedEvent(e: FeedEvent): string {
       return `${p.name}: stage ${p.stage}/${p.total} cleared.`;
     case 'dungeon_cleared':
       return `${p.name} cleared! +${p.gold} gold, +${p.xp} xp.`;
+    case 'difficulty_reset':
+      return `New region (${p.name}): difficulty back to x1.0 from x${(p.from as number).toFixed(2)}.`;
     case 'zone_unlocked':
       return `New region unlocked: ${p.name}.`;
     case 'defeat': {

@@ -410,6 +410,13 @@ export interface PartyState {
   xp: number;
   pos: Hex;
   lastCity: string;
+  /**
+   * Region difficulty: x1.0 on entering a region, +0.05 per won fight (up to x2.0), -0.10 per lost
+   * one (down to x0.7). It scales how many monsters a wild fight has. Missing on older saves (x1.0).
+   */
+  difficulty?: number;
+  /** The region the difficulty was earned in; entering another one resets it. */
+  difficultyRegion?: string;
   members: Member[];
   bag: Item[];
   /** Shared bag capacity. Missing on older saves: SimConfig.bagSize applies. Raised by bag items. */

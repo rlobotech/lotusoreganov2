@@ -168,9 +168,9 @@ function spawnUnits(input: CombatInput): UnitState[] {
     ) {
       spot = arena.spawns[def.team][used[def.team]++];
     }
-    // Big units take spawn tiles with them: when the spawns run out, the unit stands on the free tile
-    // nearest to its own edge (only in a fight with a big unit; a fight of single tiles still fails).
-    if (!spot && bigFirst.length > 0) spot = bigSpawn(grid, def.team, 1, taken) ?? undefined;
+    // When the spawns run out (big units took some, or a harder fight brings more monsters than the
+    // arena has spawn tiles), the unit stands on the free tile nearest to its own edge.
+    if (!spot) spot = bigSpawn(grid, def.team, 1, taken) ?? undefined;
     if (!spot) throw new Error(`Arena ${arena.id} has no free ${def.team} spawn for ${def.id}`);
     const i = tileIndex(grid, spot.x, spot.y);
     if (grid.blocked[i] || taken.has(i)) throw new Error(`Bad spawn tile ${spot.x},${spot.y}`);

@@ -317,6 +317,11 @@ export interface PartySummary {
   spendableGold: number;
   pos: { col: number; row: number };
   lastCity: string;
+  /**
+   * Region difficulty (x0.7 to x2.0): more or fewer monsters in wild fights. Wins raise it by 0.05,
+   * losses lower it by 0.10, and it goes back to x1.0 in another region.
+   */
+  difficulty: number;
   members: MemberInfo[];
   bag: ItemInfo[];
   /** Items waiting for a free shared bag slot (quest rewards); they arrive on their own. */

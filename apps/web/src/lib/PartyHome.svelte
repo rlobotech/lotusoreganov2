@@ -99,6 +99,16 @@
         <div class="muted">
           Level {party.level} · {party.gold} gold in all · {party.stats.wins} wins
         </div>
+        <div
+          class="muted small difficulty"
+          title="Wild fights here bring {Math.round(
+            party.difficulty * 100,
+          )}% of the usual monsters. Each win adds 0.05 (up to x2.00), each loss takes 0.10 (down to x0.70), and entering another region puts it back to x1.00."
+        >
+          Difficulty <b class:up={party.difficulty > 1} class:down={party.difficulty < 1}
+            >x{party.difficulty.toFixed(2)}</b
+          >
+        </div>
         {#if party.bag.length >= party.bagSize}
           <div class="warn small">
             The shared bag is full: no new loot is picked up. Sell, discard or send items away.
@@ -416,5 +426,14 @@
       grid-template-columns: 1fr;
       grid-template-rows: minmax(260px, 42vh) minmax(0, 1fr);
     }
+  }
+  .difficulty {
+    cursor: help;
+  }
+  .difficulty .up {
+    color: #ffb070;
+  }
+  .difficulty .down {
+    color: #8ad0ff;
   }
 </style>

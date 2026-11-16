@@ -342,6 +342,9 @@ function applyFight(ctx: Ctx, a: Extract<Activity, { kind: 'fight' }>) {
   // Using skills trains their class trees; reaching a level (and prerequisites) teaches new skills.
   const { learned, levelled } = trainFromFight(p.members, r.events, p.level);
 
+  // Every won or lost fight moves the region difficulty (a draw does not).
+  if (r.outcome !== 'draw') p.difficulty = nextDifficulty(p.difficulty ?? 1, r.outcome);
+
   const replayKey = `f${p.stats.fights}`;
   const payload: Record<string, unknown> = {
     title: a.title,
@@ -350,6 +353,7 @@ function applyFight(ctx: Ctx, a: Extract<Activity, { kind: 'fight' }>) {
     rounds: r.rounds,
     level: a.level,
     boss: a.boss,
+    difficulty: p.difficulty ?? 1,
     fallen: p.members.filter((m) => !m.alive).map((m) => m.name),
   };
   let pinned = a.boss;
@@ -528,6 +532,7 @@ function handleDefeat(ctx: Ctx) {
   const city = ctx.world.sites[p.lastCity]!;
   p.pos = { col: city.col, row: city.row };
   p.dungeon = null;
+  syncDifficultyRegion(ctx);
   // The pet is teleported to the city the party respawns in and finishes its trip there.
   recallPet(p, ctx.world, ctx.cfg, ctx.at, petEmit(ctx));
   for (const m of p.members) {
@@ -585,6 +590,7 @@ function completeActivity(ctx: Ctx): boolean {
       const step = a.path[a.i]!;
       p.pos = { col: step.col, row: step.row };
       a.i += 1;
+      syncDifficultyRegion(ctx);
       recordReach(p, ctx.world);
       settleQuests(ctx);
       // On the way the party may run into monsters (not in a city or at a dungeon), and goes on after.
@@ -667,24 +673,75 @@ interface FightSpec {
   title: string;
   boss: boolean;
   xpMult: number;
+  /** Multiplies how many monsters each spawn brings (wild fights: the region difficulty). */
+  difficulty?: number;
+}
+
+/** The region difficulty rules. */
+export const DIFFICULTY = { start: 1, win: 0.05, loss: 0.1, min: 0.7, max: 2 } as const;
+/** The most monsters a fight can have at x1.0, and at any difficulty. */
+const BASE_ENEMIES = 6;
+const MAX_ENEMIES = 10;
+
+/** The difficulty after a won or lost fight (kept to two decimals so steps never drift). */
+export function nextDifficulty(d: number, outcome: 'victory' | 'defeat'): number {
+  const step = outcome === 'victory' ? DIFFICULTY.win : -DIFFICULTY.loss;
+  const v = Math.round((d + step) * 100) / 100;
+  return Math.max(DIFFICULTY.min, Math.min(DIFFICULTY.max, v));
+}
+
+/**
+ * How many monsters a spawn brings at a difficulty: the count times the difficulty, the fraction
+ * a chance for one more (no extra roll at x1.0). Always at least 1.
+ */
+export function scaledCount(base: number, difficulty: number, rng: Rng): number {
+  if (difficulty === 1) return base;
+  const v = base * difficulty;
+  const whole = Math.floor(v);
+  const frac = v - whole;
+  return Math.max(1, whole + (frac > 0 && rng.next() < frac ? 1 : 0));
+}
+
+/** Entering another region puts the difficulty back to x1.0 (and says so if it had moved). */
+function syncDifficultyRegion(ctx: Ctx) {
+  const p = ctx.party;
+  const region = zoneAt(ctx.world, p.pos);
+  if (p.difficultyRegion === region) return;
+  const before = p.difficulty ?? 1;
+  const had = p.difficultyRegion !== undefined;
+  p.difficultyRegion = region;
+  p.difficulty = DIFFICULTY.start;
+  if (had && before !== DIFFICULTY.start) {
+    emit(ctx, 'difficulty_reset', {
+      region,
+      name: ctx.world.zones[region]?.name ?? region,
+      from: before,
+    });
+  }
 }
 
 function startFight(ctx: Ctx, f: FightSpec) {
   const p = ctx.party;
   const size = p.members.length;
   const adj = size >= 5 ? 1 : size <= 2 ? -1 : 0;
+  const diff = f.difficulty ?? 1;
   const enemies: UnitDef[] = [];
   const templates: string[] = [];
   for (const spawn of f.encounter.monsters) {
     const t = MONSTERS[spawn.template];
     if (!t) throw new Error(`Unknown monster ${spawn.template}`);
-    const count = clamp(ctx.rng.int(spawn.min, spawn.max) + (spawn.max > 1 ? adj : 0), 1, 6);
+    const base = clamp(ctx.rng.int(spawn.min, spawn.max) + (spawn.max > 1 ? adj : 0), 1, 6);
+    const count = scaledCount(base, diff, ctx.rng);
     for (let i = 0; i < count; i++) {
       enemies.push(monsterUnit(t, `e${enemies.length}`, f.level));
       templates.push(spawn.template);
     }
   }
-  enemies.length = Math.min(enemies.length, 6);
+  // At x1.0 a fight has at most 6 monsters; harder fights may bring up to 10.
+  enemies.length = Math.min(
+    enemies.length,
+    Math.max(BASE_ENEMIES, Math.min(MAX_ENEMIES, Math.round(BASE_ENEMIES * diff))),
+  );
   templates.length = enemies.length;
   const kills: Record<string, number> = {};
   for (const t of templates) kills[t] = (kills[t] ?? 0) + 1;
@@ -762,6 +819,7 @@ function startWildFight(ctx: Ctx, template?: string) {
   const level = ctx.rng.int(band.minLevel, band.maxLevel);
   // Hunting far below your level pays less, nudging players onward.
   const xpMult = Math.max(0.1, 1 - 0.15 * Math.max(0, p.level - band.maxLevel));
+  syncDifficultyRegion(ctx);
   startFight(ctx, {
     encounter,
     level,
@@ -769,6 +827,7 @@ function startWildFight(ctx: Ctx, template?: string) {
     title: `${band.name}: ${encounter.name}`,
     boss: false,
     xpMult,
+    difficulty: p.difficulty ?? 1,
   });
 }
 
@@ -1131,6 +1190,8 @@ export function advance(
     steps += 1;
     const ctx: Ctx = { party, world, cfg, rng: stepRng(party), at: party.nextAt, events, replays };
     party.counter += 1;
+    // A teleport or a move made outside the loop may have changed the region.
+    syncDifficultyRegion(ctx);
     settlePet(party, world, cfg, ctx.at, petEmit(ctx));
     deliverPetGoods(party, cfg, ctx.at, petEmit(ctx));
     deliverPending(ctx);
