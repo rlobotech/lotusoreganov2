@@ -59,7 +59,7 @@ import { handInQuests } from './delivery.ts';
 import { splitGold } from './gold.ts';
 import { loopIndexOf, nearestAreaHex } from './hunting.ts';
 import { bandAt } from './level-zones.ts';
-import { dungeonLocked, resolveRoom, rollChest } from './dungeon-rooms.ts';
+import { dungeonLocked, resolveRoom, rollChest, roomList } from './dungeon-rooms.ts';
 import { DEFAULT_BAG_SIZE } from './types.ts';
 import type {
   ClassId,
@@ -860,7 +860,17 @@ function applyRoom(ctx: Ctx, a: Extract<Activity, { kind: 'room' }>) {
     if (addToBag(p.bag, item, bagCapacity(p, ctx.cfg))) picked.push(item.name);
     else missed.push(item.name);
   }
+  // What the room did, for the corridor view: hurt, healed, loot or nothing.
+  const deltas = Object.values(r.hp);
+  const effect = deltas.some((v) => v < 0)
+    ? 'hurt'
+    : deltas.some((v) => v > 0) || Object.keys(r.mana).length
+      ? 'heal'
+      : r.gold > 0 || r.items.length
+        ? 'loot'
+        : 'none';
   emit(ctx, 'dungeon_room', {
+    effect,
     siteId: r.siteId,
     kind: r.kind,
     name: r.name,
@@ -1063,6 +1073,7 @@ function goToSite(ctx: Ctx, siteId: string, drop: Drop, finishGoto: boolean): Or
       name: site.name,
       stages: site.dungeon!.stages.length,
       recommendedLevel: site.dungeon!.level,
+      rooms: roomList(site.dungeon!),
     });
     startDungeonRoom(ctx);
     return 'started';

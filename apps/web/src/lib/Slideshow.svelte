@@ -2,6 +2,9 @@
   import type { SummaryPage } from './awaySummary.ts';
   import type { FeedItem } from './feedItems.ts';
   import ReplayLoader from './ReplayLoader.svelte';
+  import DungeonCrawl from './DungeonCrawl.svelte';
+  import { heroSprites } from './heroId.ts';
+  import { session } from './session.svelte.ts';
 
   let {
     pages = [],
@@ -56,6 +59,17 @@
     if (slides.length === 0) onfinish();
   });
 
+  const heroes = $derived(heroSprites(session.party?.members));
+
+  /** A dungeon stretch moves on by itself a moment after it has played (unless paused). */
+  function crawlDone() {
+    finished = true;
+    const at = index;
+    setTimeout(() => {
+      if (index === at && !paused) next();
+    }, 1500);
+  }
+
   const autoAdvances = $derived(
     current?.type === 'page' || (current?.type === 'item' && current.item.kind === 'card'),
   );
@@ -68,7 +82,20 @@
       <div class="muted">{index + 1} of {slides.length}</div>
     </header>
 
-    {#if current.type === 'item' && current.item.kind === 'fight'}
+    {#if current.type === 'item' && current.item.kind === 'crawl'}
+      {#key index}
+        <div class="body">
+          <div class="fight-title">{current.item.name}</div>
+          <DungeonCrawl
+            rooms={current.item.rooms}
+            {heroes}
+            crawl={current.item}
+            height={320}
+            onfinished={crawlDone}
+          />
+        </div>
+      {/key}
+    {:else if current.type === 'item' && current.item.kind === 'fight'}
       {#key index}
         <div class="body">
           <div class="fight-title">

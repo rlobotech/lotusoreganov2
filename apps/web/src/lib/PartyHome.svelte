@@ -6,6 +6,8 @@
   import ReplayLoader from './ReplayLoader.svelte';
   import { refreshParty, session } from './session.svelte.ts';
   import WorldMap from './WorldMap.svelte';
+  import DungeonCrawl from './DungeonCrawl.svelte';
+  import { heroSprites } from './heroId.ts';
 
   let { onwatch }: { onwatch: () => void } = $props();
 
@@ -141,9 +143,21 @@
           <div class="muted small">done in {remaining(party.activity.endsAt)}</div>
         {/if}
         {#if party.dungeon}
+          {@const d = party.dungeon}
+          {@const site = [...world.sites, ...party.questSites].find((s) => s.id === d.siteId)}
           <div class="muted small">
-            {party.dungeon.name}: stage {party.dungeon.stage + 1} of {party.dungeon.stages}
+            {d.name}: room {d.stage + 1} of {d.stages}
           </div>
+          {#if site?.dungeon?.rooms}
+            {#key d.stage}
+              <DungeonCrawl
+                rooms={site.dungeon.rooms}
+                heroes={heroSprites(party.members)}
+                at={d.stage}
+                height={120}
+              />
+            {/key}
+          {/if}
         {/if}
         {#if party.status === 'dead'}<div class="bad">The party has fallen.</div>{/if}
       </div>

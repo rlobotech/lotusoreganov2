@@ -55,6 +55,7 @@ import {
   formationOf,
   isDefaultFormation,
   skillNotes,
+  roomList,
 } from '@game/world';
 
 function objectiveLabel(def: QuestDef['objectives'][number], world: WorldDef): string {
@@ -450,6 +451,7 @@ export function siteInfo(s: SiteDef, world: WorldDef): WorldInfo['sites'][number
             recommendedLevel: s.dungeon.level,
             stages: s.dungeon.stages.length,
             restPolicy: s.dungeon.restPolicy,
+            rooms: roomList(s.dungeon),
           },
         }
       : {}),

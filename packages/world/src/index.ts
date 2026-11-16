@@ -2,6 +2,7 @@ export * from './types.ts';
 export * from './hex.ts';
 export * from './hunting.ts';
 export * from './level-zones.ts';
+export * from './dungeon-rooms.ts';
 export * from './progression.ts';
 export * from './skills.ts';
 export * from './learning.ts';

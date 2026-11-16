@@ -172,3 +172,66 @@ describe('buildFeedItems', () => {
     expect(JSON.stringify(cards[0])).not.toContain('left behind');
   });
 });
+
+describe('dungeon runs', () => {
+  const rooms = [
+    { name: 'Entrance', kind: 'fight', boss: false },
+    { name: 'Trapped corridor', kind: 'trap', boss: false },
+    { name: 'Hall', kind: 'fight', boss: false },
+    { name: 'Old shrine', kind: 'shrine', boss: false },
+    { name: 'Lair', kind: 'fight', boss: true },
+  ];
+  const dfight = (title: string, outcome = 'victory') =>
+    win({ title, context: 'dungeon', outcome }) as FeedEntry;
+
+  it('turns a run into corridor stretches between its fights, ending at the chest', () => {
+    const entries = [
+      entry('enter_dungeon', { name: 'Barrow', stages: 5, recommendedLevel: 2, rooms }),
+      dfight('Barrow: Entrance'),
+      entry('dungeon_progress', { name: 'Barrow', stage: 1, total: 5 }),
+      entry('dungeon_room', { kind: 'trap', text: 'Darts fly.', effect: 'hurt' }),
+      entry('dungeon_progress', { name: 'Barrow', stage: 2, total: 5 }),
+      dfight('Barrow: Hall'),
+      entry('dungeon_progress', { name: 'Barrow', stage: 3, total: 5 }),
+      entry('rest', { ticks: 12 }),
+      entry('dungeon_room', { kind: 'shrine', text: 'Healed.', effect: 'heal' }),
+      entry('dungeon_progress', { name: 'Barrow', stage: 4, total: 5 }),
+      dfight('Barrow: Lair'),
+      entry('dungeon_cleared', {
+        name: 'Barrow',
+        gold: 10,
+        xp: 20,
+        chest: [{ name: 'Epic Blade', rarity: 'epic', itemLevel: 3 }],
+      }),
+    ];
+    const items = buildFeedItems(entries);
+    expect(items.map((i) => i.kind)).toEqual([
+      'crawl',
+      'fight',
+      'crawl',
+      'fight',
+      'crawl',
+      'fight',
+      'crawl',
+    ]);
+    const [first, , second, , third, , last] = items as Array<
+      Extract<(typeof items)[0], { kind: 'crawl' }>
+    >;
+    expect(first).toMatchObject({ from: -1, to: 0, end: 'fight', steps: [] });
+    expect(first!.text).toContain('Entered Barrow');
+    expect(second).toMatchObject({ from: 0, to: 2, end: 'fight' });
+    expect(second!.steps).toEqual([{ room: 1, kind: 'trap', text: 'Darts fly.', effect: 'hurt' }]);
+    expect(third!.steps.map((s) => s.kind)).toEqual(['rest', 'shrine']);
+    expect(third).toMatchObject({ from: 2, to: 4 });
+    expect(last).toMatchObject({ from: 4, to: 5, end: 'chest' });
+    expect(last!.chest![0]!.rarity).toBe('epic');
+  });
+
+  it('a run seen from the middle stays as cards', () => {
+    const items = buildFeedItems([
+      entry('dungeon_room', { kind: 'trap', text: 'Darts fly.', effect: 'hurt' }),
+      entry('dungeon_progress', { name: 'Barrow', stage: 2, total: 5 }),
+    ]);
+    expect(items.map((i) => i.kind)).toEqual(['card']);
+  });
+});

@@ -419,6 +419,13 @@ export interface PetShopInfo {
   tickMs: number;
 }
 
+/** A room of a dungeon: 'fight', 'treasure', 'trap', 'shrine' or 'curio'. */
+export interface DungeonRoomInfo {
+  name: string;
+  kind: string;
+  boss: boolean;
+}
+
 export interface WorldInfo {
   id: string;
   width: number;
@@ -452,7 +459,13 @@ export interface WorldInfo {
     kind: 'city' | 'dungeon' | 'boss_dungeon';
     col: number;
     row: number;
-    dungeon?: { recommendedLevel: number; stages: number; restPolicy: string };
+    dungeon?: {
+      recommendedLevel: number;
+      stages: number;
+      restPolicy: string;
+      /** The rooms in order: fights (the last one the boss) and rooms that resolve on their own. */
+      rooms: DungeonRoomInfo[];
+    };
     /** A boss dungeon opens only to a party that has taken this quest. */
     requiresQuest?: { id: string; name: string };
   }>;

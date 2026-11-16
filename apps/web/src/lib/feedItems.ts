@@ -1,5 +1,5 @@
 import type { CombatEvent } from '@game/engine';
-import type { FeedEntry } from '@game/shared';
+import type { DungeonRoomInfo, FeedEntry } from '@game/shared';
 import { formatFeedEvent } from '@game/world';
 
 export type Tone = 'info' | 'good' | 'bad';
@@ -16,7 +16,41 @@ export type FeedItem =
       /** Present for fights that are not stored on the server (the demo feed). */
       events?: CombatEvent[];
     }
-  | { kind: 'card'; title: string; lines: string[]; tone: Tone; lastId: number };
+  | { kind: 'card'; title: string; lines: string[]; tone: Tone; lastId: number }
+  | CrawlItem;
+
+/** Something that happened in a dungeon room the party walked through (not a fight). */
+export interface CrawlStep {
+  /** The room's index in `rooms`. */
+  room: number;
+  /** The room kind, or 'rest' for a rest in the corridor. */
+  kind: string;
+  text: string;
+  effect: 'hurt' | 'heal' | 'loot' | 'none';
+  gold?: number;
+  items?: string[];
+}
+
+/**
+ * A stretch of a dungeon run between fights, shown as the party walking its corridors (Darkest
+ * Dungeon style): from room `from` (-1 = the entrance) through the rooms in `steps`, to room `to`,
+ * where a fight starts, the chest opens (`rooms.length`), or the run ends in defeat.
+ */
+export interface CrawlItem {
+  kind: 'crawl';
+  name: string;
+  rooms: DungeonRoomInfo[];
+  from: number;
+  to: number;
+  steps: CrawlStep[];
+  end: 'fight' | 'chest' | 'defeat';
+  /** The fight waiting at the end (its title). */
+  fight?: string;
+  chest?: Array<{ name: string; rarity: string }>;
+  /** The line of the entrance or of the clear. */
+  text?: string;
+  lastId: number;
+}
 
 /** More fights than this in one catch-up and routine victories are collapsed into summaries. */
 export const COLLAPSE_ABOVE = 12;
@@ -98,9 +132,94 @@ export function buildFeedItems(entries: FeedEntry[], collapseAbove = COLLAPSE_AB
     run = { n: 0, xp: 0, gold: 0, loot: 0, lastId: 0 };
   };
 
+  // The dungeon run being walked, if the feed saw it start.
+  let crawl: {
+    name: string;
+    rooms: DungeonRoomInfo[];
+    from: number;
+    at: number;
+    steps: CrawlStep[];
+    text?: string;
+  } | null = null;
+  const pushCrawl = (end: CrawlItem['end'], lastId: number, extra: Partial<CrawlItem> = {}) => {
+    if (!crawl) return;
+    items.push({
+      kind: 'crawl',
+      name: crawl.name,
+      rooms: crawl.rooms,
+      from: crawl.from,
+      to: end === 'chest' ? crawl.rooms.length : crawl.at,
+      steps: crawl.steps,
+      end,
+      ...(crawl.text ? { text: crawl.text } : {}),
+      lastId,
+      ...extra,
+    });
+    crawl.steps = [];
+    crawl.text = undefined;
+    crawl.from = crawl.at;
+  };
+
   for (const e of entries) {
+    const p = e.payload;
+    if (e.kind === 'enter_dungeon' && Array.isArray(p.rooms)) {
+      flushRun();
+      flushLines();
+      crawl = {
+        name: String(p.name),
+        rooms: p.rooms as DungeonRoomInfo[],
+        from: -1,
+        at: 0,
+        steps: [],
+        text: formatFeedEvent({ at: e.at, kind: e.kind, payload: p }),
+      };
+      continue;
+    }
+    if (crawl) {
+      if (e.kind === 'fight' && p.context === 'dungeon') {
+        pushCrawl('fight', e.id - 1, { fight: String(p.title ?? 'Fight') });
+        items.push(fightItem(e));
+        continue;
+      }
+      if (e.kind === 'dungeon_room') {
+        crawl.steps.push({
+          room: crawl.at,
+          kind: String(p.kind),
+          text: String(p.text),
+          effect: (p.effect as CrawlStep['effect']) ?? 'none',
+          ...(p.gold ? { gold: Number(p.gold) } : {}),
+          ...(Array.isArray(p.items) && p.items.length ? { items: p.items as string[] } : {}),
+        });
+        continue;
+      }
+      if (e.kind === 'dungeon_progress') {
+        crawl.at = Number(p.stage);
+        continue;
+      }
+      if (e.kind === 'rest') {
+        crawl.steps.push({
+          room: crawl.at,
+          kind: 'rest',
+          text: 'The party rests.',
+          effect: 'heal',
+        });
+        continue;
+      }
+      if (e.kind === 'dungeon_cleared') {
+        crawl.text = formatFeedEvent({ at: e.at, kind: e.kind, payload: p });
+        pushCrawl('chest', e.id, {
+          chest: (p.chest as Array<{ name: string; rarity: string }> | undefined) ?? [],
+        });
+        crawl = null;
+        continue;
+      }
+      if (e.kind === 'defeat' || e.kind === 'party_lost') {
+        if (crawl.steps.length > 0) pushCrawl('defeat', e.id - 1);
+        crawl = null;
+        // The defeat itself still shows as a card.
+      }
+    }
     if (e.kind === 'fight') {
-      const p = e.payload;
       if (collapse && !isNotable(p)) {
         flushLines();
         run.n += 1;

@@ -1,6 +1,6 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: in progress (phases 1 to 4 done)
+Status: in progress (phases 1 to 5 done)
 
 ## Decisions (from the user)
 - **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
@@ -109,6 +109,15 @@ Phase 4 notes (done):
 - A progress strip on top: the rooms as icons, the current one lit, the cleared ones checked.
 - Shown in the return slideshow (one crawl per dungeon run, fights inside it) and on the party screen while the party is in a dungeon (where it is now, live).
 - Placeholder art (dark stone corridor, wooden door, chest, trap and shrine icons) so it works before the real art; an art list in `docs/art/dungeon_art.md` (one corridor background and one room background per dungeon theme, door, chest, props).
+
+Phase 5 notes (done):
+- Data: `enter_dungeon` carries the room list (`roomList`), room events carry `effect` (hurt, heal, loot, none), and `WorldInfo` dungeons have `rooms`.
+- Feed (`feedItems.ts`): a dungeon run seen from its entrance becomes `crawl` items between its fights: the walk from the entrance (or the room of the fight just won) through the rooms that resolved on their own (and rests), to the next fight's door, the chest (with its items) or a defeat. A run whose start was already seen stays as cards and fights.
+- Scene (`viewer/crawlScene.ts`, Pixi, drawn in code): brick wall and floor, an arch per room with its mark (crossed swords, skull, coin, spikes, cross, question mark), torches that flicker, the chest at the end; the heroes' own sprites walk with a bob, the camera follows; traps throw sparks, shrines and blessings glow, words rise (gold, items, Ouch!, Healed), a fight door flashes "Fight!", the chest glows and its items rise in rarity colours.
+- `DungeonCrawl.svelte`: the room strip on top (done rooms dimmed, the current one lit), the scene, a caption coloured by what happened, and 1x/3x speed. In the slideshow a crawl moves on by itself 1.5 s after it has played; on the party screen it is a still view of the party at its room ("room 4 of 5").
+- Checked in the browser with a real run (time scale 120): the live view inside Mossy Barrow, the lock refusal ("reopens in 12m" at that speed), and Old Watchtower in the slideshow: entrance walk, hand-over to the fight replay, the curio's curse, and the chest with an epic war hammer.
+- Art list: `docs/art/dungeon_art.md` (wall, floor, doors, torch, chest, room marks, per theme). The scene does not load art yet; it is drawn in code.
+- Tests: crawl grouping in `feedItems.test.ts`.
 
 ### Phase 6. Hidden rooms in battles (engine + viewer)
 - Arenas can have **hidden rooms**: a walled area (blocked tiles) with a door. Units placed there are not on the field until the room opens.

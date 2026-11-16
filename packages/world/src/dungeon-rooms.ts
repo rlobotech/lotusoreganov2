@@ -71,6 +71,11 @@ const TRAP_TEXT: Record<string, string> = {
 export const TRAP_SHARE = 0.2;
 const CURSE_SHARE = 0.12;
 
+/** The rooms of a dungeon as the client shows them (the corridor view and its room strip). */
+export function roomList(def: DungeonDef): Array<{ name: string; kind: RoomKind; boss: boolean }> {
+  return def.stages.map((s) => ({ name: s.name, kind: s.kind ?? 'fight', boss: !!s.boss }));
+}
+
 /** Whether a dungeon cleared lately is still closed at `at` (it reopens a day after the clear). */
 export function dungeonLocked(
   p: Pick<PartyState, 'dungeonLocks'>,
