@@ -1,6 +1,12 @@
 # Level zones, dungeon crawls, hidden rooms and a clean replay view
 
-Status: planned (waiting for the user's answers)
+Status: planned (answers in; phase 1 next)
+
+## Decisions (from the user)
+- **Wild level comes from the zone**: a random level inside the zone's band, not the party's level.
+- **Every dungeon reopens 24 hours after a clear**, boss dungeons too. A boss dungeon unlocks its region only once; repeat runs give the chest, gold and XP.
+- **Room kinds**: fight, treasure, trap, shrine, curio and the boss room (all four extra kinds).
+- **Hidden rooms**: in every boss room and some normal dungeon fights. Wild fights stay plain.
 
 ## What the user asked
 - Rebuild the world map so every region is split into smaller **zones with their own level band** (around Oakhaven 1-2, further north 5-7; a 1-10 region holds bands like 1-2, 1-3, 2-4 ...), spread over the region.
