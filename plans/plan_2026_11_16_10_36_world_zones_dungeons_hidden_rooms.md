@@ -7,6 +7,7 @@ Status: planned (answers in; phase 1 next)
 - **Every dungeon reopens 24 hours after a clear**, boss dungeons too. A boss dungeon unlocks its region only once; repeat runs give the chest, gold and XP.
 - **Room kinds**: fight, treasure, trap, shrine, curio and the boss room (all four extra kinds).
 - **Hidden rooms**: in every boss room and some normal dungeon fights. Wild fights stay plain.
+- **Region difficulty** (added later, see phase 2b): starts at 1.0, +0.05 per won fight (max 2.0), -0.10 per lost fight (min 0.7), scales how many monsters a fight has, and resets to 1.0 when the party enters another region.
 
 ## What the user asked
 - Rebuild the world map so every region is split into smaller **zones with their own level band** (around Oakhaven 1-2, further north 5-7; a 1-10 region holds bands like 1-2, 1-3, 2-4 ...), spread over the region.
@@ -38,6 +39,16 @@ Status: planned (answers in; phase 1 next)
 - Hunting spot search and hunting area orders prefer zones that fit the party's level (the existing scoring, per zone instead of per region).
 - Encounters stay per region, with the region's three monsters; low bands pick the smaller packs more often.
 - Tests: every passable hex is in exactly one zone, bands rise from entry to exit, bands cover the region range, zones are connected. Balance run at each zone's own levels.
+
+### Phase 2b. Difficulty that grows inside a region (world + web)
+- New `party.difficulty` (number) and `party.difficultyRegion` (the region it belongs to). Starts at **1.0**.
+- Every **won** fight: +0.05, up to **2.0**. Every **lost** fight (party defeated): -0.10, down to **0.7**. A draw changes nothing.
+- It scales **how many monsters** a wild fight has: each spawn's min and max are multiplied by the difficulty and rounded with the seeded RNG (so 1.5 x a 2-3 pack gives 3-4.5, i.e. 3 to 5 with the fraction as a chance). At least 1 monster always; at 0.7 a 1-monster spawn stays 1, but a pack of 3 can drop to 2. Huge (2x2) monsters count as more room, and a cap per arena keeps fights from overflowing the spawn tiles.
+- **Entering another region** (a hex of a different region, not a different level zone) resets it to 1.0 and logs a feed line ("New region: difficulty back to x1.0"). A defeat that sends the party to a city in another region also resets it.
+- Applies to wild fights. Proposal: dungeon fights also use it (so a strong streak makes dungeons harder too); say no and dungeons stay at x1.0.
+- XP and loot of a fight already grow with the number of monsters, so a higher difficulty pays more without extra rules.
+- Shown on the party screen and the map ("Difficulty x1.35") with a tooltip explaining the rule.
+- Tests: the steps and caps, the reset on region change and on defeat respawn, monster counts at 0.7 / 1.0 / 2.0, determinism. Balance run at x1.0, x1.5 and x2.0 so x2.0 is hard but winnable at the zone's band.
 
 ### Phase 3. Level zones on the map (web)
 - The world map draws thin zone borders and a level tag ("2-4") in each zone, dimmed when far above the party; the hex tooltip shows the zone name and band; the hunting area picker shows the band of the hexes picked.
