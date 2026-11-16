@@ -45,7 +45,7 @@ Status: planned (answers in; phase 1 next)
 - Every **won** fight: +0.05, up to **2.0**. Every **lost** fight (party defeated): -0.10, down to **0.7**. A draw changes nothing.
 - It scales **how many monsters** a wild fight has: each spawn's min and max are multiplied by the difficulty and rounded with the seeded RNG (so 1.5 x a 2-3 pack gives 3-4.5, i.e. 3 to 5 with the fraction as a chance). At least 1 monster always; at 0.7 a 1-monster spawn stays 1, but a pack of 3 can drop to 2. Huge (2x2) monsters count as more room, and a cap per arena keeps fights from overflowing the spawn tiles.
 - **Entering another region** (a hex of a different region, not a different level zone) resets it to 1.0 and logs a feed line ("New region: difficulty back to x1.0"). A defeat that sends the party to a city in another region also resets it.
-- Applies to wild fights. Proposal: dungeon fights also use it (so a strong streak makes dungeons harder too); say no and dungeons stay at x1.0.
+- **Wild fights only** (the user's choice): dungeon fights always stay at x1.0, but a dungeon fight still counts as a win or a loss for the difficulty.
 - XP and loot of a fight already grow with the number of monsters, so a higher difficulty pays more without extra rules.
 - Shown on the party screen and the map ("Difficulty x1.35") with a tooltip explaining the rule.
 - Tests: the steps and caps, the reset on region change and on defeat respawn, monster counts at 0.7 / 1.0 / 2.0, determinism. Balance run at x1.0, x1.5 and x2.0 so x2.0 is hard but winnable at the zone's band.
